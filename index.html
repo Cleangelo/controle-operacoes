@@ -171,6 +171,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
   
     @keyframes wave-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
     .wave-block { animation: wave-blink 1.2s ease-in-out infinite; }
+    @keyframes rec-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.15; } }
+    .rec-badge { display: inline-flex; align-items: center; gap: 4px; color: #f87171; font-weight: 800; letter-spacing: 0.06em; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 9999px; background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: rec-blink 1.1s ease-in-out infinite; flex: none; }
 
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
     @media (max-width: 640px) {
@@ -747,7 +750,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
           <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">✅ Finalizadas</button>
-          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">🟡 Ao vivo</button>
+          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="rec-badge"><span class="rec-dot"></span>REC</span> Ao vivo</button>
           <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">⚪️ A começar</button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
@@ -2135,7 +2138,18 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (s.includes('tênis de mesa') || s.includes('tenis de mesa') || s.includes('table tennis')) return 20;
         if (s.includes('mma') || s.includes('ufc')) return 40;
         if (s.includes('boxe') || s.includes('boxing')) return 50;
+        if (s.includes('basquete') || s.includes('basketball') || s.includes('nba')) return 150;
         return 120;
+      }
+
+      // Margem apos a duracao estimada: jogo pode atrasar/esticar (prorrogacao,
+      // paradas). Operacao pendente segue 'ao vivo' ate duracao + margem; so
+      // depois disso (ou marcada finalizada) vira finalizada por tempo.
+      function gameLiveGraceMinutes(op) {
+        const s = String(op?.sport ?? '').toLowerCase();
+        if (s.includes('tênis de mesa') || s.includes('tenis de mesa') || s.includes('table tennis')) return 10;
+        if (s.includes('mma') || s.includes('ufc') || s.includes('boxe') || s.includes('boxing')) return 20;
+        return 30;
       }
 
       function getGameScheduleBadgeInfo(op) {
@@ -2165,7 +2179,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const diffMs = Date.now() - startDate.getTime();
           if (diffMs < 0) {
             resolvedState = 'agendado';
-          } else if (diffMs <= gameDurationMinutes(op) * 60 * 1000) {
+          } else if (diffMs <= (gameDurationMinutes(op) + gameLiveGraceMinutes(op)) * 60 * 1000) {
             resolvedState = 'ao_vivo';
           } else {
             resolvedState = 'finalizado';
@@ -2174,7 +2188,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const now = new Date();
           const nowMinutes = now.getHours() * 60 + now.getMinutes();
           const startMin = parsed.totalMinutes;
-          const endMin = startMin + gameDurationMinutes(op);
+          const endMin = startMin + gameDurationMinutes(op) + gameLiveGraceMinutes(op);
           if (nowMinutes < startMin) {
             resolvedState = 'agendado';
           } else if (nowMinutes <= endMin) {
@@ -2638,7 +2652,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         return 'a_comecar';
       }
 
-      const OP_STATE_ICON = { finalizada: '✅', ao_vivo: '🟡', a_comecar: '⚪️', void: '◐' };
+      const OP_STATE_ICON = { finalizada: '✅', a_comecar: '⚪️', void: '◐' };
+      const REC_BADGE_HTML = '<span class="rec-badge"><span class="rec-dot"></span>REC</span>';
+      function opStateIconHtml(state) {
+        return state === 'ao_vivo' ? REC_BADGE_HTML : (OP_STATE_ICON[state] || '');
+      }
       const OP_STATE_LABEL = { finalizada: 'Finalizada', ao_vivo: 'Ao vivo', a_comecar: 'A começar', void: 'VOID (reembolsado)' };
 
       function renderStatusFilterBar() {
@@ -2660,7 +2678,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const defs = [
           ['todas', 'Todas'],
           ['finalizada', '✅ Finalizadas'],
-          ['ao_vivo', '🟡 Ao vivo'],
+          ['ao_vivo', REC_BADGE_HTML + ' Ao vivo'],
           ['a_comecar', '⚪️ A começar'],
         ];
         el.innerHTML = defs.map(([value, label]) => {
@@ -2804,7 +2822,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
-                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}</span>${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
+                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> ` : ''}operação ${opNumber}</span>${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
