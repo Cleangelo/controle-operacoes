@@ -1367,7 +1367,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-gobert-reb', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos 12.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:4.08, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Gobert acima 12.5 pontos', odd:2.65, stake:115.54, currency:'USD', profit:12.01, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Gobert abaixo 12.5 pontos', odd:1.714, stake:166.79, currency:'EUR', profit:11.21, profitCurrency:'EUR' } ] },
-          { id:'op-20261225-murray-3pt', match:'Golden State Warriors – Denver Nuggets', sport:'Basquete / NBA', market:'Jamal Murray cestas de 3 pontos 2.5 (incl. prorrogação) — jogo 26/12 00:30, pega em 25/12', gameTime:'26/12 00:30', gamePhase:'auto', surebetPct:2.44, status:'pendente', legs:[
+          { id:'op-20261225-murray-3pt', match:'Golden State Warriors – Denver Nuggets', sport:'Basquete / NBA', market:'Jamal Murray cestas de 3 pontos 2.5 (incl. prorrogação) — jogo 26/12 00:30, pega em 25/12', gameTime:'26/12 00:30', gamePhase:'auto', surebetPct:2.44, status:'concluida', winnerHouse:'Pinnacle', winnerLegIndex:1, legs:[
             { id:'l1', house:'Vavada', selection:'Murray abaixo 2.5 cestas de 3', odd:2.30, stake:108.00, currency:'EUR', profit:6.33, profitCurrency:'USD' },
             { id:'l2', house:'Pinnacle', selection:'Murray mais de 2.5 cestas de 3', odd:1.847, stake:134.49, currency:'EUR', profit:6.33, profitCurrency:'USD' } ] },
         ];
@@ -1507,9 +1507,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261225-gobert-reb': { house: 'Vavada', legIndex: 1 },
           'op-20261225-gobert-pa': { house: 'Overtime Markets', legIndex: 0 },
           'op-20261225-gobert-pr': { house: 'Vavada', legIndex: 1 },
+          'op-20261225-murray-3pt': { house: 'Pinnacle', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226c') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226d') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1520,7 +1521,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226c', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226d', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
