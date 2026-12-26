@@ -5433,7 +5433,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div class="${kpiCard}">
               <span class="${kpiLabel}">Lucro acumulado (R$)</span>
               <div id="lucro-kpi-acum-brl" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value cursor-pointer">${lucroMaskAcum(lucroFmtBrl(data.acumuladoBrl))}${eyeAcum}</div>
-              <div class="${kpiSub}">Mês de referência: ${escapeHtml(data.sheetName)}<br/>Média diária: ${lucroMaskAcum(lucroFmtBrl(avgPerElapsedDay))} · ${lucroMaskAcum(lucroFmtUsd(avgPerElapsedDay / rate))}<br/>${positiveDays} de ${operatedDays.length} dia(s) operado(s) no positivo</div>
+              <div class="${kpiSub}">Mês de referência: ${escapeHtml(data.sheetName)}<br/>${positiveDays} dia(s) no positivo</div>
             </div>
             <div class="${kpiCard}">
               <span class="${kpiLabel}">Lucro total em dólar (US$)</span>
@@ -5465,7 +5465,6 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div class="${card} lg:col-span-2">
               <div class="lucro-chart-head">
                 <div><span class="lucro-eyebrow">Dia a dia</span><div class="lucro-chart-title">Lucro diário</div></div>
-                <div class="lucro-chart-summary"><b>${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(avgPerActiveDay / rate) : lucroFmtBrl(avgPerActiveDay))}</b><span>média / dia operado · ${lucroViewCurrency === 'USD' ? 'US$' : 'R$'}</span></div>
               </div>
               <div class="mt-2">${lucroChartSvg(data.dias, 'diario', data.month)}</div>
             </div>
@@ -5474,7 +5473,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           <div class="${card} !p-0 overflow-hidden">
             <div class="lucro-daily-head px-5 py-4 flex flex-wrap items-center justify-between gap-2">
               <div><span class="lucro-eyebrow">${monthLabel}</span><div class="lucro-chart-title">Detalhamento diário</div></div>
-              <div class="lucro-daily-summary">${operatedDays.length} dia(s) operado(s) · ${data.totalOps} operações<br/><span class="lucro-daily-hint">1 clique: cartão principal · 2 cliques: operações do dia</span></div>
+              <div class="lucro-daily-summary"><span class="lucro-daily-hint">1 clique: cartão principal · 2 cliques: operações do dia</span></div>
             </div>
             <div class="lucro-daily-wrap">
               <table class="lucro-daily-table">
