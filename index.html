@@ -193,6 +193,37 @@ Check your Browserslist config to be sure that your targets are set up correctly
     #status-filter button.filter-active { opacity: 1; filter: brightness(1.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(255,255,255,.28); }
     .filter-label { display: inline-flex; align-items: center; gap: 5px; }
 
+
+    /* Detalhamento diário (Progressão de Lucro) */
+    .lucro-daily-wrap { overflow: auto; max-height: 72vh; scrollbar-gutter: stable; }
+    .lucro-daily-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 12.5px; }
+    .lucro-daily-table th, .lucro-daily-table td { padding: 9px 14px; white-space: nowrap; vertical-align: middle; }
+    .lucro-daily-table thead th { position: sticky; top: 0; z-index: 2; background: #1e2a37; border-top: 1px solid #3a4a5c; border-bottom: 1px solid #46586c; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #cbd5e1; text-align: right; }
+    .lucro-daily-table thead th:first-child { text-align: left; }
+    .lucro-daily-table tbody td { border-bottom: 1px solid #2e3d4e; text-align: right; font-variant-numeric: tabular-nums; color: #e2e8f0; }
+    .lucro-daily-table tbody td:first-child { text-align: left; font-weight: 600; color: #fff; }
+    .lucro-daily-table tbody tr:nth-child(even) { background: rgba(255,255,255,.025); }
+    .lucro-daily-table tbody tr { cursor: pointer; }
+    .lucro-daily-table tbody tr:hover { background: rgba(43,59,77,.65); }
+    .lucro-daily-table tbody tr.lucro-day-selected { background: #2b3b4d; }
+    .lucro-daily-table tbody tr.lucro-day-today { background: rgba(74,222,128,.10); box-shadow: inset 3px 0 0 #4ade80; }
+    .lucro-daily-table tbody tr.lucro-day-today.lucro-day-selected { background: rgba(74,222,128,.16); }
+    .lucro-today-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 9999px; background: rgba(74,222,128,.18); color: #4ade80; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; vertical-align: 1px; }
+    .lucro-daily-source { color: #94a3b8 !important; font-size: 11.5px; }
+    @media (max-width: 640px) {
+      .lucro-daily-head { padding: 12px 14px !important; }
+      .lucro-daily-hint { display: none !important; }
+      .lucro-daily-wrap { max-height: 68vh; }
+      .lucro-daily-table { font-size: 12px; }
+      .lucro-daily-table th, .lucro-daily-table td { padding: 8px 9px !important; }
+      .lucro-daily-table .lucro-col-source { display: none !important; }
+      .lucro-daily-table .lucro-col-data { width: 24% !important; }
+      .lucro-daily-table .lucro-col-ops { width: 18% !important; }
+      .lucro-daily-table .lucro-col-lucro { width: 29% !important; }
+      .lucro-daily-table .lucro-col-acum { width: 29% !important; }
+      .lucro-daily-table thead th { font-size: 9.5px; letter-spacing: .04em; }
+    }
+
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
     @media (max-width: 640px) {
       body { font-size: 14px; }
@@ -4292,28 +4323,30 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>
 
           <div class="${card} !p-0 overflow-hidden">
-            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="lucro-daily-head px-5 py-4 flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm font-semibold text-[#ffffff]">Detalhamento diário</span>
-              <span class="text-[11px] text-[#ffffff]">1 clique: joga no cartão principal • 2 cliques rápidos: abre as operações do dia</span>
+              <span class="lucro-daily-hint text-[11px] text-[#94a3b8]">1 clique: joga no cartão principal • 2 cliques rápidos: abre as operações do dia</span>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead><tr class="bg-[#1e2a37] border-y border-[#3a4a5c] text-[10px] uppercase tracking-wider text-[#ffffff]">
-                  <th class="py-2.5 px-3.5">Data</th><th class="py-2.5 px-3.5">Operações</th>
-                  <th class="py-2.5 px-3.5">Lucro do dia (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
-                  <th class="py-2.5 px-3.5">Acumulado (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
-                  <th class="py-2.5 px-3.5">Fonte</th>
+            <div class="lucro-daily-wrap">
+              <table class="lucro-daily-table">
+                <colgroup><col class="lucro-col-data" style="width:22%"><col class="lucro-col-ops" style="width:16%"><col class="lucro-col-lucro" style="width:24%"><col class="lucro-col-acum" style="width:24%"><col class="lucro-col-source" style="width:14%"></colgroup>
+                <thead><tr>
+                  <th>Data</th><th>Operações</th>
+                  <th>Lucro do dia (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
+                  <th>Acumulado (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
+                  <th class="lucro-col-source">Fonte</th>
                 </tr></thead>
                 <tbody>
                   ${data.dias.map((d) => {
                     const conv = (brl) => lucroViewCurrency === 'USD' ? lucroFmtUsd(brl / rate) : lucroFmtBrl(brl);
                     const sel = selectedEntry && d.dayNum === selectedEntry.dayNum;
-                    return `<tr data-lucro-day="${d.dayNum}" class="border-b border-[#334354] cursor-pointer hover:bg-[#2b3b4d]/60 ${sel ? 'bg-[#2b3b4d]' : ''}" title="Clique para exibir ${dayLabel(d)} no cartão principal">
-                      <td class="py-2.5 px-3.5 tabular-nums"><strong>${dayLabel(d)}</strong></td>
-                      <td class="py-2.5 px-3.5 tabular-nums">${d.operacoes}</td>
-                      <td class="py-2.5 px-3.5 tabular-nums font-semibold ${d.lucroBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}</td>
-                      <td class="py-2.5 px-3.5 tabular-nums">${lucroMaskAcum(conv(d.acumuladoBrl))}</td>
-                      <td class="py-2.5 px-3.5">${d.source === 'planilha' ? 'Planilha' : d.source === 'base' ? 'Base embutida' : 'Operações'}</td>
+                    const isToday = data.isCurrent && d.dayNum === data.todayNum;
+                    return `<tr data-lucro-day="${d.dayNum}" class="${sel ? 'lucro-day-selected' : ''} ${isToday ? 'lucro-day-today' : ''}" title="Clique para exibir ${dayLabel(d)} no cartão principal">
+                      <td>${dayLabel(d)}${isToday ? '<span class="lucro-today-tag">hoje</span>' : ''}</td>
+                      <td>${d.operacoes}</td>
+                      <td class="font-semibold ${d.lucroBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}</td>
+                      <td>${lucroMaskAcum(conv(d.acumuladoBrl))}</td>
+                      <td class="lucro-col-source lucro-daily-source">${d.source === 'planilha' ? 'Planilha' : d.source === 'base' ? 'Base embutida' : 'Operações'}</td>
                     </tr>`;
                   }).join('')}
                 </tbody>
