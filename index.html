@@ -1361,7 +1361,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-hongkong-jiangsu', match:'Hong Kong Golden Bulls – Jiangsu Yannan Suke', sport:'Basquete China NBL', market:'1ª metade DNB (empate devolve)', gameTime:'26/12 09:00', gamePhase:'auto', surebetPct:7.34, status:'pendente', legs:[
             { id:'l1', house:'Pinnacle', selection:'Hong Kong 1/DNB 1ª metade', odd:1.942, stake:92.31, currency:'EUR', profit:12.26, profitCurrency:'EUR' },
             { id:'l2', house:'Vavada', selection:'Jiangsu 2/DNB 1ª metade', odd:2.40, stake:80.00, currency:'USD', profit:13.13, profitCurrency:'USD' } ] },
-          { id:'op-20261225-gobert-pr', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + rebotes 24.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:3.40, status:'pendente', legs:[
+          { id:'op-20261225-gobert-pr', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + rebotes 24.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:3.40, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Gobert acima 24.5 pontos + rebotes', odd:2.43, stake:157.00, currency:'USD', profit:12.56, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Gobert abaixo 24.5 pontos + rebotes', odd:1.80, stake:197.90, currency:'EUR', profit:11.73, profitCurrency:'EUR' } ] },
           { id:'op-20261225-gobert-reb', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert rebotes 12.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:4.08, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, legs:[
@@ -1500,9 +1500,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261225-sexton-3pt': { house: 'Pinnacle', legIndex: 0 },
           'op-20261225-gobert-reb': { house: 'Overtime Markets', legIndex: 0 },
           'op-20261225-gobert-pa': { house: 'Overtime Markets', legIndex: 0 },
+          'op-20261225-gobert-pr': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226a') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226b') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1513,7 +1514,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226a', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226b', '1'); } catch (e) {}
         // Reordena 23/12 na sequência de envio (exibição inverte: última no topo)
         let orderApplied = false;
         try { orderApplied = localStorage.getItem('surebets_order_20261223') === '1'; } catch (e) {}
