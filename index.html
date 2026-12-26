@@ -194,6 +194,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     #status-filter button[data-status-filter="a_comecar"] { background: linear-gradient(180deg,#fde047,#eab308); color: #422006; }
     #status-filter button.filter-active { opacity: 1; filter: brightness(1.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(255,255,255,.28); }
     .filter-label { display: inline-flex; align-items: center; gap: 5px; }
+    /* Selo de status no card: só ícone + nome na cor, sem caixa/fundo */
+    .op-state-label { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; line-height: 1; vertical-align: middle; white-space: nowrap; background: none; border: none; padding: 0; }
+    .op-state-finalizada { color: #4ade80; }
+    .op-state-a_comecar { color: #facc15; }
+    .op-state-ao_vivo { color: #f87171; animation: live-pulse-text 1.1s ease-in-out infinite; }
+    .op-state-void { color: #fbbf24; }
+    @keyframes live-pulse-text { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
 
 
     /* Detalhamento diário (Progressão de Lucro) */
@@ -3231,6 +3238,17 @@ const updatedSnapshot = readFormLegsSnapshot();
         return state === 'ao_vivo' ? LIVE_BADGE_HTML : (OP_STATE_ICON[state] || '');
       }
       const OP_STATE_LABEL = { finalizada: 'Finalizada', ao_vivo: 'Ao vivo', a_comecar: 'Pendente', void: 'VOID (reembolsado)' };
+      const VOID_ICON_HTML = '<span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#f59e0b" stroke="#ffffff" stroke-width="1.6"/><path d="M8 1.2 A6.8 6.8 0 0 1 8 14.8 Z" fill="#ffffff"/></svg></span>';
+      const LIVE_ICON_HTML = '<span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>';
+      const OP_STATE_BADGE = {
+        finalizada: FINAL_ICON_HTML + 'FINALIZADO',
+        a_comecar: PEND_ICON_HTML + 'PENDENTE',
+        ao_vivo: LIVE_ICON_HTML + 'AO VIVO',
+        void: VOID_ICON_HTML + 'REEMBOLSADO',
+      };
+      function opStateBadgeHtml(state) {
+        return '<span class="op-state-label op-state-' + state + '">' + (OP_STATE_BADGE[state] || OP_STATE_BADGE.a_comecar) + '</span>';
+      }
 
       function renderStatusFilterBar() {
         const el = document.getElementById('status-filter');
@@ -3390,15 +3408,15 @@ const updatedSnapshot = readFormLegsSnapshot();
             const isCompleted = op.status === 'concluida';
             const isDraw = op.status === 'empate';
             const statusBtnClasses = isDraw
-              ? 'text-amber-300 bg-amber-500/10 border border-amber-400/40 hover:bg-amber-500/15'
+              ? 'text-amber-400 bg-transparent border border-transparent font-bold uppercase'
               : isCompleted
-                ? 'text-[#4ade80] bg-[#22c55e]/10 border border-[#4ade80]/35 hover:bg-[#22c55e]/15'
-                : 'text-[#ffffff] bg-[#273646] border border-[#3a4a5c] hover:bg-[#2b3b4d]';
+                ? 'text-[#4ade80] bg-transparent border border-transparent font-bold uppercase'
+                : 'text-yellow-400 bg-transparent border border-transparent font-bold uppercase';
 
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
-                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span><span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
+                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span><span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateBadgeHtml(opVisualState(op))}</span> · operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
@@ -3409,7 +3427,9 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const countdown = sched.state === 'agendado' && sched.startTs
                       ? `<div class="op-countdown mt-1 flex items-center gap-2"><span class="flex flex-col leading-tight whitespace-nowrap"><span class="text-[11px] font-bold text-yellow-300 whitespace-nowrap">começa em</span><span data-countdown="${sched.startTs}" class="text-[13px] font-bold text-yellow-300 tabular-nums">${formatCountdownText(sched.startTs)}</span><span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">· ${escapeHtml(sched.startLabel || '')}</span></span><span class="inline-flex items-center gap-1"><span class="text-yellow-300 text-[11px]"></span><span class="inline-flex"><span data-countdown-blocks="${sched.startTs}" class="inline-flex gap-[2px]">${Array.from({length:10},(_,i)=>`<span class="block h-2.5 w-2 rounded-[2px] bg-yellow-400 wave-block" style="animation-delay:${((9-i)*0.12).toFixed(2)}s"></span>`).join('')}</span></span><span data-countdown-pct="${sched.startTs}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">100% do tempo que falta</span></span></div>`
                       : '';
-                    return `<div class="op-sched mt-1 flex items-center gap-2"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-medium tabular-nums ${sched.cls}"><span class="h-1.5 w-1.5 rounded-full ${sched.dotCls}"></span><span>${escapeHtml(sched.text)}</span></span>${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
+                    const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
+                    const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado';
+                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
                   ${op.market ? `<div class="op-market text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
