@@ -1398,6 +1398,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-dennis-schroder-assistencias-rebotes', match:'ATL Hawks – CHA Hornets', sport:'Basquete / NBA', market:'Dennis Schroder assistências + rebotes 7.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:7.41, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Dennis Schroder acima 7.5 assistências + rebotes', odd:2.220, stake:10245.00, currency:'RUB', profit:1569.42, profitCurrency:'RUB' },
             { id:'l2', house:'Overtime Markets', selection:'Dennis Schroder abaixo 7.5 assistências + rebotes', odd:2.081, stake:133.61, currency:'USD', profit:19.19, profitCurrency:'USD' } ] },
+          { id:'op-20261226-cassino-rollover', match:'Cassino — rollover', sport:'Cassino', market:'Lucro cumprindo rollover', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Cassino', winnerLegIndex:0, legs:[
+            { id:'l1', house:'Cassino', selection:'Lucro do rollover', odd:1.00, stake:0, currency:'USD', profit:25.00, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1745,6 +1747,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (dennisSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(dennisSeed)));
           }
           try { localStorage.setItem('surebets_dennis_schroder_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Insere lucro de cassino (rollover) de 25 USD em 26/12 uma única
+        // vez. Perna única com stake 0: soma no lucro do dia sem entrar
+        // no movimentado. A seed acima já cobre navegadores novos; esta
+        // migração versionada garante a operação no localStorage
+        // existente sem duplicar (mantém só a primeira cópia).
+        let cassinoRolloverApplied = false;
+        try { cassinoRolloverApplied = localStorage.getItem('surebets_cassino_rollover_20261226_v1') === '1'; } catch (e) {}
+        if (!cassinoRolloverApplied) {
+          const cassinoId = 'op-20261226-cassino-rollover';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptCassino = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== cassinoId) return true;
+            if (keptCassino) return false;
+            keptCassino = true;
+            return true;
+          });
+          if (!keptCassino) {
+            const cassinoSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === cassinoId);
+            if (cassinoSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(cassinoSeed)));
+          }
+          try { localStorage.setItem('surebets_cassino_rollover_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
