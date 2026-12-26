@@ -178,9 +178,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .live-badge { display: inline-flex; align-items: center; height: 19px; padding: 0 8px 0 0; border-radius: 9999px; background: linear-gradient(180deg,#f3271e,#d9140d); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; line-height: 1; vertical-align: middle; animation: live-pulse 1.1s ease-in-out infinite; }
     .live-play { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; margin-right: 5px; border-radius: 9999px; background: #fff; border: 2px solid #e62117; box-sizing: border-box; flex: none; }
     .live-play svg { display: block; margin-left: 1px; }
-    .status-badge { display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 9px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; line-height: 1; vertical-align: middle; white-space: nowrap; }
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 9px 0 2px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; line-height: 1; vertical-align: middle; white-space: nowrap; }
     .status-badge-final { background: linear-gradient(180deg,#22c55e,#15803d); color: #fff; }
     .status-badge-pendente { background: linear-gradient(180deg,#fde047,#eab308); color: #422006; }
+    .status-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; vertical-align: -3px; }
+    .status-icon svg { display: block; }
 
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
     @media (max-width: 640px) {
@@ -756,9 +758,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <div class="flex flex-wrap items-center gap-2 min-w-0">
         <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
-          <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="status-badge status-badge-final">FINALIZADO ✅</span></button>
+          <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="status-badge status-badge-final"><span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#16a34a" stroke="#ffffff" stroke-width="1.6"/><path d="M5.1 8.3 L7.2 10.4 L10.9 5.9" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>FINALIZADO</span></button>
           <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>AO VIVO</span></button>
-          <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="status-badge status-badge-pendente">🟡 PENDENTE</span></button>
+          <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="status-badge status-badge-pendente"><span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#eab308" stroke="#ffffff" stroke-width="1.6"/><path d="M8 4.9 L8 8 L10.3 9.5" fill="none" stroke="#422006" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>PENDENTE</span></button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
       </div>
@@ -1205,10 +1207,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-trinta-horak', match:'Mihail Trinta – David Horak', sport:'Tênis de mesa', market:'Vencedor (moneyline) — Trinta venceu 3-1', gameTime:'25/12 09:00', gamePhase:'auto', surebetPct:14.81, status:'concluida', winnerHouse:'BetOnline', winnerLegIndex:1, legs:[
             { id:'l1', house:'Vavada', selection:'David Horak vencedor', odd:1.66, stake:200.00, currency:'USD', profit:42.99, profitCurrency:'USD' },
             { id:'l2', house:'BetOnline', selection:'Mihail Trinta vencedor', odd:3.69, stake:90.35, currency:'USD', profit:43.04, profitCurrency:'USD' } ] },
-          { id:'op-20261225-laravia-3pt', match:'LA Lakers – Philadelphia 76ers', sport:'NBA', market:'Jake LaRavia cestas de 3 pontos 1.5 (incl. prorrogação)', gameTime:'25/12 19:00', gamePhase:'auto', surebetPct:5.06, status:'pendente', legs:[
+          { id:'op-20261225-laravia-3pt', match:'LA Lakers – Philadelphia 76ers', sport:'NBA', market:'Jake LaRavia cestas de 3 pontos 1.5 (incl. prorrogação)', gameTime:'25/12 19:00', gamePhase:'auto', surebetPct:5.06, status:'concluida', winnerLegIndex:0, legs:[
             { id:'l1', house:'BC.Game', selection:'LaRavia menos de 1.5 cestas de 3', odd:1.44, stake:116.00, currency:'USD', profit:8.04, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'LaRavia mais de 1.5 cestas de 3', odd:3.90, stake:43.00, currency:'USD', profit:8.70, profitCurrency:'USD' } ] },
-          { id:'op-20261225-sexton-3pt', match:'LA Lakers – Philadelphia 76ers', sport:'NBA', market:'Collin Sexton cestas de 3 pontos 2.5 (incl. prorrogação)', gameTime:'25/12 19:00', gamePhase:'auto', surebetPct:3.18, status:'pendente', legs:[
+          { id:'op-20261225-sexton-3pt', match:'LA Lakers – Philadelphia 76ers', sport:'NBA', market:'Collin Sexton cestas de 3 pontos 2.5 (incl. prorrogação)', gameTime:'25/12 19:00', gamePhase:'auto', surebetPct:3.18, status:'concluida', winnerLegIndex:0, legs:[
             { id:'l1', house:'Pinnacle', selection:'Sexton menos de 2.5 cestas de 3', odd:1.27, stake:108.89, currency:'EUR', profit:4.23, profitCurrency:'EUR' },
             { id:'l2', house:'Vavada', selection:'Sexton mais de 2.5 cestas de 3', odd:5.50, stake:26.93, currency:'USD', profit:4.78, profitCurrency:'USD' } ] },
           { id:'op-20261225-chelmet-ska', match:'Chelmet Chelyabinsk – SKA-VMF St. Petersburg', sport:'Hóquei VHL', market:'Vencedor incl. prorrogação e shootout — Chelmet venceu 4-2', gameTime:'25/12 10:30', gamePhase:'auto', surebetPct:4.40, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
@@ -2674,7 +2676,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         return 'a_comecar';
       }
 
-      const OP_STATE_ICON = { finalizada: '✅', a_comecar: '🟡', void: '◐' };
+      const FINAL_ICON_HTML = '<span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#16a34a" stroke="#ffffff" stroke-width="1.6"/><path d="M5.1 8.3 L7.2 10.4 L10.9 5.9" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+      const PEND_ICON_HTML = '<span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#eab308" stroke="#ffffff" stroke-width="1.6"/><path d="M8 4.9 L8 8 L10.3 9.5" fill="none" stroke="#422006" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+      const OP_STATE_ICON = { finalizada: FINAL_ICON_HTML, a_comecar: PEND_ICON_HTML, void: '◐' };
       const LIVE_BADGE_HTML = '<span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>AO VIVO</span>';
       function opStateIconHtml(state) {
         return state === 'ao_vivo' ? LIVE_BADGE_HTML : (OP_STATE_ICON[state] || '');
@@ -2699,9 +2703,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         });
         const defs = [
           ['todas', 'Todas'],
-          ['finalizada', '<span class="status-badge status-badge-final">FINALIZADO ✅</span>'],
+          ['finalizada', '<span class="status-badge status-badge-final"><span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#16a34a" stroke="#ffffff" stroke-width="1.6"/><path d="M5.1 8.3 L7.2 10.4 L10.9 5.9" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>FINALIZADO</span>'],
           ['ao_vivo', LIVE_BADGE_HTML],
-          ['a_comecar', '<span class="status-badge status-badge-pendente">🟡 PENDENTE</span>'],
+          ['a_comecar', '<span class="status-badge status-badge-pendente"><span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#eab308" stroke="#ffffff" stroke-width="1.6"/><path d="M8 4.9 L8 8 L10.3 9.5" fill="none" stroke="#422006" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>PENDENTE</span>'],
         ];
         el.innerHTML = defs.map(([value, label]) => {
           const active = statusFilter === value;
