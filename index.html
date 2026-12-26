@@ -1383,7 +1383,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-gobert-pa', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + assistências 14.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:6.29, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Gobert acima 14.5 pontos + assistências', odd:2.53, stake:154.42, currency:'USD', profit:23.13, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Gobert abaixo 14.5 pontos + assistências', odd:1.833, stake:199.00, currency:'EUR', profit:21.59, profitCurrency:'EUR' } ] },
-          { id:'op-20261226-scoot-henderson-rebotes', match:'WAS Wizards – POR Trail Blazers', sport:'Basquete / NBA', market:'Scoot Henderson rebotes 2.5 (incl. prorrogação)', gameTime:'26/12 15:00', gamePhase:'auto', surebetPct:4.36, status:'pendente', legs:[
+          { id:'op-20261226-scoot-henderson-rebotes', match:'WAS Wizards – POR Trail Blazers', sport:'Basquete / NBA', market:'Scoot Henderson rebotes 2.5 (incl. prorrogação)', gameTime:'26/12 15:00', gamePhase:'auto', surebetPct:4.36, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
             { id:'l1', house:'Vavada', selection:'Scoot Henderson acima 2.5 rebotes', odd:2.020, stake:100.00, currency:'EUR', profit:8.81, profitCurrency:'EUR' },
             { id:'l2', house:'Overtime Markets', selection:'Scoot Henderson abaixo 2.5 rebotes', odd:2.159, stake:100.00, currency:'USD', profit:8.59, profitCurrency:'USD' } ] },
           { id:'op-20261226-grayson-allen-assistencias', match:'Atlanta Hawks – Charlotte Hornets', sport:'Basquete / NBA', market:'Grayson Allen assistências 3.5 (incl. prorrogação)', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:4.32, status:'empate', legs:[
@@ -1395,7 +1395,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-kris-murray-pra', match:'LA Clippers – MEM Grizzlies', sport:'Basquete / NBA', market:'Kris Murray pontos + rebotes + assistências 11.5 (incl. prorrogação)', gameTime:'27/12 00:30', gamePhase:'auto', surebetPct:8.04, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Kris Murray acima 11.5 pontos + rebotes + assistências', odd:2.400, stake:3571.00, currency:'RUB', profit:637.75, profitCurrency:'RUB' },
             { id:'l2', house:'Overtime Markets', selection:'Kris Murray abaixo 11.5 pontos + rebotes + assistências', odd:1.965, stake:53.32, currency:'USD', profit:7.80, profitCurrency:'USD' } ] },
-          { id:'op-20261226-dennis-schroder-assistencias-rebotes', match:'ATL Hawks – CHA Hornets', sport:'Basquete / NBA', market:'Dennis Schroder assistências + rebotes 7.5 (incl. prorrogação)', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:7.41, status:'pendente', legs:[
+          { id:'op-20261226-dennis-schroder-assistencias-rebotes', match:'ATL Hawks – CHA Hornets', sport:'Basquete / NBA', market:'Dennis Schroder assistências + rebotes 7.5 (incl. prorrogação) — 5 ast + 2 reb = 7, bateu under na Overtime', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:7.41, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:1, legs:[
             { id:'l1', house:'Vavada', selection:'Dennis Schroder acima 7.5 assistências + rebotes', odd:2.220, stake:10245.00, currency:'RUB', profit:1569.42, profitCurrency:'RUB' },
             { id:'l2', house:'Overtime Markets', selection:'Dennis Schroder abaixo 7.5 assistências + rebotes', odd:2.081, stake:133.61, currency:'USD', profit:19.19, profitCurrency:'USD' } ] },
           { id:'op-20261226-cassino-rollover', match:'Cassino — rollover', sport:'Cassino', market:'Lucro cumprindo rollover', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Cassino', winnerLegIndex:0, legs:[
@@ -1538,9 +1538,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261225-murray-3pt': { house: 'Pinnacle', legIndex: 1 },
           'op-20261226-hongkong-jiangsu': { house: 'Pinnacle', legIndex: 0 },
           'op-20261226-zajicek-medek-handicap-sets': { house: 'Vavada', legIndex: 1 },
+          'op-20261226-dennis-schroder-assistencias-rebotes': { house: 'Overtime Markets', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226f') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226g') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1551,7 +1552,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226f', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226g', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
@@ -1943,6 +1944,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
           }
           if (Array.isArray(trashOperations)) trashOperations.forEach(renameOpHouses);
           try { localStorage.setItem('surebets_pinnacle_unify_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Scoot Henderson rebotes 2.5 (26/12): Wizards 123 x 113 Trail
+        // Blazers, Scoot fez 3 rebotes — over bateu na Vavada (perna 0),
+        // lucro 8,81 EUR. Migração versionada atualiza a operação já
+        // salva no localStorage sem duplicar.
+        let scootFinalApplied = false;
+        try { scootFinalApplied = localStorage.getItem('surebets_scoot_final_20261226_v1') === '1'; } catch (e) {}
+        if (!scootFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || op.id !== 'op-20261226-scoot-henderson-rebotes') continue;
+              op.status = 'concluida';
+              op.winnerHouse = 'Vavada';
+              op.winnerLegIndex = 0;
+            }
+          }
+          try { localStorage.setItem('surebets_scoot_final_20261226_v1', '1'); } catch (e) {}
         }
 
         // Recarrega onde parou (dia salvo); sem estado salvo, abre no dia atual
