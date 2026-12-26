@@ -669,11 +669,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
           class="w-full rounded-lg glass-card border border-[#3a4a5c] focus:border-[#2b3b4d] focus:ring-2 focus:ring-[#2b3b4d]/20 px-3.5 py-2 text-xs sm:text-sm text-[#ffffff] placeholder-[#e8eef4] outline-none transition"
         />
       </div>
-      <div class="flex items-center gap-2">
-        <div id="status-filter" class="flex items-center gap-1.5">
-          <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition">Todas</button>
-          <button type="button" data-status-filter="pendente" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition">Pendentes</button>
-          <button type="button" data-status-filter="concluida" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition">Concluídas</button>
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
+          <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">✅ Finalizadas</button>
+          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">🟡 Ao vivo</button>
+          <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">⚪️ A começar</button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
       </div>
@@ -1299,6 +1300,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           operationsByDay[selectedDateKey] = [];
         }
         operations = operationsByDay[selectedDateKey];
+        statusFilter = 'todas';
         renderCalendarTabs();
         renderCurrencySummary();
         renderTable();
@@ -2548,10 +2550,63 @@ const updatedSnapshot = readFormLegsSnapshot();
           (m[3] ? parseInt(m[3],10) : 0) * 10 + (m[4] ? parseInt(m[4],10) / 10 : 0);
       }
 
+      // Acompanhamento visual por status — vale SO para o dia atual
+      function isTodaySelected() {
+        return selectedDateKey === toDateKey(new Date());
+      }
+
+      function opVisualState(op) {
+        if (op?.status === 'empate') return 'void';
+        if (op?.status === 'concluida') return 'finalizada';
+        const sched = getGameScheduleBadgeInfo(op);
+        if (sched && sched.state === 'ao_vivo') return 'ao_vivo';
+        if (sched && sched.state === 'finalizado') return 'finalizada';
+        return 'a_comecar';
+      }
+
+      const OP_STATE_ICON = { finalizada: '✅', ao_vivo: '🟡', a_comecar: '⚪️', void: '◐' };
+      const OP_STATE_LABEL = { finalizada: 'Finalizada', ao_vivo: 'Ao vivo', a_comecar: 'A começar', void: 'VOID (reembolsado)' };
+
+      function renderStatusFilterBar() {
+        const el = document.getElementById('status-filter');
+        if (!el) return;
+        if (!isTodaySelected()) {
+          // Dias passados/futuros: sem filtros visuais, lista completa do dia
+          el.innerHTML = '';
+          el.classList.add('hidden');
+          return;
+        }
+        el.classList.remove('hidden');
+        const counts = { todas: operations.length, finalizada: 0, ao_vivo: 0, a_comecar: 0 };
+        operations.forEach((op) => {
+          const st = opVisualState(op);
+          if (st === 'finalizada' || st === 'void') counts.finalizada += 1;
+          else counts[st] += 1;
+        });
+        const defs = [
+          ['todas', 'Todas'],
+          ['finalizada', '✅ Finalizadas'],
+          ['ao_vivo', '🟡 Ao vivo'],
+          ['a_comecar', '⚪️ A começar'],
+        ];
+        el.innerHTML = defs.map(([value, label]) => {
+          const active = statusFilter === value;
+          const cls = active
+            ? 'bg-white text-zinc-900 border-white'
+            : 'bg-transparent text-[#ffffff] border-[#3a4a5c] hover:text-white hover:border-[#52677e]';
+          return `<button type="button" data-status-filter="${value}" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap ${cls}">${label} <span class="tabular-nums opacity-80">(${counts[value]})</span></button>`;
+        }).join('');
+      }
+
       function getFilteredOperations() {
         const q = searchTerm.trim().toLowerCase();
         let base = operations;
-        if (statusFilter !== 'todas') base = base.filter((op) => (op.status || 'pendente') === statusFilter);
+        if (isTodaySelected() && statusFilter !== 'todas') {
+          base = base.filter((op) => {
+            const st = opVisualState(op);
+            return statusFilter === 'finalizada' ? (st === 'finalizada' || st === 'void') : st === statusFilter;
+          });
+        }
         base = [...base].reverse(); // última enviada primeiro, primeira enviada por último
         if (!q) return base;
 
@@ -2570,6 +2625,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
 
+        renderStatusFilterBar();
         const list = getFilteredOperations();
         operationsCount.textContent = `${list.length} ${list.length === 1 ? 'operação' : 'operações'}`;
 
@@ -2583,7 +2639,7 @@ const updatedSnapshot = readFormLegsSnapshot();
 
         tbody.innerHTML = list
           .map((op, idx) => {
-            const opNumber = list.length - idx; // numeração de baixo pra cima: primeira enviada = operação 1
+            const opNumber = operations.length - operations.indexOf(op); // numeração de baixo pra cima (estável mesmo filtrando)
             const legs = op.legs || [];
 
             const housesOddsHtml = legs
@@ -2673,7 +2729,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="py-2.5 px-3.5 max-w-[260px]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums">operação ${opNumber}</div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums">${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}</div>
                   <div class="font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
