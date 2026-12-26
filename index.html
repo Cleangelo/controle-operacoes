@@ -174,9 +174,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
   
     @keyframes wave-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
     .wave-block { animation: wave-blink 1.2s ease-in-out infinite; }
-    @keyframes rec-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.15; } }
-    .rec-badge { display: inline-flex; align-items: center; gap: 4px; color: #f87171; font-weight: 800; letter-spacing: 0.06em; }
-    .rec-dot { display:inline-block; width: 10px; height: 10px; border-radius: 9999px; background: #ff2222 !important; box-shadow: 0 0 8px #ff2222; animation: rec-blink 1.1s ease-in-out infinite; flex: none; }
+    @keyframes live-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(230,33,23,.45); } 50% { box-shadow: 0 0 0 4px rgba(230,33,23,0); } }
+    .live-badge { display: inline-flex; align-items: center; height: 19px; padding: 0 8px 0 0; border-radius: 9999px; background: linear-gradient(180deg,#f3271e,#d9140d); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; line-height: 1; vertical-align: middle; animation: live-pulse 1.6s ease-in-out infinite; }
+    .live-play { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; margin-right: 5px; border-radius: 9999px; background: #fff; border: 2px solid #e62117; box-sizing: border-box; flex: none; }
+    .live-play svg { display: block; margin-left: 1px; }
 
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
     @media (max-width: 640px) {
@@ -753,7 +754,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
           <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">✅ Finalizadas</button>
-          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="rec-badge"><span class="rec-dot"></span>LIVE</span> Ao vivo</button>
+          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>LIVE</span> Ao vivo</button>
           <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">⚪️ A começar</button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
@@ -2656,7 +2657,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       const OP_STATE_ICON = { finalizada: '✅', a_comecar: '⚪️', void: '◐' };
-      const LIVE_BADGE_HTML = '<span class="rec-badge"><span class="rec-dot"></span>LIVE</span>';
+      const LIVE_BADGE_HTML = '<span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>LIVE</span>';
       function opStateIconHtml(state) {
         return state === 'ao_vivo' ? LIVE_BADGE_HTML : (OP_STATE_ICON[state] || '');
       }
