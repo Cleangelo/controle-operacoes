@@ -566,7 +566,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <section id="ops-house-section" aria-label="Resumo por casa" class="glass-card border border-[#3a4a5c] rounded-2xl overflow-hidden">
       <button id="house-panel-toggle" type="button" aria-expanded="false" class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 cursor-pointer text-left hover:bg-[#273646]/60 transition">
         <span class="flex items-baseline gap-2 min-w-0">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ffffff]">Por casa de apostas</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ffffff]">Por casa</span>
           <span id="house-panel-subtitle" class="text-[11px] text-[#ffffff]/80 tabular-nums truncate"></span>
         </span>
         <span id="house-panel-chevron" class="shrink-0 transition-transform duration-200" style="transform: rotate(-90deg)" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6 L8 10 L12 6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -2990,7 +2990,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const totalEntries = houses.reduce((sum, h) => sum + h.entries, 0);
         if (subtitle) {
           subtitle.textContent = houses.length
-            ? `${houses.length} casa${houses.length === 1 ? '' : 's'} · ${totalEntries} aposta${totalEntries === 1 ? '' : 's'} no dia`
+            ? `${houses.length} casa${houses.length === 1 ? '' : 's'} · ${totalEntries} entrada${totalEntries === 1 ? '' : 's'} no dia`
             : '';
         }
         if (toggle) toggle.setAttribute('aria-expanded', housePanelCollapsed ? 'false' : 'true');
@@ -2999,19 +2999,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (housePanelCollapsed) return;
 
         if (!houses.length) {
-          body.innerHTML = '<p class="text-xs text-[#ffffff] py-1">Nenhuma aposta neste dia.</p>';
+          body.innerHTML = '<p class="text-xs text-[#ffffff] py-1">Sem entradas neste dia.</p>';
           return;
         }
 
-        const houseLegendHtml = `
-          <div class="rounded-xl border border-[#334354] bg-[#273646]/60 px-3 py-2.5 mb-1 text-[11px] leading-relaxed text-[#ffffff]/90">
-            <span class="font-semibold text-[#ffffff]">Como ler:</span> cada casa mostra quanto foi apostado nela neste dia.
-            Toque numa casa para ver as apostas e a <span class="font-semibold text-[#ffffff]">cobertura</span> — a aposta feita em outra casa para proteger a operação, de modo que o lucro fica garantido ganhe quem ganhar.
-            <span class="font-semibold text-[#4ade80]">GREEN</span> = ganhou naquela casa.
-            <span class="font-semibold text-[#f87171]">RED</span> = perdeu naquela casa (nesse caso, o lucro veio da cobertura).
-          </div>`;
-
-        body.innerHTML = houseLegendHtml + houses.map((h) => {
+        body.innerHTML = houses.map((h) => {
           const original = Object.entries(h.byCurrency)
             .sort((a, b) => convertBetweenCurrencies(b[1], a[0], 'USD') - convertBetweenCurrencies(a[1], b[0], 'USD'))
             .map(([cur, val]) => `${formatAmount(val)} ${escapeHtml(cur)}`)
@@ -3021,36 +3013,27 @@ const updatedSnapshot = readFormLegsSnapshot();
             .map(([cur, val]) => `${val > 0 ? '+' : ''}${formatAmount(val)} ${escapeHtml(cur)}`)
             .join(' · ');
           const profitCls = h.profitUsd > 0 ? 'text-[#4ade80]' : h.profitUsd < 0 ? 'text-rose-400' : 'text-[#ffffff]';
-          const profitSign = h.profitUsd > 0 ? '+' : h.profitUsd < 0 ? '-' : '';
+          const profitSign = h.profitUsd > 0 ? '+' : '';
           const profitBrl = convertBetweenCurrencies(h.profitUsd, 'USD', 'BRL');
-          const finishedHere = h.greens + h.reds;
-          const summaryPhrase = finishedHere
-            ? `Foram ${h.entries} aposta${h.entries === 1 ? '' : 's'} nesta casa neste dia. Das já encerradas, ganhou aqui ${h.greens} e perdeu aqui ${h.reds} — mesmo perdendo aqui, o lucro vem da cobertura na outra casa.`
-            : `Foram ${h.entries} aposta${h.entries === 1 ? '' : 's'} nesta casa neste dia, ainda sem resultado encerrado aqui.`;
           return `
-          <div class="house-summary-row py-3 border-t border-[#334354] last:pb-0" data-house-detail="${escapeHtml(h.house)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Ver as apostas feitas em ${escapeHtml(h.house)} e as coberturas" title="Ver as apostas e as coberturas">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-semibold text-[#ffffff]">${escapeHtml(h.house)}</span>
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} aposta${h.entries === 1 ? '' : 's'} feita${h.entries === 1 ? '' : 's'} aqui</span>
-              <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#ffffff]/80">ver apostas<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </div>
-            <p class="text-[11px] leading-relaxed text-[#ffffff]/85 mt-1">${summaryPhrase}</p>
-            <div class="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 mt-2">
-              <div class="rounded-lg border border-[#334354] bg-[#273646]/50 px-2.5 py-2">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff]/70">Total apostado</div>
-                <div class="text-base font-bold text-[#ffffff] tabular-nums leading-tight mt-0.5">R$ ${formatAmount(h.stakedBrl)} <span class="text-[11px] font-medium text-[#ffffff]/75">(${formatAmount(h.stakedUsd)} USD)</span></div>
-                <div class="text-[10px] text-[#ffffff]/75 tabular-nums mt-0.5 break-words">Nas moedas das apostas: ${original}</div>
+          <div class="house-summary-row py-3 border-t border-[#334354] first:border-t-0 first:pt-1 last:pb-0" data-house-detail="${escapeHtml(h.house)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Ver entradas e coberturas de ${escapeHtml(h.house)}" title="Ver entradas e coberturas">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-semibold text-[#ffffff]">${escapeHtml(h.house)}</span>
+                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} entrada${h.entries === 1 ? '' : 's'}</span>
+                  <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#ffffff]/80">ver entradas<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </div>
+                <div class="text-[11px] text-[#ffffff]/85 tabular-nums mt-1 break-words">${original}</div>
               </div>
-              <div class="rounded-lg border border-[#334354] bg-[#273646]/50 px-2.5 py-2">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff]/70">Lucro garantido das operações</div>
-                <div class="text-base font-bold ${profitCls} tabular-nums leading-tight mt-0.5">${profitSign}R$ ${formatAmount(Math.abs(profitBrl))} <span class="text-[11px] font-medium text-[#ffffff]/75">(${profitSign}${formatAmount(Math.abs(h.profitUsd))} USD)</span></div>
-                ${profitOriginal ? `<div class="text-[10px] text-[#ffffff]/75 tabular-nums mt-0.5 break-words">Na moeda das apostas: ${profitOriginal}</div>` : ''}
+              <div class="text-right shrink-0">
+                <div class="text-sm font-semibold text-[#ffffff] tabular-nums">${formatAmount(h.stakedUsd)} USD</div>
+                <div class="text-[11px] text-[#ffffff]/85 tabular-nums">R$ ${formatAmount(h.stakedBrl)}</div>
               </div>
             </div>
-            <div class="text-[11px] tabular-nums mt-2">
-              <span class="font-semibold text-[#4ade80]">Ganhou aqui (GREEN) ${h.greens}</span>
-              <span class="text-[#ffffff]/60"> · </span>
-              <span class="font-semibold text-[#f87171]">Perdeu aqui (RED) ${h.reds}</span>
+            <div class="flex items-center justify-between gap-3 mt-1.5 text-[11px] tabular-nums">
+              <span class="text-[#ffffff]/85">Lucro travado <span class="font-semibold ${profitCls}">${profitSign}${formatAmount(h.profitUsd)} USD</span> <span class="text-[#ffffff]/70">(≈ R$ ${formatAmount(profitBrl)}${profitOriginal ? ` · ${profitOriginal}` : ''})</span></span>
+              <span class="shrink-0"><span class="font-semibold text-[#4ade80]">GREEN ${h.greens}</span> <span class="text-[#ffffff]/60">·</span> <span class="font-semibold text-[#f87171]">RED ${h.reds}</span></span>
             </div>
           </div>`;
         }).join('');
@@ -3068,16 +3051,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       let houseDetailReturnFocus = null;
 
       function houseDetailLegResult(op, legIdx) {
-        if (op.status === 'empate') return { label: 'Devolvido (VOID)', cls: 'text-amber-300' };
+        if (op.status === 'empate') return { label: 'Reembolsado', cls: 'text-amber-300' };
         const hasWinner = typeof op.winnerLegIndex === 'number' || !!op.winnerHouse;
-        if (!hasWinner) return { label: 'Lucro garantido', cls: 'text-[#ffffff]' };
+        if (!hasWinner) return { label: 'Lucro', cls: 'text-[#ffffff]' };
         const leg = (op.legs || [])[legIdx] || {};
         const isWinner = typeof op.winnerLegIndex === 'number'
           ? legIdx === op.winnerLegIndex
-          : canonicalHouseName(leg.house) === canonicalHouseName(op.winnerHouse);
+          : leg.house === op.winnerHouse;
         return isWinner
-          ? { label: 'Ganhou aqui (GREEN)', cls: 'text-[#4ade80]' }
-          : { label: 'Perdeu aqui (RED)', cls: 'text-[#f87171]' };
+          ? { label: 'GREEN', cls: 'text-[#4ade80]' }
+          : { label: 'RED', cls: 'text-[#f87171]' };
       }
 
       function houseDetailLegHtml(op, leg, legIdx, heading) {
@@ -3085,12 +3068,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         const profit = Number(leg.profit) || 0;
         const profitCurrency = (leg.profitCurrency || leg.currency || 'USD').toUpperCase();
         const currency = (leg.currency || 'USD').toUpperCase();
-        const stake = Number(leg.stake) || 0;
-        const stakeBrl = convertBetweenCurrencies(stake, currency, 'BRL');
-        const stakeUsd = convertBetweenCurrencies(stake, currency, 'USD');
-        const profitBrl = convertBetweenCurrencies(profit, profitCurrency, 'BRL');
-        const profitUsd = convertBetweenCurrencies(profit, profitCurrency, 'USD');
-        const profitSign = profit > 0 ? '+' : profit < 0 ? '-' : '';
         return `
           <div class="house-detail-leg">
             <div class="house-detail-leg-main">
@@ -3098,16 +3075,14 @@ const updatedSnapshot = readFormLegsSnapshot();
                 <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff]/70">${escapeHtml(heading)}</div>
                 <div class="flex items-center gap-2 flex-wrap mt-0.5">
                   <span class="text-sm font-semibold text-[#ffffff] break-words">${escapeHtml(leg.house || 'Sem casa')}</span>
-                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[11px] font-medium text-[#ffffff] tabular-nums">Cotação (odd) ${escapeHtml(leg.odd ?? '—')}</span>
+                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[11px] font-medium text-[#ffffff] tabular-nums">Odd ${escapeHtml(leg.odd ?? '—')}</span>
                 </div>
-                <div class="house-detail-selection text-xs text-[#ffffff]/90 mt-1"><span class="text-[#ffffff]/70">Apostou em:</span> ${escapeHtml(leg.selection || 'seleção não informada')}</div>
+                <div class="house-detail-selection text-xs text-[#ffffff]/90 mt-1">${escapeHtml(leg.selection || 'Seleção não informada')}</div>
               </div>
               <div class="text-right shrink-0 tabular-nums">
-                <div class="text-[10px] uppercase tracking-wider text-[#ffffff]/70">Valor apostado</div>
-                <div class="text-base font-bold text-[#ffffff] leading-tight">R$ ${formatAmount(stakeBrl)}</div>
-                <div class="text-[10px] text-[#ffffff]/75">${formatAmount(stake)} ${escapeHtml(currency)} · ${formatAmount(stakeUsd)} USD</div>
-                <div class="text-xs font-bold mt-1.5 ${result.cls}">${result.label}: ${profitSign}R$ ${formatAmount(Math.abs(profitBrl))}</div>
-                <div class="text-[10px] text-[#ffffff]/75">${profitSign}${formatAmount(Math.abs(profit))} ${escapeHtml(profitCurrency)} · ${profitSign}${formatAmount(Math.abs(profitUsd))} USD</div>
+                <div class="text-[10px] uppercase tracking-wider text-[#ffffff]/70">Aposta</div>
+                <div class="text-sm font-semibold text-[#ffffff]">${formatAmount(leg.stake)} ${escapeHtml(currency)}</div>
+                <div class="text-xs font-bold mt-1 ${result.cls}">${result.label} ${profit > 0 ? '+' : ''}${formatAmount(profit)} ${escapeHtml(profitCurrency)}</div>
               </div>
             </div>
           </div>`;
@@ -3147,8 +3122,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const dayLabel = document.getElementById('active-day-heading')?.textContent?.trim();
         title.textContent = house;
         subtitle.textContent = [
-          `${activeEntries} aposta${activeEntries === 1 ? '' : 's'} feita${activeEntries === 1 ? '' : 's'} nesta casa no dia selecionado`,
-          voidEntries ? `${voidEntries} devolvida${voidEntries === 1 ? '' : 's'} (VOID, fora das contas)` : '',
+          `${activeEntries} entrada${activeEntries === 1 ? '' : 's'} no dia selecionado`,
+          voidEntries ? `${voidEntries} VOID fora do movimentado` : '',
           dayLabel || '',
         ].filter(Boolean).join(' · ');
 
@@ -3156,17 +3131,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           finalizada: 'FINALIZADO',
           ao_vivo: 'AO VIVO',
           a_comecar: 'PENDENTE',
-          void: 'DEVOLVIDO (VOID)',
+          void: 'VOID',
         };
-        const detailLegendHtml = `
-          <div class="rounded-xl border border-[#334354] bg-[#273646]/60 px-3 py-2.5 text-[11px] leading-relaxed text-[#ffffff]/90">
-            <span class="font-semibold text-[#ffffff]">Como ler:</span> cada quadrado é uma operação.
-            <span class="font-semibold text-[#ffffff]">Aposta nesta casa</span> é a aposta feita aqui;
-            <span class="font-semibold text-[#ffffff]">cobertura</span> é a aposta feita em outra casa para proteger a operação — assim o lucro fica garantido ganhe quem ganhar.
-            <span class="font-semibold text-[#4ade80]">GREEN</span> = ganhou naquela casa.
-            <span class="font-semibold text-[#f87171]">RED</span> = perdeu naquela casa (o lucro veio da cobertura).
-          </div>`;
-        body.innerHTML = detailLegendHtml + entries.map(({ op, opIdx, leg, legIdx }) => {
+        body.innerHTML = entries.map(({ op, opIdx, leg, legIdx }) => {
           const state = opVisualState(op);
           const coverage = (op.legs || [])
             .map((coverLeg, coverIdx) => ({ coverLeg, coverIdx }))
@@ -3179,17 +3146,17 @@ const updatedSnapshot = readFormLegsSnapshot();
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] tabular-nums">Operação ${opIdx + 1}</span>
                   <span class="house-detail-status house-detail-status-${state}">${statusLabels[state] || 'PENDENTE'}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
-                  ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-medium text-[#ffffff]/85 tabular-nums">margem de lucro ${formatAmount(op.surebetPct)}%</span>` : ''}
+                  ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-medium text-[#ffffff]/85 tabular-nums">${formatAmount(op.surebetPct)}%</span>` : ''}
                 </div>
                 <div class="text-sm font-semibold text-[#ffffff] leading-snug mt-1.5 break-words">${escapeHtml(op.match || 'Jogo não informado')}</div>
                 ${meta ? `<div class="text-[11px] text-[#ffffff]/85 leading-snug mt-0.5 break-words">${escapeHtml(meta)}</div>` : ''}
               </div>
               <div class="text-right shrink-0 text-[11px] font-semibold text-[#ffffff] tabular-nums">${escapeHtml(op.gameTime || 'horário a definir')}</div>
             </div>
-            ${houseDetailLegHtml(op, leg, legIdx, 'Aposta nesta casa')}
+            ${houseDetailLegHtml(op, leg, legIdx, 'Nesta casa')}
             ${coverage.length
-              ? coverage.map(({ coverLeg, coverIdx }) => houseDetailLegHtml(op, coverLeg, coverIdx, 'Cobertura em outra casa')).join('')
-              : '<div class="text-xs text-[#ffffff]/80 mt-2">Nenhuma cobertura registrada nesta operação.</div>'}
+              ? coverage.map(({ coverLeg, coverIdx }) => houseDetailLegHtml(op, coverLeg, coverIdx, 'Cobertura')).join('')
+              : '<div class="text-xs text-[#ffffff]/80 mt-2">Sem cobertura registrada nesta operação.</div>'}
           </article>`;
         }).join('');
 
