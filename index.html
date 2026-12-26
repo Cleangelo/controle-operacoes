@@ -3209,7 +3209,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           (m[3] ? parseInt(m[3],10) : 0) * 10 + (m[4] ? parseInt(m[4],10) / 10 : 0);
       }
 
-      // Acompanhamento visual por status — vale SO para o dia atual
+      // Acompanhamento visual por status — filtros em todos os dias
       function isTodaySelected() {
         return selectedDateKey === toDateKey(new Date());
       }
@@ -3235,12 +3235,6 @@ const updatedSnapshot = readFormLegsSnapshot();
       function renderStatusFilterBar() {
         const el = document.getElementById('status-filter');
         if (!el) return;
-        if (!isTodaySelected()) {
-          // Dias passados/futuros: sem filtros visuais, lista completa do dia
-          el.innerHTML = '';
-          el.classList.add('hidden');
-          return;
-        }
         el.classList.remove('hidden');
         const counts = { todas: operations.length, finalizada: 0, ao_vivo: 0, a_comecar: 0 };
         operations.forEach((op) => {
@@ -3268,7 +3262,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function getFilteredOperations() {
         const q = normalizeSearchText(searchTerm.trim());
         let base = operations;
-        if (isTodaySelected() && statusFilter !== 'todas') {
+        if (statusFilter !== 'todas') {
           base = base.filter((op) => {
             const st = opVisualState(op);
             return statusFilter === 'finalizada' ? (st === 'finalizada' || st === 'void') : st === statusFilter;
@@ -3404,7 +3398,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
-                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> ` : ''}operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
+                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span><span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
