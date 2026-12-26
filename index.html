@@ -131,9 +131,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(148, 163, 184, 0.38);
     }
+    html, body { touch-action: manipulation; }
     body {
       background: radial-gradient(1200px 600px at 50% -10%, #1a2531 0%, #1a2531 55%) fixed, #1a2531;
     }
+    button, a, select, input, [data-lucro-day], #operations-tbody tr { touch-action: manipulation; }
     #operations-tbody { font-size: 13px; }
     #operations-tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.045); }
     #operations-tbody td { padding-top: 12px; padding-bottom: 12px; vertical-align: top; }
@@ -222,6 +224,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .lucro-daily-table .lucro-col-lucro { width: 29% !important; }
       .lucro-daily-table .lucro-col-acum { width: 29% !important; }
       .lucro-daily-table thead th { font-size: 9.5px; letter-spacing: .04em; }
+    }
+
+
+    /* Detalhe das operações (modal) em cards limpos */
+    .lucro-ops-list { display: flex; flex-direction: column; gap: 8px; }
+    .lucro-op-card { border: 1px solid #3a4a5c; border-radius: 12px; background: #1c2834; padding: 10px 12px; }
+    .lucro-op-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lucro-op-when { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    .lucro-op-day { padding: 1px 7px; border-radius: 9999px; border: 1px solid #3a4a5c; font-weight: 700; color: #fff; }
+    .lucro-op-cur { padding: 1px 7px; border-radius: 9999px; border: 1px solid #3a4a5c; font-weight: 700; color: #fff; }
+    .lucro-op-profit { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lucro-op-desc { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #fff; line-height: 1.3; overflow-wrap: anywhere; }
+    .lucro-op-houses { margin-top: 2px; font-size: 11.5px; color: #cbd5e1; line-height: 1.35; overflow-wrap: anywhere; }
+    .lucro-op-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(58,74,92,.6); font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    .lucro-op-meta b { color: #fff; font-weight: 700; }
+    @media (max-width: 640px) {
+      #lucro-ops-modal { padding: 8px !important; }
+      #lucro-ops-modal > div { max-height: 92vh !important; border-radius: 16px !important; }
+      #lucro-ops-modal-summary { grid-template-columns: repeat(3, minmax(0,1fr)) !important; gap: 6px !important; padding: 10px 12px !important; }
+      #lucro-ops-modal-summary > div { padding: 8px !important; }
+      #lucro-ops-modal-summary .text-base { font-size: 12.5px !important; }
+      #lucro-ops-modal-body { padding: 0 12px 14px !important; }
     }
 
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
@@ -1148,6 +1172,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
       const ALL_CALENDAR_DAYS = buildCalendarDays();
+      const UI_STATE_KEY = 'surebets_ui_state_v1';
+      let uiState = {};
+      try { uiState = JSON.parse(localStorage.getItem(UI_STATE_KEY) || '{}') || {}; } catch (_) { uiState = {}; }
+      let uiRestoringScroll = false;
+      function saveUiState(patch) {
+        try {
+          uiState = { ...uiState, ...(patch || {}) };
+          localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
+        } catch (_) {}
+      }
       const START_DAY_KEY = toDateKey(CALENDAR_START);
       let selectedDateKey = START_DAY_KEY;
       let selectedMonthKey = toMonthKey(CALENDAR_START);
@@ -1359,9 +1393,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
           try { localStorage.setItem('surebets_jake_20261224', '1'); } catch (e) {}
         }
 
-        // Abre sempre no dia atual
+        // Recarrega onde parou (dia salvo); sem estado salvo, abre no dia atual
         const todayKey = toDateKey(new Date());
-        selectedDateKey = ALL_CALENDAR_DAYS.some((d) => toDateKey(d) === todayKey) ? todayKey : SEED_DATE_KEY;
+        const savedDay = uiState.dateKey;
+        selectedDateKey = (savedDay && ALL_CALENDAR_DAYS.some((d) => toDateKey(d) === savedDay))
+          ? savedDay
+          : (ALL_CALENDAR_DAYS.some((d) => toDateKey(d) === todayKey) ? todayKey : SEED_DATE_KEY);
         if (!Array.isArray(operationsByDay[selectedDateKey])) operationsByDay[selectedDateKey] = [];
         selectedMonthKey = selectedDateKey.slice(0, 7);
         operations = operationsByDay[selectedDateKey];
@@ -1429,6 +1466,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         operations = operationsByDay[selectedDateKey];
         statusFilter = 'todas';
+        saveUiState({ dateKey: selectedDateKey, monthKey: selectedMonthKey });
         renderCalendarTabs();
         renderCurrencySummary();
         renderTable();
@@ -4431,13 +4469,15 @@ const updatedSnapshot = readFormLegsSnapshot();
               : moeda === 'EUR' ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'EUR' })
               : lucroFmtBrl(n);
           }
-          return `<tr class="border-b border-[#334354]">
-            <td class="py-2 px-2.5 tabular-nums">${withDay ? `<span class="px-2 py-0.5 rounded-full border border-[#3a4a5c] text-[11px] font-bold">${escapeHtml(op._diaLabel || '—')}</span> ` : ''}${escapeHtml(hora)}</td>
-            <td class="py-2 px-2.5"><strong>${escapeHtml(desc)}</strong>${casas ? `<div class="text-[11px] text-[#ffffff] mt-0.5">${escapeHtml(casas)}</div>` : ''}</td>
-            <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded-full border border-[#3a4a5c] text-[11px] font-bold">${escapeHtml(moeda)}</span></td>
-            <td class="py-2 px-2.5 tabular-nums">${origDisplay}</td>
-            <td class="py-2 px-2.5 tabular-nums font-semibold ${lBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroFmtBrl(lBrl)}</td>
-          </tr>`;
+          return `<div class="lucro-op-card">
+            <div class="lucro-op-head">
+              <span class="lucro-op-when">${withDay ? `<span class="lucro-op-day">${escapeHtml(op._diaLabel || '—')}</span>` : ''}<span>${escapeHtml(hora)}</span><span class="lucro-op-cur">${escapeHtml(moeda)}</span></span>
+              <span class="lucro-op-profit ${lBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroFmtBrl(lBrl)}</span>
+            </div>
+            <div class="lucro-op-desc">${escapeHtml(desc)}</div>
+            ${casas ? `<div class="lucro-op-houses">${escapeHtml(casas)}</div>` : ''}
+            <div class="lucro-op-meta"><span>Valor original</span><b>${origDisplay}</b></div>
+          </div>`;
         }).join('');
       }
 
@@ -4465,11 +4505,7 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function lucroOpsTableHtml(ops, withDay, emptyHtml) {
         if (!ops.length) return emptyHtml;
-        return `<div class="overflow-x-auto"><table class="w-full text-left text-xs">
-          <thead><tr class="bg-[#1e2a37] border-y border-[#3a4a5c] text-[10px] uppercase tracking-wider text-[#ffffff]">
-            <th class="py-2 px-2.5">${withDay ? 'Dia / Hora' : 'Hora / #'}</th><th class="py-2 px-2.5">Operação / Casas</th>
-            <th class="py-2 px-2.5">Moeda</th><th class="py-2 px-2.5">Valor original</th><th class="py-2 px-2.5">Lucro (R$)</th>
-          </tr></thead><tbody>${lucroOpsRowsHtml(ops, withDay)}</tbody></table></div>`;
+        return `<div class="lucro-ops-list">${lucroOpsRowsHtml(ops, withDay)}</div>`;
       }
 
       function lucroOpenOpsModal(data, entry) {
@@ -4661,6 +4697,7 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function setMainTab(tab) {
         const isLucro = tab === 'lucro';
+        saveUiState({ tab: isLucro ? 'lucro' : 'operacoes' });
         const opsIds = ['calendar-section', 'ops-currency-section', 'ops-search-row', 'ops-table-section'];
         for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', isLucro);
         document.getElementById('lucro-tab')?.classList.toggle('hidden', !isLucro);
@@ -4684,7 +4721,26 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('tab-operacoes-btn')?.addEventListener('click', () => setMainTab('operacoes'));
         document.getElementById('tab-lucro-btn')?.addEventListener('click', () => setMainTab('lucro'));
         initLucroControls();
-        setMainTab('operacoes');
+        setMainTab(uiState.tab === 'lucro' ? 'lucro' : 'operacoes');
+        // Restaura rolagem aproximada e passa a salvar onde parou
+        const savedScroll = Number((uiState.scrollByTab || {})[uiState.tab === 'lucro' ? 'lucro' : 'operacoes'] ?? uiState.scrollY) || 0;
+        if (savedScroll > 0) {
+          uiRestoringScroll = true;
+          const restore = () => window.scrollTo(0, savedScroll);
+          requestAnimationFrame(restore);
+          setTimeout(restore, 350);
+          setTimeout(() => { restore(); uiRestoringScroll = false; }, 900);
+        }
+        let scrollSaveTimer = null;
+        window.addEventListener('scroll', () => {
+          if (uiRestoringScroll) return;
+          if (scrollSaveTimer) return;
+          scrollSaveTimer = setTimeout(() => {
+            scrollSaveTimer = null;
+            saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab === 'lucro' ? 'lucro' : 'operacoes']: Math.round(window.scrollY) } });
+          }, 200);
+        }, { passive: true });
+        window.addEventListener('pagehide', () => saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab === 'lucro' ? 'lucro' : 'operacoes']: Math.round(window.scrollY) } }));
       }
 
       function initApp() {
