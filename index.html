@@ -3549,8 +3549,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       // ===== Placar ao vivo (NBA) nos cards AO VIVO =====
       // Fonte publica gratuita sem chave: scoreboard da ESPN.
       // So NBA por enquanto; outros esportes nao exibem placar.
-      // Atualiza a cada 30s, so quando ha card ao vivo na tela e a aba visivel.
-      // Falha de rede/CORS: mantem o ultimo placar (ou some a linha), sem quebrar o resto.
+      // Atualiza a cada 15s sem reload, sempre que ha card NBA ao vivo no DOM
+      // (sem depender de visibilidade/render). Fontes em paralelo + cache-bust
+      // para proxy nao servir placar velho. Falha de rede: mantem o ultimo.
       const NBA_TEAMS = [
         ['ATL', ['atlanta hawks', 'hawks', 'atlanta']],
         ['BOS', ['boston celtics', 'celtics', 'boston']],
@@ -3587,6 +3588,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       const NBA_ABBR_ALIASES = { GS: 'GSW', NY: 'NYK', NO: 'NOP', SA: 'SAS', UTAH: 'UTA', WSH: 'WAS', PHO: 'PHX', BK: 'BKN' };
       let liveScoreByMatch = {}; // match normalizado -> texto do placar
       let liveScoreFetchInFlight = false;
+      let liveScoreFetchStartedAt = 0;
+      let liveScoreGeneration = 0;
       let liveScoreLastFetchAt = 0;
 
       function normalizeTeamText(s) {
@@ -3707,9 +3710,11 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       async function fetchJsonTimeout(url, ms) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), ms || 8000);
+        const timer = setTimeout(() => ctrl.abort(), ms || 5000);
         try {
-          const resp = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          // Cache-bust: proxy/CDN nao pode devolver placar velho entre ciclos.
+          const bust = (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+          const resp = await fetch(url + bust, { cache: 'no-store', signal: ctrl.signal });
           if (!resp.ok) throw new Error('http ' + resp.status);
           return await resp.json();
         } finally {
@@ -3717,13 +3722,45 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
       }
 
+      // Busca um lote de fontes EM PARALELO (antes era sequencial: ate
+      // 7 fontes x 8s = ciclo >30s, o interval batia no inFlight e o
+      // placar so mudava no F5). Pinta o DOM direto a cada fonte que acerta.
+      async function fetchLiveScoreBatch(sources, wanted, generation) {
+        let foundAny = false;
+        await Promise.allSettled(sources.map(async (src) => {
+          const data = await fetchJsonTimeout(src.url, 5000);
+          if (generation !== liveScoreGeneration) return; // ciclo velho
+          const items = src.kind === 'espn'
+            ? (Array.isArray(data?.events) ? data.events : [])
+            : (Array.isArray(data?.scoreboard?.games) ? data.scoreboard.games : []);
+          for (const w of wanted) {
+            for (const item of items) {
+              const text = src.kind === 'espn'
+                ? formatEspnLiveScore(item, w.abbrs)
+                : formatNbaCdnLiveScore(item, w.abbrs);
+              if (text) {
+                liveScoreByMatch[normalizeTeamText(w.match)] = text;
+                foundAny = true;
+                break;
+              }
+            }
+          }
+          if (foundAny) paintLiveScores(); // atualiza DOM sem reload/render
+        }));
+        return foundAny;
+      }
+
       async function refreshLiveScores(force) {
-        if (liveScoreFetchInFlight || document.hidden) return;
         const targets = document.querySelectorAll('[data-live-score-match]');
         if (!targets.length) return;
         const now = Date.now();
-        if (!force && now - liveScoreLastFetchAt < 10000) return;
+        // Watchdog: busca travada ha >12s nao bloqueia os proximos ciclos.
+        if (liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 12000) return;
+        if (!force && now - liveScoreLastFetchAt < 5000) return;
+        const generation = ++liveScoreGeneration;
         liveScoreFetchInFlight = true;
+        liveScoreFetchStartedAt = now;
+        liveScoreLastFetchAt = now;
         paintLiveScores(); // garante "buscando placar…" visivel
         try {
           // Janela ontem-hoje (data local): cobre jogo da madrugada que na
@@ -3733,62 +3770,44 @@ const updatedSnapshot = readFormLegsSnapshot();
           const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
           const espnRange = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='
             + fmt(yesterday) + '-' + fmt(today);
-          const espnToday = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + fmt(today);
-          const espnYesterday = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + fmt(yesterday);
-          // Cadeia de fontes: ESPN direto, ESPN via proxy CORS publico,
-          // CDN oficial da NBA direto e via proxy. Para na primeira que
-          // trouxer placar de todos os cards ao vivo.
-          const sources = [
-            { url: espnRange, kind: 'espn' },
-            { url: espnToday, kind: 'espn' },
-            { url: espnYesterday, kind: 'espn' },
-            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(espnRange), kind: 'espn' },
-            { url: 'https://corsproxy.io/?url=' + encodeURIComponent(espnRange), kind: 'espn' },
-            { url: 'https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json', kind: 'nba' },
-            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json'), kind: 'nba' },
-          ];
+          const nbaCdn = 'https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json';
           const wanted = [];
           targets.forEach((el) => {
             const match = el.getAttribute('data-live-score-match');
             const abbrs = nbaMatchAbbrs(match);
             if (abbrs) wanted.push({ match, abbrs });
           });
-          for (const src of sources) {
-            if (wanted.every((w) => liveScoreByMatch[normalizeTeamText(w.match)] && src !== sources[0])) break;
-            try {
-              const data = await fetchJsonTimeout(src.url, 8000);
-              const items = src.kind === 'espn'
-                ? (Array.isArray(data?.events) ? data.events : [])
-                : (Array.isArray(data?.scoreboard?.games) ? data.scoreboard.games : []);
-              if (!items.length) continue;
-              let foundAny = false;
-              for (const w of wanted) {
-                for (const item of items) {
-                  const text = src.kind === 'espn'
-                    ? formatEspnLiveScore(item, w.abbrs)
-                    : formatNbaCdnLiveScore(item, w.abbrs);
-                  if (text) {
-                    liveScoreByMatch[normalizeTeamText(w.match)] = text;
-                    foundAny = true;
-                    break;
-                  }
-                }
-              }
-              if (foundAny && wanted.every((w) => liveScoreByMatch[normalizeTeamText(w.match)])) break;
-            } catch {
-              // Fonte falhou (CORS/rede/timeout): tenta a proxima.
-            }
+          if (!wanted.length) return;
+          // Lote 1 (direto, paralelo): ESPN + CDN NBA. Lote 2 so se nada vier:
+          // proxies CORS (com cache-bust na URL externa e na interna).
+          const bustInner = (u) => u + (u.includes('?') ? '&' : '?') + '_=' + Date.now();
+          let found = await fetchLiveScoreBatch([
+            { url: espnRange, kind: 'espn' },
+            { url: nbaCdn, kind: 'nba' },
+          ], wanted, generation);
+          if (!found && generation === liveScoreGeneration) {
+            found = await fetchLiveScoreBatch([
+              { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(bustInner(espnRange)), kind: 'espn' },
+              { url: 'https://corsproxy.io/?url=' + encodeURIComponent(bustInner(espnRange)), kind: 'espn' },
+              { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(bustInner(nbaCdn)), kind: 'nba' },
+            ], wanted, generation);
           }
-          liveScoreLastFetchAt = Date.now();
         } catch {
-          liveScoreLastFetchAt = Date.now();
+          // Mantem ultimo placar; proximo ciclo tenta de novo.
         } finally {
-          liveScoreFetchInFlight = false;
-          paintLiveScores();
+          if (generation === liveScoreGeneration) {
+            liveScoreFetchInFlight = false;
+            paintLiveScores();
+          }
         }
       }
-      setInterval(() => refreshLiveScores(true), 30000);
-      setTimeout(() => refreshLiveScores(true), 1500);
+      // Timer sempre ativo: a cada 15s busca placar novo e pinta o DOM
+      // direto, sem F5, sem depender de render ou de aba visivel.
+      setInterval(() => refreshLiveScores(true), 15000);
+      setTimeout(() => refreshLiveScores(true), 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveScores(true); });
+      window.addEventListener('pageshow', () => refreshLiveScores(true));
+      window.addEventListener('focus', () => refreshLiveScores(true));
 
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
@@ -3983,7 +4002,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               </tr>`;
           })
           .join('');
-        // Card NBA ao vivo na tela: busca placar ja (respeita trava de 10s)
+        // Card NBA ao vivo na tela: busca placar ja (trava curta de 5s)
         if (tbody.querySelector('[data-live-score-match]')) refreshLiveScores(false);
       }
 
