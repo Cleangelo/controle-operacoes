@@ -151,6 +151,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
     thead th { position: sticky; top: 0; z-index: 5; }
     select, input { color-scheme: dark; }
+    .leg-mobile-meta, .op-pct-mobile { display: none; }
   
     @keyframes roll-forward { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes roll-backward { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
@@ -205,6 +206,56 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #lucro-tab tr, #lucro-ops-modal tr { display: table-row !important; width: auto !important; }
       #lucro-tab td, #lucro-tab th, #lucro-ops-modal td, #lucro-ops-modal th { display: table-cell !important; width: auto !important; padding: 8px 10px !important; white-space: nowrap; }
       #lucro-ops-modal-summary { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+
+      /* ===== Aba Operações mobile redesenhada ===== */
+      .max-w-6xl { padding-left: 10px !important; padding-right: 10px !important; padding-top: 14px !important; padding-bottom: 28px !important; }
+      .max-w-6xl > * + * { margin-top: 14px !important; }
+      header { padding-bottom: 14px !important; gap: 12px !important; }
+      header h1 { font-size: 19px !important; letter-spacing: .02em; }
+      #header-actions { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 8px !important; }
+      #header-actions button { min-height: 44px; font-size: 12.5px !important; border-radius: 10px; }
+      #header-actions #open-entry-btn { grid-column: span 2; font-size: 14px !important; font-weight: 700; }
+      #header-actions #export-csv-btn { grid-column: auto; }
+      nav[aria-label="Abas principais"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+      nav[aria-label="Abas principais"] button { min-height: 46px; font-size: 13.5px !important; border-radius: 12px; padding: 8px 4px !important; }
+      #calendar-section { padding: 14px !important; }
+      #calendar-section select { flex: 1 1 100%; min-height: 46px; font-size: 15px !important; }
+      #month-tabs, #day-tabs { flex-wrap: wrap; }
+      #month-tabs > *, #day-tabs > * { flex: 1 1 auto; }
+      #currency-summary-grid { gap: 8px !important; }
+      #currency-summary-grid > div { padding: 12px !important; border-radius: 14px; }
+      #ops-search-row { gap: 10px !important; }
+      #search-input { min-height: 46px; font-size: 16px !important; border-radius: 12px; }
+      #status-filter { display: grid !important; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px !important; width: 100%; }
+      #status-filter button { min-height: 42px; font-size: 12.5px !important; border-radius: 10px; }
+      #operations-count { width: 100%; text-align: right; }
+      #ops-table-section { background: transparent !important; border: none !important; box-shadow: none !important; overflow: visible !important; }
+      #ops-table-section > div { overflow: visible !important; }
+      #ops-table-section table { min-width: 0 !important; border-spacing: 0 !important; }
+      #operations-tbody { font-size: 13.5px; }
+      #operations-tbody tr {
+        display: grid !important; width: 100% !important;
+        grid-template-columns: minmax(0,1fr) auto;
+        grid-template-areas: "game game" "houses houses" "status actions";
+        margin-bottom: 12px; border-radius: 16px; overflow: hidden;
+        border: 1px solid #3a4a5c;
+      }
+      #operations-tbody td { width: auto !important; border: none !important; padding: 0 !important; min-width: 0; }
+      #operations-tbody td.op-game { grid-area: game; padding: 13px 14px 10px !important; max-width: none !important; }
+      #operations-tbody td.op-houses { grid-area: houses; padding: 4px 14px 8px !important; border-top: 1px solid rgba(58,74,92,.55) !important; }
+      #operations-tbody td.op-stake, #operations-tbody td.op-currency, #operations-tbody td.op-profit { display: none !important; }
+      #operations-tbody td.op-status { grid-area: status; padding: 10px 0 12px 14px !important; border-top: 1px solid rgba(58,74,92,.55) !important; display: flex; align-items: center; }
+      #operations-tbody td.op-actions { grid-area: actions; padding: 10px 14px 12px 8px !important; border-top: 1px solid rgba(58,74,92,.55) !important; display: flex; align-items: center; justify-content: flex-end; }
+      #operations-tbody td.op-status select { min-height: 40px; font-size: 13px !important; border-radius: 9px; padding: 6px 10px !important; }
+      #operations-tbody td.op-actions button { min-height: 40px; min-width: 64px; font-size: 12.5px !important; border: 1px solid #3a4a5c; border-radius: 9px; padding: 6px 10px !important; }
+      #operations-tbody td.op-houses > div > div { padding: 9px 0 !important; }
+      #operations-tbody td.op-houses button[data-winner-house] { font-size: 14.5px; min-height: 28px; }
+      #operations-tbody .truncate { max-width: none !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+      .leg-mobile-meta { display: flex !important; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 12.5px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+      .leg-mobile-meta b { color: #ffffff; font-weight: 600; }
+      .op-pct-mobile { display: inline-block !important; margin-left: 6px; padding: 1px 7px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; font-size: 10.5px; }
+      #operations-tbody [data-countdown-blocks] { flex-wrap: nowrap; }
+      select, input { font-size: 16px; }
     }
   </style>
 </head>
@@ -2665,6 +2716,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                       <span class="${oddsCls}">Odds ${escapeHtml(leg.odd || '—')}</span>
                     </div>
                     ${leg.selection ? `<div class="${selCls}" title="${escapeHtml(leg.selection)}">${escapeHtml(leg.selection)}</div>` : `<div class="text-[10px] text-[#64748b] mt-0.5">Mercado não informado</div>`}
+                    <div class="leg-mobile-meta"><span>Aposta <b>${formatAmount(leg.stake)} ${escapeHtml(leg.currency || 'USD')}</b></span><span class="${isWinner ? 'text-[#4ade80]' : isLoser ? 'text-[#f87171]' : ''}">Lucro <b>${(Number(leg.profit) || 0) > 0 ? '+' : ''}${formatAmount(leg.profit)} ${escapeHtml(leg.profitCurrency || leg.currency || 'USD')}</b></span></div>
                   </div>`;
               })
               .join('');
@@ -2728,8 +2780,8 @@ const updatedSnapshot = readFormLegsSnapshot();
 
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
-                <td class="py-2.5 px-3.5 max-w-[260px]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums">${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}</div>
+                <td class="op-game py-2.5 px-3.5 max-w-[260px]">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums">${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? ` <span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
@@ -2747,24 +2799,24 @@ const updatedSnapshot = readFormLegsSnapshot();
                   ${refBrlSubtext}
                 </td>
 
-                <td class="py-2.5 px-3.5">
+                <td class="op-houses py-2.5 px-3.5">
                   <div class="divide-y divide-white/[0.06]">${housesOddsHtml}</div>
                 </td>
 
-                <td class="py-2.5 px-3.5">
+                <td class="op-stake py-2.5 px-3.5">
                   <div class="divide-y divide-white/[0.06]">${stakesHtml}</div>
                 </td>
 
-                <td class="py-2.5 px-3.5">
+                <td class="op-currency py-2.5 px-3.5">
                   <div class="divide-y divide-white/[0.06]">${currenciesHtml}</div>
                 </td>
 
-                <td class="py-2.5 px-3.5">
+                <td class="op-profit py-2.5 px-3.5">
                   ${profitsHtml}
                   ${pctSubtext}
                 </td>
 
-                <td class="py-2.5 px-3.5">
+                <td class="op-status py-2.5 px-3.5">
                   <select
                     data-status-select="${escapeHtml(op.id)}"
                     title="Escolher status"
@@ -2776,7 +2828,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                   </select>
                 </td>
 
-                <td class="py-2.5 px-3.5 text-right">
+                <td class="op-actions py-2.5 px-3.5 text-right">
                   <div class="inline-flex items-center justify-end gap-1">
                     <button
                       type="button"
