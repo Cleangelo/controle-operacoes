@@ -754,7 +754,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
           <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">✅ Finalizadas</button>
-          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>LIVE</span> Ao vivo</button>
+          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>AO VIVO</span> Ao vivo</button>
           <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">⚪️ A começar</button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
@@ -2657,7 +2657,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       const OP_STATE_ICON = { finalizada: '✅', a_comecar: '⚪️', void: '◐' };
-      const LIVE_BADGE_HTML = '<span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>LIVE</span>';
+      const LIVE_BADGE_HTML = '<span class="live-badge"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>AO VIVO</span>';
       function opStateIconHtml(state) {
         return state === 'ao_vivo' ? LIVE_BADGE_HTML : (OP_STATE_ICON[state] || '');
       }
