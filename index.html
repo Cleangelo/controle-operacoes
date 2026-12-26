@@ -3511,7 +3511,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               const usdInBrl = Number((1 / usdPerBrl).toFixed(6));
               const eurInBrl = Number((1 / eurPerBrl).toFixed(6));
               isSyncingLiveLegs = true;
-              if (fxRateUsdInput && document.activeElement !== fxRateUsdInput) {
+              if (false && fxRateUsdInput && document.activeElement !== fxRateUsdInput) {
                 fxRateUsdInput.value = String(usdInBrl);
               }
               if (fxRateEurInput && document.activeElement !== fxRateEurInput) {
@@ -4547,7 +4547,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         );
       }
 
-      async function lucroFetchLiveRate(force) {
+      async function lucroFetchLiveRate(force) { lucroLiveRate = 5.70; lucroRateSource = 'fixa'; lucroLastRateFetchAt = Date.now(); return;
         const now = Date.now();
         if (!force && lucroLastRateFetchAt && now - lucroLastRateFetchAt < 20000) return;
         const sources = [
