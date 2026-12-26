@@ -267,11 +267,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .house-detail-leg { border: 1px solid rgba(67,86,107,.75); border-radius: 10px; background: rgba(33,46,60,.72); padding: 9px 10px; margin-top: 8px; }
     .house-detail-leg-main { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: start; }
     .house-detail-selection { overflow-wrap: anywhere; }
-    .house-detail-status { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; border: 1px solid #43566b; background: #2b3b4d; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
-    .house-detail-status-finalizada { background: linear-gradient(180deg,#22c55e,#15803d); border-color: rgba(255,255,255,.35); }
-    .house-detail-status-ao_vivo { background: linear-gradient(180deg,#f3271e,#d9140d); border-color: rgba(255,255,255,.35); animation: live-pulse 1.1s ease-in-out infinite; }
-    .house-detail-status-a_comecar { background: linear-gradient(180deg,#fde047,#eab308); border-color: rgba(255,255,255,.35); color: #422006; }
-    .house-detail-status-void { background: rgba(245,158,11,.16); border-color: rgba(251,191,36,.55); color: #fcd34d; }
     @media (min-width: 641px) {
       #house-detail-modal { align-items: center; padding: 20px; }
       .house-detail-panel { max-height: 90dvh; border-radius: 18px; }
@@ -3134,12 +3129,6 @@ const updatedSnapshot = readFormLegsSnapshot();
           dayLabel || '',
         ].filter(Boolean).join(' · ');
 
-        const statusLabels = {
-          finalizada: 'FINALIZADO',
-          ao_vivo: 'AO VIVO',
-          a_comecar: 'PENDENTE',
-          void: 'VOID',
-        };
         body.innerHTML = entries.map(({ op, opIdx, leg, legIdx }) => {
           const state = opVisualState(op);
           const coverage = (op.legs || [])
@@ -3152,7 +3141,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] tabular-nums">Operação ${opIdx + 1}</span>
-                  <span class="house-detail-status house-detail-status-${state}">${statusLabels[state] || 'PENDENTE'}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
+                  ${opStateBadgeHtml(state)}${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
                   ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-medium text-[#ffffff]/85 tabular-nums">${formatAmount(op.surebetPct)}%</span>` : ''}
                 </div>
                 <div class="text-sm font-semibold text-[#ffffff] leading-snug mt-1.5 break-words">${escapeHtml(op.match || 'Jogo não informado')}</div>
