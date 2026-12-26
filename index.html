@@ -382,6 +382,83 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #operations-tbody td.op-status select { min-height: 34px !important; font-size: 12.5px !important; padding: 4px 8px !important; }
       #operations-tbody td.op-actions button { min-height: 34px !important; min-width: 56px !important; font-size: 12px !important; padding: 4px 8px !important; }
     }
+
+    /* ===== Progressão de Lucro: caixa mensal reorganizada ===== */
+    #lucro-tab { --lucro-muted:#94a3b8; --lucro-soft:#cbd5e1; --lucro-accent:#7dd3fc; }
+    #lucro-content > * + * { margin-top: 12px !important; }
+    #lucro-config-bar { padding: 10px 12px !important; border-radius: 14px !important; }
+    #lucro-sync-btn { border-color: rgba(125,211,252,.45) !important; color: #bae6fd !important; }
+    #lucro-status-badge { color: var(--lucro-soft) !important; }
+    .lucro-card { border-radius: 16px !important; padding: 16px !important; }
+    .lucro-eyebrow { display:block; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--lucro-muted); }
+    .lucro-month-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .lucro-month-title { margin-top:3px; font-size:16px; font-weight:800; letter-spacing:-.01em; color:#fff; line-height:1.2; }
+    .lucro-month-sub { margin-top:2px; font-size:11.5px; color:var(--lucro-muted); }
+    .lucro-head-actions { display:flex; align-items:center; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
+    .lucro-pace-badge { font-size:10px; font-weight:800; letter-spacing:.05em; padding:4px 8px; border-radius:999px; border:1px solid rgba(125,211,252,.35); background:rgba(56,189,248,.08); color:#bae6fd; white-space:nowrap; }
+    .lucro-min-btn { font-size:10.5px; font-weight:600; padding:4px 8px; border-radius:999px; border:1px solid #3a4a5c; color:var(--lucro-soft); white-space:nowrap; }
+    .lucro-month-main { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; margin-top:16px; }
+    .lucro-month-value { font-size:30px; font-weight:800; line-height:1.05; letter-spacing:-.02em; color:#fff; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .lucro-month-value small { font-size:13px; font-weight:600; color:var(--lucro-muted); letter-spacing:0; }
+    .lucro-month-pct { text-align:right; }
+    .lucro-month-pct b { display:block; font-size:26px; font-weight:800; line-height:1.05; color:var(--lucro-accent); font-variant-numeric:tabular-nums; }
+    .lucro-month-pct span { display:block; margin-top:3px; font-size:11px; color:var(--lucro-muted); font-variant-numeric:tabular-nums; }
+    .lucro-month-pct span strong { color:#fff; font-weight:700; }
+    .lucro-progress { position:relative; height:10px; margin-top:14px; border-radius:999px; background:#2b3b4d; }
+    .lucro-progress-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#7dd3fc); transition:width .4s ease; }
+    .lucro-progress-expected { position:absolute; top:-3px; width:2px; height:16px; border-radius:2px; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.35); transform:translateX(-1px); }
+    .lucro-progress-labels { display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:10px; color:var(--lucro-muted); font-variant-numeric:tabular-nums; }
+    .lucro-progress-labels .lucro-expected-label { color:var(--lucro-soft); }
+    .lucro-month-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:14px; border-top:1px solid rgba(58,74,92,.75); }
+    .lucro-month-stat { padding:12px 12px 0; min-width:0; }
+    .lucro-month-stat:first-child { padding-left:0; }
+    .lucro-month-stat + .lucro-month-stat { border-left:1px solid rgba(58,74,92,.75); }
+    .lucro-month-stat-value { margin-top:4px; font-size:15.5px; font-weight:750; color:#fff; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .lucro-month-stat-value small { font-size:11px; font-weight:600; color:var(--lucro-muted); }
+    .lucro-month-stat-sub { margin-top:3px; font-size:11px; line-height:1.45; color:var(--lucro-muted); font-variant-numeric:tabular-nums; }
+    .lucro-source-note { font-size:11px; line-height:1.5; color:var(--lucro-muted); border-left:2px solid rgba(125,211,252,.4); padding-left:9px; }
+    .lucro-kpi-grid { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:12px !important; }
+    .lucro-kpi-card { border-radius:16px !important; padding:14px !important; min-width:0; }
+    #lucro-kpi-dia-card { grid-column:span 2; }
+    #lucro-kpi-melhor-card, #lucro-kpi-ops-card { grid-column:span 2; }
+    .lucro-kpi-label { display:block; font-size:10px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; color:var(--lucro-muted); }
+    .lucro-kpi-label-green { color:#4ade80; }
+    .lucro-kpi-value { margin-top:6px; font-size:23px; font-weight:800; line-height:1.1; letter-spacing:-.01em; color:#fff; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .lucro-kpi-sub { margin-top:6px; font-size:11.5px; line-height:1.5; color:var(--lucro-muted); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .lucro-kpi-action { margin-top:9px; font-size:11px; font-weight:600; color:var(--lucro-soft); }
+    #lucro-kpi-dia-card .lucro-kpi-action { color:#4ade80; }
+    .lucro-eye { display:inline-flex; vertical-align:-2px; margin-left:5px; color:var(--lucro-muted); }
+    .lucro-eye svg { display:block; }
+    .lucro-chart-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .lucro-chart-title { font-size:13.5px; font-weight:700; color:#fff; }
+    .lucro-chart-summary { text-align:right; flex:none; }
+    .lucro-chart-summary b { display:block; font-size:14px; font-weight:750; color:#fff; font-variant-numeric:tabular-nums; }
+    .lucro-chart-summary span { display:block; margin-top:1px; font-size:10.5px; color:var(--lucro-muted); }
+    .lucro-daily-summary { font-size:11.5px; color:var(--lucro-muted); font-variant-numeric:tabular-nums; text-align:right; }
+    .lucro-daily-table tfoot td { border-top:1px solid #46586c; background:#1e2a37; font-weight:750; color:#fff; }
+    .lucro-daily-table tbody tr.lucro-day-today { background:rgba(56,189,248,.09); box-shadow:inset 3px 0 0 #38bdf8; }
+    .lucro-daily-table tbody tr.lucro-day-today.lucro-day-selected { background:rgba(56,189,248,.15); }
+    .lucro-today-tag { background:rgba(56,189,248,.16); color:#7dd3fc; }
+    @media (max-width: 640px) {
+      .lucro-card { padding:14px !important; border-radius:14px !important; }
+      .lucro-month-title { font-size:15px; }
+      .lucro-month-main { margin-top:13px; }
+      .lucro-month-value { font-size:24px; }
+      .lucro-month-pct b { font-size:21px; }
+      .lucro-month-stat { padding:10px 8px 0; }
+      .lucro-month-stat:first-child { padding-left:0; }
+      .lucro-month-stat-value { font-size:13.5px; }
+      .lucro-month-stat-sub { font-size:10.5px; }
+      .lucro-progress-labels .lucro-mid-label { display:none; }
+      #lucro-content .lucro-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+      #lucro-content .lucro-kpi-grid > div { padding:13px !important; }
+      #lucro-kpi-dia-card { grid-column:span 2; }
+      #lucro-kpi-melhor-card, #lucro-kpi-ops-card { grid-column:span 1; }
+      .lucro-kpi-value { font-size:19px; }
+      #lucro-kpi-dia-card .lucro-kpi-value { font-size:23px; }
+      .lucro-daily-head { padding:12px 14px !important; }
+      .lucro-daily-summary { font-size:10.5px; }
+    }
   </style>
 </head>
 <body class="bg-[#1a2531] text-[#ffffff] font-sans antialiased min-h-screen selection:bg-[#2b3b4d]/30 selection:text-white">
@@ -5181,14 +5258,14 @@ const updatedSnapshot = readFormLegsSnapshot();
         let inner = `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="#3a4a5c" stroke-width="1"/>`;
         if (mode === 'acum') {
           const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-          inner += `<polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="2.5"/>`;
-          inner += vals.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="#212e3c" stroke="#4ade80" stroke-width="2"><title>${label(dias[i])}: ${lucroViewCurrency === 'USD' ? lucroFmtUsd(v) : lucroFmtBrl(v)}</title></circle>`).join('');
+          inner += `<polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="2.5"/>`;
+          inner += vals.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="#212e3c" stroke="#38bdf8" stroke-width="2"><title>${label(dias[i])}: ${lucroViewCurrency === 'USD' ? lucroFmtUsd(v) : lucroFmtBrl(v)}</title></circle>`).join('');
         } else {
           const bw = Math.max(6, Math.min(34, (W - padL - padR) / dias.length * 0.62));
           inner += vals.map((v, i) => {
             const top = Math.min(y(v), zeroY);
             const h = Math.max(2, Math.abs(y(v) - zeroY));
-            return `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${v >= 0 ? '#4ade80' : '#f87171'}"><title>${label(dias[i])}: ${lucroViewCurrency === 'USD' ? lucroFmtUsd(v) : lucroFmtBrl(v)}</title></rect>`;
+            return `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${v >= 0 ? '#38bdf8' : '#f87171'}"><title>${label(dias[i])}: ${lucroViewCurrency === 'USD' ? lucroFmtUsd(v) : lucroFmtBrl(v)}</title></rect>`;
           }).join('');
         }
         inner += dias.map((d, i) => (dias.length <= 16 || i % Math.ceil(dias.length / 16) === 0)
@@ -5273,107 +5350,131 @@ const updatedSnapshot = readFormLegsSnapshot();
         const moedasResumo = data.porMoeda
           ? Object.entries(data.porMoeda).map(([m, info]) => `${escapeHtml(m)}: ${lucroMaskAcum(lucroFmtBrl(Number(info?.brl) || 0))}`).join(' • ')
           : 'EUR / USD / BRL';
-        const card = 'glass-card border border-[#3a4a5c] rounded-2xl px-5 py-4';
-        const labelCls = 'block text-[11px] uppercase tracking-wider text-[#ffffff]';
-        const kpiCard = 'glass-card rounded-2xl px-5 py-4 border border-[#3a4a5c]';
-        const kpiLabel = 'block text-[11px] uppercase tracking-wider text-[#ffffff]';
-        const kpiLabelGreen = 'block text-[11px] uppercase tracking-wider text-[#4ade80]';
-        const kpiSub = 'text-xs text-[#ffffff] mt-1.5 leading-relaxed';
-        const eyeAcum = lucroHiddenAcum ? '(mostrar)' : '(ocultar)';
-        const eyeDia = lucroHiddenDia ? '(mostrar)' : '(ocultar)';
+        const card = 'glass-card lucro-card border border-[#3a4a5c]';
+        const kpiCard = 'glass-card lucro-kpi-card border border-[#3a4a5c]';
+        const kpiLabel = 'lucro-kpi-label';
+        const kpiLabelGreen = 'lucro-kpi-label lucro-kpi-label-green';
+        const kpiSub = 'lucro-kpi-sub';
+        const eyeSvg = (hidden) => `<span class="lucro-eye" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>${hidden ? '<line x1="3" y1="3" x2="21" y2="21"/>' : ''}</svg></span>`;
+        const eyeAcum = eyeSvg(lucroHiddenAcum);
+        const eyeDia = eyeSvg(lucroHiddenDia);
+        const operatedDays = data.dias.filter((d) => d.source !== 'base' && (d.operacoes > 0 || d.lucroBrl !== 0));
+        const positiveDays = operatedDays.filter((d) => d.lucroBrl > 0).length;
+        const monthProgressPct = Math.min(100, elapsedDays / data.daysInMonth * 100);
         host.innerHTML = `
           <div id="lucro-goal-panel" class="${card} cursor-pointer" title="Clique para ${lucroGoalMinimized ? 'expandir' : 'minimizar'}">
-            <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="lucro-month-head">
               <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm sm:text-base font-bold uppercase tracking-tight text-[#ffffff]">Meta Mensal — ${lucroFmtBrl(LUCRO_META_BRL)}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${remaining <= 0 ? 'border-[#4ade80]/60 text-[#4ade80]' : 'border-[#3a4a5c] text-[#ffffff]'}">${paceBadge}</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full border border-[#3a4a5c] text-[#ffffff]">${lucroGoalMinimized ? 'Expandir' : 'Minimizar'}</span>
-                </div>
-                ${lucroGoalMinimized ? '' : `<div class="text-xs text-[#ffffff] mt-1">Acumulado na aba (${escapeHtml(data.sheetName)}): ${lucroMaskAcum(lucroFmtBrl(data.acumuladoBrl))} de ${lucroFmtBrl(LUCRO_META_BRL)} · ${monthLabel}</div>`}
+                <span class="lucro-eyebrow">Meta mensal · ${monthLabel}</span>
+                <div class="lucro-month-title">${lucroFmtBrl(LUCRO_META_BRL)}</div>
+                <div class="lucro-month-sub">Aba ${escapeHtml(data.sheetName)} · dia ${elapsedDays} de ${data.daysInMonth}</div>
               </div>
-              <div class="text-right">
-                <div class="text-2xl font-bold tabular-nums ${pct >= 100 ? 'text-[#4ade80]' : 'text-[#ffffff]'}">${lucroHiddenAcum ? '****' : pct.toFixed(1).replace('.', ',') + '%'}</div>
-                ${lucroGoalMinimized ? '' : `<div class="text-xs text-[#ffffff]">${remaining > 0 ? `Faltam <strong>${lucroMaskAcum(lucroFmtBrl(remaining))}</strong> para bater a meta` : `<strong class="text-[#4ade80]">Meta batida!</strong> +${lucroMaskAcum(lucroFmtBrl(-remaining))} acima de 10k`}</div>`}
+              <div class="lucro-head-actions">
+                <span class="lucro-pace-badge">${paceBadge}</span>
+                <span class="lucro-min-btn">${lucroGoalMinimized ? 'Expandir' : 'Minimizar'}</span>
               </div>
             </div>
-            <div class="h-3 rounded-full bg-[#334354] mt-3 overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${lucroHiddenAcum ? 0 : Math.max(0, Math.min(100, pct)).toFixed(1)}%;background:linear-gradient(90deg,${pct < 30 ? '#dcfce7' : '#86efac'} 0%,${pct < 60 ? '#4ade80' : '#22c55e'} 100%)"></div></div>
+            <div class="lucro-month-main">
+              <div>
+                <span class="lucro-eyebrow">Acumulado no mês</span>
+                <div class="lucro-month-value">${lucroMaskAcum(lucroFmtBrl(data.acumuladoBrl))}</div>
+              </div>
+              <div class="lucro-month-pct">
+                <b>${lucroHiddenAcum ? '****' : pct.toFixed(1).replace('.', ',') + '%'}</b>
+                <span>${remaining > 0 ? `faltam <strong>${lucroMaskAcum(lucroFmtBrl(remaining))}</strong>` : `<strong>meta batida</strong> · +${lucroMaskAcum(lucroFmtBrl(-remaining))} acima`}</span>
+              </div>
+            </div>
+            <div class="lucro-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${lucroHiddenAcum ? 0 : Math.max(0, Math.min(100, pct)).toFixed(1)}">
+              <div class="lucro-progress-fill" style="width:${lucroHiddenAcum ? 0 : Math.max(0, Math.min(100, pct)).toFixed(1)}%"></div>
+              ${data.isCurrent ? `<div class="lucro-progress-expected" style="left:${expectedPct.toFixed(1)}%" title="Ritmo esperado até hoje: ${expectedPct.toFixed(0)}% da meta"></div>` : ''}
+            </div>
+            <div class="lucro-progress-labels">
+              <span>R$ 0</span>
+              <span class="lucro-mid-label">metade · R$ 5.000</span>
+              ${data.isCurrent ? `<span class="lucro-expected-label">ritmo esperado hoje: ${expectedPct.toFixed(0)}%</span>` : ''}
+              <span>meta · R$ 10.000</span>
+            </div>
             ${lucroGoalMinimized ? '' : `
-            <div class="flex justify-between text-[10px] text-[#ffffff] mt-1 tabular-nums"><span>0% (R$ 0)</span><span>25% (R$ 2.500)</span><span>50% (R$ 5.000 — Metade do jogo)</span><span>75% (R$ 7.500)</span><span>100% (R$ 10.000)</span></div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-              <div class="glass-subcard border border-[#3a4a5c] rounded-xl p-3.5">
-                <span class="${labelCls}">Ritmo necessário / dia</span>
-                <div class="text-base font-semibold tabular-nums mt-1">${lucroMaskAcum(remaining > 0 ? lucroFmtBrl(requiredPerDay) + ' / dia' : 'R$ 0,00 / dia')}</div>
-                <div class="text-xs text-[#ffffff] mt-0.5">${data.isCurrent ? `${daysLeft} dia(s) restante(s) no mês (de ${data.daysInMonth})` : `Mês encerrado (${data.daysInMonth} dias)`}</div>
+            <div class="lucro-month-stats">
+              <div class="lucro-month-stat">
+                <span class="lucro-eyebrow">Ritmo necessário</span>
+                <div class="lucro-month-stat-value">${lucroMaskAcum(remaining > 0 ? lucroFmtBrl(requiredPerDay) : 'R$ 0,00')} <small>/ dia</small></div>
+                <div class="lucro-month-stat-sub">${data.isCurrent ? `${daysLeft} dia(s) restante(s) de ${data.daysInMonth} · mês ${monthProgressPct.toFixed(0)}% decorrido` : `Mês encerrado (${data.daysInMonth} dias)`}</div>
               </div>
-              <div class="glass-subcard border border-[#3a4a5c] rounded-xl p-3.5">
-                <span class="${labelCls}">Sua média diária atual</span>
-                <div class="text-base font-semibold tabular-nums mt-1">${lucroMaskAcum(lucroFmtBrl(avgPerActiveDay) + ' / dia operado')}</div>
-                <div class="text-xs text-[#ffffff] mt-0.5">Média corr.: ${lucroMaskAcum(lucroFmtBrl(avgPerElapsedDay))}/d • Proj.: ${lucroMaskAcum(lucroFmtBrl(projected))}</div>
+              <div class="lucro-month-stat">
+                <span class="lucro-eyebrow">Sua média</span>
+                <div class="lucro-month-stat-value">${lucroMaskAcum(lucroFmtBrl(avgPerActiveDay))} <small>/ dia operado</small></div>
+                <div class="lucro-month-stat-sub">Média corrida: ${lucroMaskAcum(lucroFmtBrl(avgPerElapsedDay))}/dia · ${activeDays} dia(s) operado(s)</div>
               </div>
-              <div class="glass-subcard border border-[#3a4a5c] rounded-xl p-3.5">
-                <span class="${labelCls}">Gap de ritmo diário</span>
-                <div class="text-base font-semibold tabular-nums mt-1 ${gap >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${remaining <= 0 ? 'Meta concluída' : lucroMaskAcum((gap >= 0 ? '+' : '') + lucroFmtBrl(gap) + ' / dia')}</div>
-                <div class="text-xs text-[#ffffff] mt-0.5">${remaining <= 0 ? 'Agora é só empilhar lucro acima dos 10k' : gap >= 0 ? 'Sua média diária já supera o ritmo exigido' : 'Abaixo do ritmo ideal para fechar em 10k'}</div>
+              <div class="lucro-month-stat">
+                <span class="lucro-eyebrow">Projeção do mês</span>
+                <div class="lucro-month-stat-value">${lucroMaskAcum(lucroFmtBrl(projected))}</div>
+                <div class="lucro-month-stat-sub">${remaining <= 0 ? 'Meta concluída · agora é empilhar acima dos 10k' : `Gap de ritmo: <span class="${gap >= 0 ? 'text-[#ffffff]' : 'text-rose-400'}">${lucroMaskAcum((gap >= 0 ? '+' : '') + lucroFmtBrl(gap))}/dia</span> · ${gap >= 0 ? 'média acima do ritmo exigido' : 'abaixo do ritmo ideal'}`}</div>
               </div>
             </div>`}
           </div>
 
-          <div class="text-xs text-[#ffffff]">${sourceNote} Conversão USD/BRL ${rate.toFixed(4).replace('.', ',')} (${lucroRateSource}).</div>
+          <div class="lucro-source-note" text-[#ffffff]">${sourceNote} Conversão USD/BRL ${rate.toFixed(4).replace('.', ',')} (${lucroRateSource}).</div>
 
-          <div class="lucro-kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="lucro-kpi-grid">
             <div id="lucro-kpi-dia-card" class="${kpiCard} cursor-pointer" style="border-color:#4ade80;box-shadow:0 0 0 1px rgba(74,222,128,0.25),0 0 18px -6px rgba(74,222,128,0.45)" title="Clique no cartão para ver as operações do dia">
               <div class="flex items-center justify-between gap-2">
                 <span class="${kpiLabelGreen}">${lucroSelectedDay === '__TODAY__' ? (data.isCurrent ? 'Lucro do dia atual' : 'Lucro do último dia') : `Lucro do dia (${dayLabel(selectedEntry)})`}</span>
                 ${lucroSelectedDay !== '__TODAY__' ? '<button id="lucro-today-btn" type="button" class="text-[11px] px-2 py-0.5 rounded-full border border-[#4ade80]/40 text-[#4ade80] cursor-pointer">Ver hoje</button>' : ''}
               </div>
-              <div id="lucro-kpi-dia" title="Clique no saldo para ${lucroHiddenDia ? 'mostrar' : 'ocultar'}" class="text-[26px] font-bold tabular-nums mt-1.5 ${(selectedEntry?.lucroBrl || 0) >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskDia(lucroFmtBrl(selectedEntry?.lucroBrl || 0))} <span class="text-sm">${eyeDia}</span></div>
+              <div id="lucro-kpi-dia" title="Clique no saldo para ${lucroHiddenDia ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value ${(selectedEntry?.lucroBrl || 0) >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskDia(lucroFmtBrl(selectedEntry?.lucroBrl || 0))}${eyeDia}</div>
               <div class="${kpiSub} tabular-nums">${lucroSelectedDay !== '__TODAY__' ? `Dia selecionado (${dayLabel(selectedEntry)})` : data.isCurrent ? `Hoje (${dayLabel(selectedEntry)})` : `Último dia (${dayLabel(selectedEntry)})`} • ${lucroMaskDia(lucroFmtUsd((selectedEntry?.lucroBrl || 0) / rate))} • ${selectedEntry?.operacoes || 0} ops</div>
               <select id="lucro-day-select" class="mt-2.5 w-full rounded-lg bg-[#16202b] border border-[#3a4a5c] px-2.5 py-2 text-xs text-[#ffffff] outline-none cursor-pointer">
                 <option value="__TODAY__" ${lucroSelectedDay === '__TODAY__' ? 'selected' : ''}>Dia atual (hoje)</option>
                 ${data.dias.map((d) => `<option value="${d.dayNum}" ${String(lucroSelectedDay) === String(d.dayNum) ? 'selected' : ''}>Dia ${dayLabel(d)}</option>`).join('')}
               </select>
-              <div class="text-[11px] text-[#4ade80] mt-2.5 leading-relaxed">Clique no cartão para ver as operações do dia</div>
+              <div class="lucro-kpi-action">Ver operações do dia</div>
             </div>
             <div class="${kpiCard}">
               <span class="${kpiLabel}">Lucro acumulado (R$)</span>
-              <div id="lucro-kpi-acum-brl" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="text-[26px] font-bold tabular-nums mt-1.5 text-[#ffffff] cursor-pointer">${lucroMaskAcum(lucroFmtBrl(data.acumuladoBrl))} <span class="text-sm">${eyeAcum}</span></div>
-              <div class="${kpiSub}">Mês de REF: ${escapeHtml(data.sheetName)}<br/>Média diária: ${lucroMaskAcum(lucroFmtBrl(avgPerElapsedDay))} / ${lucroMaskAcum(lucroFmtUsd(avgPerElapsedDay / rate))}</div>
+              <div id="lucro-kpi-acum-brl" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value cursor-pointer">${lucroMaskAcum(lucroFmtBrl(data.acumuladoBrl))}${eyeAcum}</div>
+              <div class="${kpiSub}">Mês de referência: ${escapeHtml(data.sheetName)}<br/>Média diária: ${lucroMaskAcum(lucroFmtBrl(avgPerElapsedDay))} · ${lucroMaskAcum(lucroFmtUsd(avgPerElapsedDay / rate))}<br/>${positiveDays} de ${operatedDays.length} dia(s) operado(s) no positivo</div>
             </div>
             <div class="${kpiCard}">
               <span class="${kpiLabel}">Lucro total em dólar (US$)</span>
-              <div id="lucro-kpi-acum-usd" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="text-[26px] font-bold tabular-nums mt-1.5 text-[#ffffff] cursor-pointer">${lucroMaskAcum(lucroFmtUsd(data.acumuladoBrl / rate))} <span class="text-sm">${eyeAcum}</span></div>
+              <div id="lucro-kpi-acum-usd" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value cursor-pointer">${lucroMaskAcum(lucroFmtUsd(data.acumuladoBrl / rate))}${eyeAcum}</div>
               <div class="${kpiSub} tabular-nums">Cotação USD/BRL (${lucroRateSource}): R$ ${rate.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</div>
             </div>
             <div id="lucro-kpi-melhor-card" class="${kpiCard} cursor-pointer" title="Clique para ver as operações do melhor dia">
               <span class="${kpiLabel}">Melhor dia</span>
-              <div class="text-[26px] font-bold tabular-nums mt-1.5 text-[#ffffff]">${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd((best?.lucroBrl || 0) / rate) : lucroFmtBrl(best?.lucroBrl || 0))}</div>
+              <div class="lucro-kpi-value">${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd((best?.lucroBrl || 0) / rate) : lucroFmtBrl(best?.lucroBrl || 0))}</div>
               <div class="${kpiSub}">Data: ${dayLabel(best)} · ${best?.operacoes || 0} ops</div>
-              <div class="text-[11px] text-[#ffffff] mt-2.5 leading-relaxed">Clique para ver as operações do dia</div>
+              <div class="lucro-kpi-action">Ver operações do melhor dia</div>
             </div>
             <div id="lucro-kpi-ops-card" class="${kpiCard} cursor-pointer" title="Clique para ver todas as operações do mês até o momento">
               <span class="${kpiLabel}">Total de operações</span>
-              <div class="text-[26px] font-bold tabular-nums mt-1.5 text-[#ffffff]">${data.totalOps}</div>
+              <div class="lucro-kpi-value">${data.totalOps}</div>
               <div class="${kpiSub}">${moedasResumo}</div>
-              <div class="text-[11px] text-[#38bdf8] mt-2.5 leading-relaxed">Ver todas as operações do mês até o momento</div>
+              <div class="lucro-kpi-action">Ver todas as operações do mês</div>
             </div>
           </div>
 
           <div class="lucro-charts-grid grid grid-cols-1 lg:grid-cols-5 gap-4">
             <div class="${card} lg:col-span-3">
-              <span class="text-sm font-semibold text-[#ffffff]">Lucro acumulado por dia (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</span>
+              <div class="lucro-chart-head">
+                <div><span class="lucro-eyebrow">Evolução</span><div class="lucro-chart-title">Lucro acumulado por dia</div></div>
+                <div class="lucro-chart-summary"><b>${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(data.acumuladoBrl / rate) : lucroFmtBrl(data.acumuladoBrl))}</b><span>acumulado · ${lucroViewCurrency === 'USD' ? 'US$' : 'R$'}</span></div>
+              </div>
               <div class="mt-2">${lucroChartSvg(data.dias, 'acum', data.month)}</div>
             </div>
             <div class="${card} lg:col-span-2">
-              <span class="text-sm font-semibold text-[#ffffff]">Lucro diário (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</span>
+              <div class="lucro-chart-head">
+                <div><span class="lucro-eyebrow">Dia a dia</span><div class="lucro-chart-title">Lucro diário</div></div>
+                <div class="lucro-chart-summary"><b>${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(avgPerActiveDay / rate) : lucroFmtBrl(avgPerActiveDay))}</b><span>média / dia operado · ${lucroViewCurrency === 'USD' ? 'US$' : 'R$'}</span></div>
+              </div>
               <div class="mt-2">${lucroChartSvg(data.dias, 'diario', data.month)}</div>
             </div>
           </div>
 
           <div class="${card} !p-0 overflow-hidden">
             <div class="lucro-daily-head px-5 py-4 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-sm font-semibold text-[#ffffff]">Detalhamento diário</span>
-              <span class="lucro-daily-hint text-[11px] text-[#94a3b8]">1 clique: joga no cartão principal • 2 cliques rápidos: abre as operações do dia</span>
+              <div><span class="lucro-eyebrow">${monthLabel}</span><div class="lucro-chart-title">Detalhamento diário</div></div>
+              <div class="lucro-daily-summary">${operatedDays.length} dia(s) operado(s) · ${data.totalOps} operações<br/><span class="lucro-daily-hint">1 clique: cartão principal · 2 cliques: operações do dia</span></div>
             </div>
             <div class="lucro-daily-wrap">
               <table class="lucro-daily-table">
@@ -5392,12 +5493,19 @@ const updatedSnapshot = readFormLegsSnapshot();
                     return `<tr data-lucro-day="${d.dayNum}" class="${sel ? 'lucro-day-selected' : ''} ${isToday ? 'lucro-day-today' : ''}" title="Clique para exibir ${dayLabel(d)} no cartão principal">
                       <td>${dayLabel(d)}${isToday ? '<span class="lucro-today-tag">hoje</span>' : ''}</td>
                       <td>${d.operacoes}</td>
-                      <td class="font-semibold ${d.lucroBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}</td>
+                      <td class="font-semibold ${d.lucroBrl >= 0 ? 'text-[#ffffff]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}</td>
                       <td>${lucroMaskAcum(conv(d.acumuladoBrl))}</td>
                       <td class="lucro-col-source lucro-daily-source">${d.source === 'planilha' ? 'Planilha' : d.source === 'base' ? 'Base embutida' : 'Operações'}</td>
                     </tr>`;
                   }).join('')}
                 </tbody>
+                <tfoot><tr>
+                  <td>Total do mês</td>
+                  <td>${data.totalOps}</td>
+                  <td>${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(data.acumuladoBrl / rate) : lucroFmtBrl(data.acumuladoBrl))}</td>
+                  <td>${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(data.acumuladoBrl / rate) : lucroFmtBrl(data.acumuladoBrl))}</td>
+                  <td class="lucro-col-source"></td>
+                </tr></tfoot>
               </table>
             </div>
           </div>`;
