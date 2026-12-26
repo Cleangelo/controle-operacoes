@@ -1358,7 +1358,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-kulhanek-postelt', match:'Tomas Kulhanek – Vladimir Postelt', sport:'Tênis de mesa Czech Liga Pro', market:'Vencedor (moneyline) — Postelt venceu 3-1, bateu na BetOnline', gameTime:'25/12 16:00', gamePhase:'auto', surebetPct:8.10, status:'concluida', winnerHouse:'BetOnline', winnerLegIndex:1, legs:[
             { id:'l1', house:'Vavada', selection:'Kulhanek vencedor', odd:3.00, stake:70.00, currency:'EUR', profit:15.74, profitCurrency:'EUR' },
             { id:'l2', house:'BetOnline', selection:'Postelt vencedor', odd:1.69, stake:133.08, currency:'USD', profit:16.85, profitCurrency:'USD' } ] },
-          { id:'op-20261226-hongkong-jiangsu', match:'Hong Kong Golden Bulls – Jiangsu Yannan Suke', sport:'Basquete China NBL', market:'1ª metade DNB (empate devolve)', gameTime:'26/12 09:00', gamePhase:'auto', surebetPct:7.34, status:'pendente', legs:[
+          { id:'op-20261226-hongkong-jiangsu', match:'Hong Kong Golden Bulls – Jiangsu Yannan Suke', sport:'Basquete China NBL', market:'1ª metade DNB (empate devolve) — Hong Kong venceu a metade 49-41, bateu na Pinnacle', gameTime:'26/12 09:00', gamePhase:'auto', surebetPct:7.34, status:'concluida', winnerHouse:'Pinnacle', winnerLegIndex:0, legs:[
             { id:'l1', house:'Pinnacle', selection:'Hong Kong 1/DNB 1ª metade', odd:1.942, stake:92.31, currency:'EUR', profit:12.26, profitCurrency:'EUR' },
             { id:'l2', house:'Vavada', selection:'Jiangsu 2/DNB 1ª metade', odd:2.40, stake:80.00, currency:'USD', profit:13.13, profitCurrency:'USD' } ] },
           { id:'op-20261225-gobert-pr', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + rebotes 24.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:3.40, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
@@ -1517,9 +1517,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261225-gobert-pa': { house: 'Overtime Markets', legIndex: 0 },
           'op-20261225-gobert-pr': { house: 'Vavada', legIndex: 1 },
           'op-20261225-murray-3pt': { house: 'Pinnacle', legIndex: 1 },
+          'op-20261226-hongkong-jiangsu': { house: 'Pinnacle', legIndex: 0 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226d') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226e') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1530,7 +1531,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226d', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226e', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
