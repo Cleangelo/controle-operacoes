@@ -3546,6 +3546,182 @@ const updatedSnapshot = readFormLegsSnapshot();
         });
       }
 
+      // ===== Placar ao vivo (NBA) nos cards AO VIVO =====
+      // Fonte publica gratuita sem chave: scoreboard da ESPN.
+      // So NBA por enquanto; outros esportes nao exibem placar.
+      // Atualiza a cada 30s, so quando ha card ao vivo na tela e a aba visivel.
+      // Falha de rede/CORS: mantem o ultimo placar (ou some a linha), sem quebrar o resto.
+      const NBA_TEAMS = [
+        ['ATL', ['atlanta hawks', 'hawks', 'atlanta']],
+        ['BOS', ['boston celtics', 'celtics', 'boston']],
+        ['BKN', ['brooklyn nets', 'nets', 'brooklyn']],
+        ['CHA', ['charlotte hornets', 'hornets', 'charlotte']],
+        ['CHI', ['chicago bulls', 'bulls', 'chicago']],
+        ['CLE', ['cleveland cavaliers', 'cavaliers', 'cavs', 'cleveland']],
+        ['DAL', ['dallas mavericks', 'mavericks', 'mavs', 'dallas']],
+        ['DEN', ['denver nuggets', 'nuggets', 'denver']],
+        ['DET', ['detroit pistons', 'pistons', 'detroit']],
+        ['GSW', ['golden state warriors', 'warriors', 'golden state']],
+        ['HOU', ['houston rockets', 'rockets', 'houston']],
+        ['IND', ['indiana pacers', 'pacers', 'indiana']],
+        ['LAC', ['la clippers', 'los angeles clippers', 'clippers']],
+        ['LAL', ['los angeles lakers', 'la lakers', 'lakers']],
+        ['MEM', ['memphis grizzlies', 'grizzlies', 'memphis']],
+        ['MIA', ['miami heat', 'heat', 'miami']],
+        ['MIL', ['milwaukee bucks', 'bucks', 'milwaukee']],
+        ['MIN', ['minnesota timberwolves', 'timberwolves', 'wolves', 'minnesota']],
+        ['NOP', ['new orleans pelicans', 'pelicans', 'new orleans']],
+        ['NYK', ['new york knicks', 'knicks', 'new york']],
+        ['OKC', ['oklahoma city thunder', 'thunder', 'oklahoma city', 'oklahoma']],
+        ['ORL', ['orlando magic', 'magic', 'orlando']],
+        ['PHI', ['philadelphia 76ers', '76ers', 'sixers', 'philadelphia']],
+        ['PHX', ['phoenix suns', 'suns', 'phoenix']],
+        ['POR', ['portland trail blazers', 'trail blazers', 'blazers', 'portland']],
+        ['SAC', ['sacramento kings', 'kings', 'sacramento']],
+        ['SAS', ['san antonio spurs', 'spurs', 'san antonio']],
+        ['TOR', ['toronto raptors', 'raptors', 'toronto']],
+        ['UTA', ['utah jazz', 'jazz', 'utah']],
+        ['WAS', ['washington wizards', 'wizards', 'washington']],
+      ];
+      // ESPN usa algumas siglas diferentes das casas
+      const NBA_ABBR_ALIASES = { GS: 'GSW', NY: 'NYK', NO: 'NOP', SA: 'SAS', UTAH: 'UTA', WSH: 'WAS', PHO: 'PHX', BK: 'BKN' };
+      let liveScoreByMatch = {}; // match normalizado -> texto do placar
+      let liveScoreFetchInFlight = false;
+      let liveScoreLastFetchAt = 0;
+
+      function normalizeTeamText(s) {
+        return String(s ?? '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+
+      function nbaTeamAbbrFromText(text) {
+        const norm = ' ' + normalizeTeamText(text) + ' ';
+        // Sigla solta no texto (ex.: "WAS Wizards", "MEM Grizzlies", "ATL Hawks")
+        for (const [abbr] of NBA_TEAMS) {
+          if (norm.includes(' ' + abbr.toLowerCase() + ' ')) return abbr;
+        }
+        for (const [alias, abbr] of Object.entries(NBA_ABBR_ALIASES)) {
+          if (norm.includes(' ' + alias.toLowerCase() + ' ')) return abbr;
+        }
+        // Nome/apelido: vence o alias mais longo que casar (evita "la" generico etc.)
+        let best = null;
+        for (const [abbr, aliases] of NBA_TEAMS) {
+          for (const alias of aliases) {
+            if (norm.includes(' ' + alias + ' ') && (!best || alias.length > best.len)) {
+              best = { abbr, len: alias.length };
+            }
+          }
+        }
+        return best ? best.abbr : null;
+      }
+
+      // "Time A – Time B" -> [abbrA, abbrB] na ordem escrita no card
+      function nbaMatchAbbrs(match) {
+        const parts = String(match ?? '').split(/\s+(?:–|—|-|\bx\b|\bvs\.?\b)\s+/i).filter(Boolean);
+        if (parts.length < 2) return null;
+        const a = nbaTeamAbbrFromText(parts[0]);
+        const b = nbaTeamAbbrFromText(parts.slice(1).join(' '));
+        if (!a || !b || a === b) return null;
+        return [a, b];
+      }
+
+      function isNbaOperation(op) {
+        return /\bnba\b/i.test(String(op?.sport ?? ''));
+      }
+
+      function liveScoreTextForMatch(match) {
+        return liveScoreByMatch[normalizeTeamText(match)] || '';
+      }
+
+      function formatEspnLiveScore(ev, abbrs) {
+        const comp = ev?.competitions?.[0];
+        const competitors = comp?.competitors || [];
+        if (competitors.length < 2) return '';
+        const byAbbr = {};
+        for (const c of competitors) {
+          let abbr = String(c?.team?.abbreviation || '').toUpperCase();
+          abbr = NBA_ABBR_ALIASES[abbr] || abbr;
+          if (abbr) byAbbr[abbr] = c;
+        }
+        const cA = byAbbr[abbrs[0]];
+        const cB = byAbbr[abbrs[1]];
+        if (!cA || !cB) return '';
+        const status = comp?.status || ev?.status || {};
+        const state = status?.type?.state || '';
+        if (state === 'pre') return ''; // ainda nao comecou na fonte
+        const detail = String(status?.type?.shortDetail || status?.type?.detail || '');
+        const period = Number(status?.period) || 0;
+        const clock = String(status?.displayClock || '').trim();
+        let when = '';
+        if (state === 'post' || /final/i.test(detail)) {
+          when = 'final';
+        } else if (/halftime/i.test(detail)) {
+          when = 'intervalo';
+        } else if (/end of/i.test(detail) && period) {
+          when = 'fim do ' + (period > 4 ? 'OT' + (period - 4) : 'Q' + period);
+        } else if (period) {
+          when = (period > 4 ? 'OT' + (period - 4) : 'Q' + period) + (clock ? ' ' + clock : '');
+        } else if (detail) {
+          when = detail;
+        }
+        const scoreA = cA.score ?? '0';
+        const scoreB = cB.score ?? '0';
+        return abbrs[0] + ' ' + scoreA + ' x ' + scoreB + ' ' + abbrs[1] + (when ? ' · ' + when : '');
+      }
+
+      function paintLiveScores() {
+        document.querySelectorAll('[data-live-score-match]').forEach((el) => {
+          const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
+          const label = el.querySelector('[data-live-score-text]');
+          if (label) label.textContent = text || 'buscando placar…';
+          el.style.display = (!text && liveScoreLastFetchAt > 0) ? 'none' : '';
+        });
+      }
+
+      async function refreshLiveScores(force) {
+        if (liveScoreFetchInFlight || document.hidden) return;
+        const targets = document.querySelectorAll('[data-live-score-match]');
+        if (!targets.length) return;
+        const now = Date.now();
+        if (!force && now - liveScoreLastFetchAt < 10000) return;
+        liveScoreFetchInFlight = true;
+        try {
+          // Janela ontem-hoje (data local): cobre jogo da madrugada que na
+          // ESPN ainda conta como o dia anterior (fuso ET).
+          const fmt = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+          const today = new Date();
+          const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+          const url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='
+            + fmt(yesterday) + '-' + fmt(today);
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) throw new Error('espn ' + resp.status);
+          const data = await resp.json();
+          const events = Array.isArray(data?.events) ? data.events : [];
+          targets.forEach((el) => {
+            const match = el.getAttribute('data-live-score-match');
+            const abbrs = nbaMatchAbbrs(match);
+            if (!abbrs) return;
+            for (const ev of events) {
+              const text = formatEspnLiveScore(ev, abbrs);
+              if (text) {
+                liveScoreByMatch[normalizeTeamText(match)] = text;
+                break;
+              }
+            }
+          });
+          liveScoreLastFetchAt = Date.now();
+        } catch {
+          // Sem rede/fonte fora: mantem ultimo placar conhecido, nao quebra nada.
+          liveScoreLastFetchAt = Date.now();
+        } finally {
+          liveScoreFetchInFlight = false;
+          paintLiveScores();
+        }
+      }
+      setInterval(() => refreshLiveScores(true), 30000);
+      setTimeout(() => refreshLiveScores(true), 1500);
+
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
 
@@ -3679,7 +3855,10 @@ const updatedSnapshot = readFormLegsSnapshot();
                       : '';
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
-                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
+                    const liveScore = sched.state === 'ao_vivo' && isNbaOperation(op)
+                      ? `<div data-live-score-match="${escapeHtml(op.match)}" ${!liveScoreTextForMatch(op.match) && liveScoreLastFetchAt > 0 ? 'style="display:none"' : ''} class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                      : '';
+                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
                   ${op.market ? `<div class="op-market text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
@@ -3736,6 +3915,8 @@ const updatedSnapshot = readFormLegsSnapshot();
               </tr>`;
           })
           .join('');
+        // Card NBA ao vivo na tela: busca placar ja (respeita trava de 10s)
+        if (tbody.querySelector('[data-live-score-match]')) refreshLiveScores(false);
       }
 
       function exportCsv() {
