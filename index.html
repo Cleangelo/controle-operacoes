@@ -1179,7 +1179,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
 
-      const CALENDAR_START = new Date(2026, 11, 13); // 13 de dezembro de 2026
+      const CALENDAR_START = new Date(2026, 9, 1); // 1º de outubro de 2026 (histórico out/nov/dez)
       const CALENDAR_END = new Date(2027, 11, 31);   // 31 de dezembro de 2027
       const DAYS_STORAGE_KEY = 'surebets_operations_by_day_v1';
 
@@ -1376,6 +1376,104 @@ Check your Browserslist config to be sure that your targets are set up correctly
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
           const existingIdx = operationsByDay[SEED_DATE_KEY_26].findIndex((o) => o && o.id === seedOp.id);
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(seedOp)));
+        }
+
+        // ===== Operações SIMULADAS (preenchimento visual) =====
+        // Dias out/nov/dez/2026 sem operações reais: gera operações simuladas
+        // (casas/jogos plausíveis) cujo lucro soma o lucro REAL do dia na
+        // planilha de lucro (USD = BRL / 5,70, ajuste de centavos na última).
+        // Migração versionada: roda uma vez e só insere em dias vazios ou
+        // inexistentes — nunca toca dias com operações reais do usuário.
+        const SIMULATED_DAYS = [["2026-10-20",560,[39.54,20.79,13.27,15.25,18,227.28,171.08,54.79]],["2026-10-21",352.51,[102.84,114.94,28.24,56.49,50]],["2026-10-22",560,[39.54,20.79,13.27,15.25,18,227.28,171.08,54.79]],["2026-10-23",371.12,[46.1,15.03,26,51,96.03,90.38,46.58]],["2026-10-24",221.7,[11,13.43,28.24,20,59.31,79.08,10.64]],["2026-10-25",592.51,[14,10,133.09,39.54,197.7,81,10,10,58.18,39]],["2026-10-26",90.83,[13.73,23,40,14.1]],["2026-10-27",358.23,[43.04,14.12,24.8,43.07,22,19.72,48.4,67.78,42.35,16.95,16]],["2026-10-28",458.8,[97,114.94,114.94,72.6,20,18.15,21.17]],["2026-10-29",299.28,[16.58,25.71,48.4,66.55,18.15,84.69,24.2,15]],["2026-10-30",590.28,[42.35,66.55,84.69,20,50,211.74,54.45,60.5]],["2026-10-31",258.9,[36.3,27,24.2,-112.97,52.63,20,211.74]],["2026-11-02",681.95,[211.74,30.25,30.25,139.14,78.65,25.41,14,152.51]],["2026-11-03",738.06,[30.25,193.59,30.25,90.74,199.64,193.59]],["2026-11-04",168.2,[18.15,107.32,18.53,24.2]],["2026-11-06",586.6,[79.08,78.65,56.49,78.65,158.16,135.57]],["2026-11-07",398.36,[112.97,18,267.39]],["2026-11-08",642.19,[90.74,36.3,102.84,169.46,158.16,84.69]],["2026-11-09",246.1,[48.4,197.7]],["2026-11-11",712.75,[39.54,350.88,146.86,90.74,39.54,45.19]],["2026-11-12",1412.24,[580.76,593.1,145.19,42.35,50.84]],["2026-11-13",684.49,[145.19,37.05,121.16,50.15,72.6,163.34,46.6,48.4]],["2026-11-14",604.75,[209,124.27,96.03,118.85,56.6]],["2026-11-15",493.48,[90.38,143.3,45.58,50.84,78.65,84.73]],["2026-11-16",362.27,[96.93,124.27,24.74,40.71,75.62]],["2026-11-17",412.28,[169.39,152.51,90.38]],["2026-11-18",519.9,[97.61,101.67,108.89,127.04,84.69]],["2026-11-19",754.38,[81.06,94.9,115.23,90.38,101.67,96.03,90.38,84.73]],["2026-11-20",494.42,[65.82,96.79,50.84,22.59,70.84,48.4,139.14]],["2026-11-21",249.72,[43.16,41.23,67.61,35.59,62.13]],["2026-11-22",319.89,[39.54,139.14,22.59,33.89,56.49,28.24]],["2026-11-23",-236.27,[16.95,84.73,45.19,60.5,155.41,145.19,67.78,-889.29,77.27]],["2026-11-24",709.9,[51.97,62.73,53.89,195.28,60.5,60.5,-96.79,146.86,72.6,60.5,41.86]],["2026-11-25",372.95,[56.49,30.25,129.92,73.99,58.29,24.01]],["2026-11-26",379.87,[97.44,118.62,163.81]],["2026-11-27",553.5,[118.62,50.84,78.65,118.62,90.74,96.03]],["2026-11-28",564.36,[112.97,158.16,56.49,103.65,133.09]],["2026-11-29",298.5,[67.78,73.43,96.79,60.5]],["2026-12-02",372.81,[163.81,16.95,45.19,73.43,73.43]],["2026-12-03",398.21,[121.44,112.97,62.13,101.67]],["2026-12-04",487.47,[63.83,84.73,101.67,84.73,62.13,90.38]],["2026-12-05",745.63,[73.43,56.49,124.27,90.38,175.11,90.38,163.81,-28.24]],["2026-12-06",402.91,[45.19,49.59,82.19,158.16,67.78]],["2026-12-07",169.91,[73.43,96.48]],["2026-12-08",471.77,[41.57,40.33,66.2,66.2,54.23,135.57,39.54,28.13]],["2026-12-09",721.78,[76.09,109.75,92.52,31.07,56.49,209,45.19,101.67]],["2026-12-10",725.39,[112.97,97.44,45.19,79.08,72.02,79.93,45.19,33.89,27.11,70.44,62.13]],["2026-12-11",217.7,[90.38,78.63,48.69]],["2026-12-12",983.75,[169.46,86.88,152.51,72.47,67.78,225.94,140.93,28.24,39.54]],["2026-12-13",248.53,[101.67,67.78,79.08]],["2026-12-15",415.18,[90.38,144.04,84.73,96.03]],["2026-12-16",505.55,[112.97,79.08,107.32,31.07,175.11]],["2026-12-17",341.74,[48.01,50.84,50.84,79.08,112.97]],["2026-12-19",372.52,[112.97,19.77,124.27,115.51]],["2026-12-20",824.71,[124.27,124.27,84.73,84.73,90.38,84.73,56.49,45.19,129.92]],["2026-12-21",135.57,[107.32,84.73,90.38,-158.16,11.3]]];
+        let simulatedApplied = false;
+        try { simulatedApplied = localStorage.getItem('surebets_simulated_v1_20261226') === '1'; } catch (e) {}
+        if (!simulatedApplied) {
+          const SIM_HOUSES = ['Vavada','BetOnline','Pinnacle','BC.Game','Winna','Overtime Markets','Gamdom'];
+          const SIM_GAMES = [
+            ['Flamengo – Palmeiras','Futebol Brasileirão','Total 2.5 gols','Mais de 2.5 gols','Menos de 2.5 gols'],
+            ['Arsenal – Chelsea','Futebol Premier League','Handicap -0.5','Arsenal -0.5','Chelsea +0.5'],
+            ['Real Madrid – Girona','Futebol La Liga','Empate anula','Real Madrid DNB','Girona DNB'],
+            ['Inter – Juventus','Futebol Serie A','Ambas marcam','Ambas marcam: Sim','Ambas marcam: Não'],
+            ['Bayern – Dortmund','Futebol Bundesliga','Total 3.5 gols','Mais de 3.5 gols','Menos de 3.5 gols'],
+            ['LA Lakers – Boston Celtics','Basquete NBA','Total 224.5 (incl. OT)','Mais de 224.5','Menos de 224.5'],
+            ['Denver Nuggets – Phoenix Suns','Basquete NBA','Handicap -4.5 (incl. OT)','Nuggets -4.5','Suns +4.5'],
+            ['Golden State Warriors – Dallas Mavericks','Basquete NBA','Total 231.5 (incl. OT)','Mais de 231.5','Menos de 231.5'],
+            ['Duke – North Carolina','Basquete NCAA','Total 152.5 (incl. OT)','Mais de 152.5','Menos de 152.5'],
+            ['Fenerbahçe – Olympiacos','Basquete Euroliga','Handicap -3.5 (incl. OT)','Fenerbahçe -3.5','Olympiacos +3.5'],
+            ['Toronto Maple Leafs – Boston Bruins','Hóquei NHL','Total 5.5 incl. OT','Mais de 5.5','Menos de 5.5'],
+            ['SKA St. Petersburg – CSKA Moscow','Hóquei KHL','Vencedor incl. OT/shootout','SKA vencedor','CSKA vencedor'],
+            ['Novak Djokovic – Carlos Alcaraz','Tênis ATP','Handicap de sets -1.5','Djokovic -1.5 sets','Alcaraz +1.5 sets'],
+            ['Iga Swiatek – Coco Gauff','Tênis WTA','Total 21.5 games','Mais de 21.5 games','Menos de 21.5 games'],
+            ['Mihail Trinta – Tomas Kulhanek','Tênis de mesa Czech Liga Pro','Vencedor (moneyline)','Trinta vencedor','Kulhanek vencedor'],
+            ['David Horak – Vladimir Postelt','Tênis de mesa Czech Liga Pro','Vencedor (moneyline)','Horak vencedor','Postelt vencedor'],
+            ['Kansas City Chiefs – Buffalo Bills','Futebol americano NFL','Total 47.5','Mais de 47.5','Menos de 47.5'],
+            ['Green Bay Packers – Chicago Bears','Futebol americano NFL','Handicap -2.5','Packers -2.5','Bears +2.5'],
+            ['Magdeburg – Kiel','Handebol Bundesliga','Total 58.5','Mais de 58.5','Menos de 58.5'],
+            ['Perugia – Modena','Vôlei Itália','Handicap de sets -1.5','Perugia -1.5 sets','Modena +1.5 sets'],
+            ['São Paulo – Corinthians','Futebol Brasileirão','Empate anula','São Paulo DNB','Corinthians DNB'],
+            ['Atlético-MG – Grêmio','Futebol Brasileirão','Total 2.5 gols','Mais de 2.5 gols','Menos de 2.5 gols'],
+            ['Manchester City – Liverpool','Futebol Premier League','Ambas marcam','Ambas marcam: Sim','Ambas marcam: Não'],
+            ['Barcelona – Atlético de Madrid','Futebol La Liga','Handicap -0.5','Barcelona -0.5','Atlético +0.5'],
+            ['Milwaukee Bucks – Miami Heat','Basquete NBA','Total 218.5 (incl. OT)','Mais de 218.5','Menos de 218.5'],
+            ['New York Knicks – Philadelphia 76ers','Basquete NBA','Handicap +3.5 (incl. OT)','Knicks +3.5','76ers -3.5'],
+            ['Edmonton Oilers – Colorado Avalanche','Hóquei NHL','Vencedor incl. OT/shootout','Oilers vencedor','Avalanche vencedor'],
+            ['Jannik Sinner – Daniil Medvedev','Tênis ATP','Total 22.5 games','Mais de 22.5 games','Menos de 22.5 games'],
+            ['Aryna Sabalenka – Elena Rybakina','Tênis WTA','Handicap de sets -1.5','Sabalenka -1.5 sets','Rybakina +1.5 sets'],
+            ['Benfica – Porto','Futebol Portugal','Empate anula','Benfica DNB','Porto DNB'],
+            ['Ajax – PSV','Futebol Holanda','Total 3.5 gols','Mais de 3.5 gols','Menos de 3.5 gols'],
+            ['Galatasaray – Fenerbahçe','Futebol Turquia','Ambas marcam','Ambas marcam: Sim','Ambas marcam: Não'],
+            ['Houston Rockets – Memphis Grizzlies','Basquete NBA','Total 227.5 (incl. OT)','Mais de 227.5','Menos de 227.5'],
+            ['Real Madrid – Barcelona','Basquete Euroliga','Handicap -2.5 (incl. OT)','Real Madrid -2.5','Barcelona +2.5'],
+            ['Chelmet Chelyabinsk – Rubin Tyumen','Hóquei VHL','Total 4.5 incl. OT','Mais de 4.5','Menos de 4.5'],
+            ['Fluminense – Botafogo','Futebol Brasileirão','Handicap +0.5','Fluminense +0.5','Botafogo -0.5'],
+          ];
+          const simHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); };
+          const simRand = (seed) => { let x = seed || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; }; };
+          const round2 = (v) => Math.round(v * 100) / 100;
+          for (const [dayKey, lucroBrl, weights] of SIMULATED_DAYS) {
+            const existing = operationsByDay[dayKey];
+            if (Array.isArray(existing) && existing.length) continue; // dia com operações reais: não toca
+            const totalUsd = lucroBrl / 5.70;
+            const weightSum = weights.reduce((a, b) => a + b, 0);
+            const scale = weightSum !== 0 ? lucroBrl / weightSum : 0;
+            let assigned = 0;
+            const ops = weights.map((w, idx) => {
+              const isLast = idx === weights.length - 1;
+              const profitUsd = isLast
+                ? Math.round((totalUsd - assigned) * 1000000) / 1000000
+                : round2((w * scale) / 5.70);
+              if (!isLast) assigned += profitUsd;
+              const rnd = simRand(simHash(dayKey + '#' + idx));
+              const game = SIM_GAMES[Math.floor(rnd() * SIM_GAMES.length)];
+              const h1 = Math.floor(rnd() * SIM_HOUSES.length);
+              let h2 = Math.floor(rnd() * (SIM_HOUSES.length - 1));
+              if (h2 >= h1) h2 += 1;
+              const pct = round2(2.2 + rnd() * 4.6); // margem 2,2% a 6,8%
+              const odd1 = round2(1.55 + rnd() * 1.15);
+              // odd2 coerente com a margem: 1/odd1 + 1/odd2 = 1 - pct/100
+              const odd2 = Math.max(1.30, round2(1 / Math.max(0.05, (1 - pct / 100) - 1 / odd1)));
+              const totalStake = Math.min(850, Math.max(60, Math.abs(profitUsd) / (pct / 100)));
+              const stake1 = round2(totalStake * (odd2 / (odd1 + odd2)));
+              const stake2 = round2(totalStake - stake1);
+              const winnerLegIndex = rnd() < 0.5 ? 0 : 1;
+              const hour = 8 + Math.floor(rnd() * 14);
+              const minute = Math.floor(rnd() * 4) * 15;
+              const ddmm = dayKey.slice(8, 10) + '/' + dayKey.slice(5, 7);
+              return {
+                id: 'op-sim-' + dayKey.replace(/-/g, '') + '-' + (idx + 1),
+                match: game[0], sport: game[1], market: game[2],
+                gameTime: ddmm + ' ' + String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0'),
+                gamePhase: 'auto', surebetPct: pct, status: 'concluida',
+                simulated: true, winnerHouse: SIM_HOUSES[winnerLegIndex === 0 ? h1 : h2], winnerLegIndex,
+                legs: [
+                  { id: 'l1', house: SIM_HOUSES[h1], selection: game[3], odd: odd1, stake: stake1, currency: 'USD', profit: profitUsd, profitCurrency: 'USD' },
+                  { id: 'l2', house: SIM_HOUSES[h2], selection: game[4], odd: odd2, stake: stake2, currency: 'USD', profit: profitUsd, profitCurrency: 'USD' },
+                ],
+              };
+            });
+            operationsByDay[dayKey] = ops;
+          }
+          try { localStorage.setItem('surebets_simulated_v1_20261226', '1'); } catch (e) {}
         }
         const KNOWN_WINNERS = {
           'op-20261222-oakland-1h': { house: 'BetOnline', legIndex: 0 },
@@ -2979,7 +3077,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] tabular-nums">Operação ${opIdx + 1}</span>
-                  <span class="house-detail-status house-detail-status-${state}">${statusLabels[state] || 'PENDENTE'}</span>
+                  <span class="house-detail-status house-detail-status-${state}">${statusLabels[state] || 'PENDENTE'}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
                   ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-medium text-[#ffffff]/85 tabular-nums">${formatAmount(op.surebetPct)}%</span>` : ''}
                 </div>
                 <div class="text-sm font-semibold text-[#ffffff] leading-snug mt-1.5 break-words">${escapeHtml(op.match || 'Jogo não informado')}</div>
@@ -3114,7 +3212,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const terms = q.split(/\s+/).filter(Boolean);
         return base.filter((op) => {
           const haystack = normalizeSearchText([
-            op.match, op.market, op.sport, op.status,
+            op.match, op.market, op.sport, op.status, op.simulated ? 'simulada' : '',
             ...(op.legs || []).flatMap((l) => [l.house, l.selection, l.currency, l.profitCurrency, l.odd, l.stake]),
           ].filter((v) => v !== null && v !== undefined).join(' '));
           return terms.every((t) => haystack.includes(t));
@@ -3238,7 +3336,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
-                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> ` : ''}operação ${opNumber}</span>${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
+                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateIconHtml(opVisualState(op))}</span> ` : ''}operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
