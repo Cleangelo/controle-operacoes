@@ -1395,6 +1395,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-kris-murray-pra', match:'LA Clippers – MEM Grizzlies', sport:'Basquete / NBA', market:'Kris Murray pontos + rebotes + assistências 11.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:8.04, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Kris Murray acima 11.5 pontos + rebotes + assistências', odd:2.400, stake:3571.00, currency:'RUB', profit:637.75, profitCurrency:'RUB' },
             { id:'l2', house:'Overtime Markets', selection:'Kris Murray abaixo 11.5 pontos + rebotes + assistências', odd:1.965, stake:53.32, currency:'USD', profit:7.80, profitCurrency:'USD' } ] },
+          { id:'op-20261226-dennis-schroder-assistencias-rebotes', match:'ATL Hawks – CHA Hornets', sport:'Basquete / NBA', market:'Dennis Schroder assistências + rebotes 7.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:7.41, status:'pendente', legs:[
+            { id:'l1', house:'Vavada', selection:'Dennis Schroder acima 7.5 assistências + rebotes', odd:2.220, stake:10245.00, currency:'RUB', profit:1569.42, profitCurrency:'RUB' },
+            { id:'l2', house:'Overtime Markets', selection:'Dennis Schroder abaixo 7.5 assistências + rebotes', odd:2.081, stake:133.61, currency:'USD', profit:19.19, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1717,6 +1720,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_huerter_kris_murray_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Insere Dennis Schroder assistências+rebotes 7.5 em 26/12 uma
+        // única vez. A seed acima já cobre navegadores novos; esta
+        // migração versionada garante a operação no localStorage
+        // existente sem duplicar (mantém só a primeira cópia).
+        // Horário a definir.
+        let dennisSchroderApplied = false;
+        try { dennisSchroderApplied = localStorage.getItem('surebets_dennis_schroder_20261226_v1') === '1'; } catch (e) {}
+        if (!dennisSchroderApplied) {
+          const dennisId = 'op-20261226-dennis-schroder-assistencias-rebotes';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptDennis = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== dennisId) return true;
+            if (keptDennis) return false;
+            keptDennis = true;
+            return true;
+          });
+          if (!keptDennis) {
+            const dennisSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === dennisId);
+            if (dennisSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(dennisSeed)));
+          }
+          try { localStorage.setItem('surebets_dennis_schroder_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
