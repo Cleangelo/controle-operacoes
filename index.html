@@ -3675,8 +3675,46 @@ const updatedSnapshot = readFormLegsSnapshot();
           const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
           const label = el.querySelector('[data-live-score-text]');
           if (label) label.textContent = text || 'buscando placar…';
-          el.style.display = (!text && liveScoreLastFetchAt > 0) ? 'none' : '';
+          el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
+      }
+
+      // Fallback: CDN oficial da NBA (todaysScoreboard)
+      function formatNbaCdnLiveScore(game, abbrs) {
+        const home = game?.homeTeam || {};
+        const away = game?.awayTeam || {};
+        const byAbbr = {};
+        for (const t of [home, away]) {
+          let abbr = String(t?.teamTricode || '').toUpperCase();
+          abbr = NBA_ABBR_ALIASES[abbr] || abbr;
+          if (abbr) byAbbr[abbr] = t;
+        }
+        const tA = byAbbr[abbrs[0]];
+        const tB = byAbbr[abbrs[1]];
+        if (!tA || !tB) return '';
+        const status = Number(game?.gameStatus) || 0; // 1=pre, 2=live, 3=final
+        if (status === 1) return '';
+        const period = Number(game?.period) || 0;
+        let clock = String(game?.gameClock || '').trim();
+        const m = clock.match(/PT(\d+)M([\d.]+)S/);
+        if (m) clock = m[1] + ':' + String(Math.floor(Number(m[2]))).padStart(2, '0');
+        let when = '';
+        if (status === 3) when = 'final';
+        else if (/halftime/i.test(String(game?.gameStatusText || ''))) when = 'intervalo';
+        else if (period) when = (period > 4 ? 'OT' + (period - 4) : 'Q' + period) + (clock && clock !== '0:00' ? ' ' + clock : '');
+        return abbrs[0] + ' ' + (tA.score ?? '0') + ' x ' + (tB.score ?? '0') + ' ' + abbrs[1] + (when ? ' · ' + when : '');
+      }
+
+      async function fetchJsonTimeout(url, ms) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms || 8000);
+        try {
+          const resp = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          if (!resp.ok) throw new Error('http ' + resp.status);
+          return await resp.json();
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       async function refreshLiveScores(force) {
@@ -3686,33 +3724,63 @@ const updatedSnapshot = readFormLegsSnapshot();
         const now = Date.now();
         if (!force && now - liveScoreLastFetchAt < 10000) return;
         liveScoreFetchInFlight = true;
+        paintLiveScores(); // garante "buscando placar…" visivel
         try {
           // Janela ontem-hoje (data local): cobre jogo da madrugada que na
           // ESPN ainda conta como o dia anterior (fuso ET).
           const fmt = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
           const today = new Date();
           const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-          const url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='
+          const espnRange = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='
             + fmt(yesterday) + '-' + fmt(today);
-          const resp = await fetch(url, { cache: 'no-store' });
-          if (!resp.ok) throw new Error('espn ' + resp.status);
-          const data = await resp.json();
-          const events = Array.isArray(data?.events) ? data.events : [];
+          const espnToday = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + fmt(today);
+          const espnYesterday = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + fmt(yesterday);
+          // Cadeia de fontes: ESPN direto, ESPN via proxy CORS publico,
+          // CDN oficial da NBA direto e via proxy. Para na primeira que
+          // trouxer placar de todos os cards ao vivo.
+          const sources = [
+            { url: espnRange, kind: 'espn' },
+            { url: espnToday, kind: 'espn' },
+            { url: espnYesterday, kind: 'espn' },
+            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(espnRange), kind: 'espn' },
+            { url: 'https://corsproxy.io/?url=' + encodeURIComponent(espnRange), kind: 'espn' },
+            { url: 'https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json', kind: 'nba' },
+            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json'), kind: 'nba' },
+          ];
+          const wanted = [];
           targets.forEach((el) => {
             const match = el.getAttribute('data-live-score-match');
             const abbrs = nbaMatchAbbrs(match);
-            if (!abbrs) return;
-            for (const ev of events) {
-              const text = formatEspnLiveScore(ev, abbrs);
-              if (text) {
-                liveScoreByMatch[normalizeTeamText(match)] = text;
-                break;
-              }
-            }
+            if (abbrs) wanted.push({ match, abbrs });
           });
+          for (const src of sources) {
+            if (wanted.every((w) => liveScoreByMatch[normalizeTeamText(w.match)] && src !== sources[0])) break;
+            try {
+              const data = await fetchJsonTimeout(src.url, 8000);
+              const items = src.kind === 'espn'
+                ? (Array.isArray(data?.events) ? data.events : [])
+                : (Array.isArray(data?.scoreboard?.games) ? data.scoreboard.games : []);
+              if (!items.length) continue;
+              let foundAny = false;
+              for (const w of wanted) {
+                for (const item of items) {
+                  const text = src.kind === 'espn'
+                    ? formatEspnLiveScore(item, w.abbrs)
+                    : formatNbaCdnLiveScore(item, w.abbrs);
+                  if (text) {
+                    liveScoreByMatch[normalizeTeamText(w.match)] = text;
+                    foundAny = true;
+                    break;
+                  }
+                }
+              }
+              if (foundAny && wanted.every((w) => liveScoreByMatch[normalizeTeamText(w.match)])) break;
+            } catch {
+              // Fonte falhou (CORS/rede/timeout): tenta a proxima.
+            }
+          }
           liveScoreLastFetchAt = Date.now();
         } catch {
-          // Sem rede/fonte fora: mantem ultimo placar conhecido, nao quebra nada.
           liveScoreLastFetchAt = Date.now();
         } finally {
           liveScoreFetchInFlight = false;
@@ -3856,7 +3924,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
                     const liveScore = sched.state === 'ao_vivo' && isNbaOperation(op)
-                      ? `<div data-live-score-match="${escapeHtml(op.match)}" ${!liveScoreTextForMatch(op.match) && liveScoreLastFetchAt > 0 ? 'style="display:none"' : ''} class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                      ? `<div data-live-score-match="${escapeHtml(op.match)}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
                       : '';
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}`;
                   })()}
