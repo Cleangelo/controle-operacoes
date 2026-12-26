@@ -1403,6 +1403,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-zajicek-medek-handicap-sets', match:'Zajicek, Jan – Medek, Josef', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 1-2 / 2-1', gameTime:'', gamePhase:'auto', surebetPct:6.38, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Zajicek 1 com -2 sets', odd:2.940, stake:113.40, currency:'USD', profit:20.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Medek 2 com +2 sets', odd:1.667, stake:200.00, currency:'USD', profit:20.00, profitCurrency:'USD' } ] },
+          { id:'op-20261226-nic-claxton-rebotes', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Nic Claxton rebotes 6.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:5.99, status:'pendente', legs:[
+            { id:'l1', house:'Pinnacle', selection:'Nic Claxton acima 6.5 rebotes', odd:2.230, stake:206.80, currency:'EUR', profit:26.06, profitCurrency:'EUR' },
+            { id:'l2', house:'Vavada', selection:'Nic Claxton abaixo 6.5 rebotes', odd:2.020, stake:245.00, currency:'USD', profit:27.98, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1797,6 +1800,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (zajicekSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(zajicekSeed)));
           }
           try { localStorage.setItem('surebets_zajicek_medek_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Nic Claxton rebotes 6.5 (26/12): migração versionada garante a
+        // operação no localStorage existente sem duplicar (mantém só a
+        // primeira cópia). Horário a definir.
+        let nicClaxtonApplied = false;
+        try { nicClaxtonApplied = localStorage.getItem('surebets_nic_claxton_20261226_v1') === '1'; } catch (e) {}
+        if (!nicClaxtonApplied) {
+          const nicClaxtonId = 'op-20261226-nic-claxton-rebotes';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptNicClaxton = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== nicClaxtonId) return true;
+            if (keptNicClaxton) return false;
+            keptNicClaxton = true;
+            return true;
+          });
+          if (!keptNicClaxton) {
+            const nicClaxtonSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === nicClaxtonId);
+            if (nicClaxtonSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(nicClaxtonSeed)));
+          }
+          try { localStorage.setItem('surebets_nic_claxton_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
