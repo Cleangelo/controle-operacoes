@@ -1412,6 +1412,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-jaren-jackson-rebotes', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Jaren Jackson Jr. rebotes 4.5 (incl. prorrogação)', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:3.43, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jaren Jackson Jr. acima 4.5 rebotes', odd:2.20, stake:124.00, currency:'USD', profit:9.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jaren Jackson Jr. abaixo 4.5 rebotes', odd:1.952, stake:139.75, currency:'USD', profit:9.00, profitCurrency:'USD' } ] },
+          { id:'op-20261226-brice-sensabaugh-ast-reb', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Brice Sensabaugh assistências + rebotes 7.5 (incl. prorrogação)', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:6.47, status:'pendente', legs:[
+            { id:'l1', house:'BC.Game', selection:'Brice Sensabaugh total ≥8 assistências + rebotes (acima 7.5)', odd:2.540, stake:142.17, currency:'USD', profit:21.94, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Brice Sensabaugh abaixo 7.5 assistências + rebotes', odd:1.833, stake:197.00, currency:'USD', profit:21.93, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1874,6 +1877,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (jarenJacksonSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(jarenJacksonSeed)));
           }
           try { localStorage.setItem('surebets_jaren_jackson_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Brice Sensabaugh assistências + rebotes 7.5 (26/12 19:00):
+        // migração versionada garante a operação no localStorage
+        // existente sem duplicar (mantém só a primeira cópia).
+        let briceSensabaughApplied = false;
+        try { briceSensabaughApplied = localStorage.getItem('surebets_brice_sensabaugh_20261226_v1') === '1'; } catch (e) {}
+        if (!briceSensabaughApplied) {
+          const briceSensabaughId = 'op-20261226-brice-sensabaugh-ast-reb';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptBriceSensabaugh = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== briceSensabaughId) return true;
+            if (keptBriceSensabaugh) return false;
+            keptBriceSensabaugh = true;
+            return true;
+          });
+          if (!keptBriceSensabaugh) {
+            const briceSensabaughSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === briceSensabaughId);
+            if (briceSensabaughSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(briceSensabaughSeed)));
+          }
+          try { localStorage.setItem('surebets_brice_sensabaugh_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
