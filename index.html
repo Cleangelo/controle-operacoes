@@ -1383,6 +1383,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-gobert-pa', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + assistências 14.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:6.29, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Gobert acima 14.5 pontos + assistências', odd:2.53, stake:154.42, currency:'USD', profit:23.13, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Gobert abaixo 14.5 pontos + assistências', odd:1.833, stake:199.00, currency:'EUR', profit:21.59, profitCurrency:'EUR' } ] },
+          { id:'op-20261226-scoot-henderson-rebotes', match:'WAS Wizards – POR Trail Blazers', sport:'Basquete / NBA', market:'Scoot Henderson rebotes 2.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:4.36, status:'pendente', legs:[
+            { id:'l1', house:'Vavada', selection:'Scoot Henderson acima 2.5 rebotes', odd:2.020, stake:100.00, currency:'EUR', profit:8.81, profitCurrency:'EUR' },
+            { id:'l2', house:'Overtime Markets', selection:'Scoot Henderson abaixo 2.5 rebotes', odd:2.159, stake:100.00, currency:'USD', profit:8.59, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1633,6 +1636,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
           });
           if (!keptIn26 && from25.length) operationsByDay[SEED_DATE_KEY_26].push(from25[0]);
           try { localStorage.setItem('surebets_gobert_pa_move_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Insere Scoot Henderson rebotes 2.5 em 26/12 uma única vez.
+        // A seed acima já cobre navegadores novos; esta migração versionada
+        // garante a operação no localStorage existente sem duplicar (se a
+        // seed já inseriu, mantém só a primeira cópia). Horário a definir.
+        let scootHendersonApplied = false;
+        try { scootHendersonApplied = localStorage.getItem('surebets_scoot_henderson_20261226_v1') === '1'; } catch (e) {}
+        if (!scootHendersonApplied) {
+          const scootId = 'op-20261226-scoot-henderson-rebotes';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptScoot = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== scootId) return true;
+            if (keptScoot) return false;
+            keptScoot = true;
+            return true;
+          });
+          if (!keptScoot) {
+            const scootSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === scootId);
+            if (scootSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(scootSeed)));
+          }
+          try { localStorage.setItem('surebets_scoot_henderson_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
