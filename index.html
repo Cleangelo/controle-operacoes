@@ -256,6 +256,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .op-pct-mobile { display: inline-block !important; margin-left: 6px; padding: 1px 7px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; font-size: 10.5px; }
       #operations-tbody [data-countdown-blocks] { flex-wrap: nowrap; }
       select, input { font-size: 16px; }
+
+      /* ===== Card de operação compacto (mobile) ===== */
+      #operations-tbody tr { margin-bottom: 8px !important; border-radius: 12px !important; }
+      #operations-tbody td.op-game { padding: 9px 11px 5px !important; }
+      #operations-tbody .op-card-head { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px !important; font-size: 10.5px !important; }
+      #operations-tbody .op-pct-mobile { margin-left: 0 !important; font-size: 10.5px; font-weight: 700; color: #facc15; border-color: rgba(250,204,21,.45); }
+      #operations-tbody .op-match { font-size: 14.5px !important; line-height: 1.25 !important; }
+      #operations-tbody .op-sport, #operations-tbody .op-market { font-size: 11.5px !important; line-height: 1.3; margin-top: 2px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
+      #operations-tbody .op-sched { margin-top: 5px !important; gap: 6px !important; flex-wrap: wrap; }
+      #operations-tbody .op-countdown, #operations-tbody .op-progress { margin-top: 4px !important; gap: 7px !important; flex-wrap: nowrap !important; align-items: center !important; }
+      #operations-tbody .op-countdown > span:first-child { flex-direction: row !important; align-items: baseline; gap: 5px; }
+      #operations-tbody .op-countdown [data-countdown] { font-size: 12.5px !important; }
+      #operations-tbody .op-countdown [data-countdown-blocks] span, #operations-tbody .op-progress [data-progress-blocks] span { height: 8px !important; width: 6px !important; }
+      #operations-tbody .op-progress [data-progress-blocks] { max-width: 150px !important; }
+      #operations-tbody td.op-houses { padding: 1px 11px 5px !important; }
+      #operations-tbody td.op-houses > div > div.op-leg { padding: 6px 0 !important; }
+      #operations-tbody td.op-houses button[data-winner-house] { font-size: 13.5px !important; min-height: 0 !important; line-height: 1.25; }
+      #operations-tbody .op-leg > div:nth-child(2) { font-size: 11.5px !important; margin-top: 1px !important; white-space: normal !important; overflow: visible !important; max-width: none !important; }
+      .leg-mobile-meta { margin-top: 3px !important; font-size: 12px !important; }
+      #operations-tbody td.op-status { padding: 6px 0 8px 11px !important; }
+      #operations-tbody td.op-actions { padding: 6px 11px 8px 6px !important; }
+      #operations-tbody td.op-status select { min-height: 34px !important; font-size: 12.5px !important; padding: 4px 8px !important; }
+      #operations-tbody td.op-actions button { min-height: 34px !important; min-width: 56px !important; font-size: 12px !important; padding: 4px 8px !important; }
     }
   </style>
 </head>
@@ -2690,7 +2713,7 @@ const updatedSnapshot = readFormLegsSnapshot();
 
         tbody.innerHTML = list
           .map((op, idx) => {
-            const opNumber = operations.length - operations.indexOf(op); // numeração de baixo pra cima (estável mesmo filtrando)
+            const opNumber = operations.indexOf(op) + 1; // numeração de baixo pra cima: primeira enviada = 1 (fim da lista), última no topo = N
             const legs = op.legs || [];
 
             const housesOddsHtml = legs
@@ -2710,7 +2733,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                     ? 'text-[10px] font-medium text-white/50 line-through decoration-2 mt-0.5 truncate max-w-[240px]'
                     : 'text-[10px] font-medium text-[#ffffff]/90 mt-0.5 truncate max-w-[240px]';
                 return `
-                  <div class="py-1 first:pt-0 last:pb-0 leading-tight">
+                  <div class="op-leg py-1 first:pt-0 last:pb-0 leading-tight">
                     <div class="flex items-center justify-between gap-2">
                       <button type="button" data-winner-house="${escapeHtml(op.id)}" data-house="${escapeHtml(leg.house)}" data-leg-index="${legIdx}" title="Clique para marcar esta casa como a que bateu" class="${houseCls} cursor-pointer text-left">${escapeHtml(leg.house)}${isWinner ? '' : ''}</button>
                       <span class="${oddsCls}">Odds ${escapeHtml(leg.odd || '—')}</span>
@@ -2781,21 +2804,21 @@ const updatedSnapshot = readFormLegsSnapshot();
             return `
               <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
-                  <div class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums">${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? ` <span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
-                  <div class="font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
+                  <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span>${isTodaySelected() ? `<span title="${OP_STATE_LABEL[opVisualState(op)]}">${OP_STATE_ICON[opVisualState(op)]}</span> ` : ''}operação ${opNumber}</span>${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
+                  <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
                   ${(() => {
                     const sched = getGameScheduleBadgeInfo(op);
                     if (!sched) return '';
                     const bar = sched.state === 'ao_vivo' && typeof sched.progress === 'number'
-                      ? `<div class="mt-1.5 flex items-center gap-2"><span data-progress-blocks="${sched.startTs || ''}" data-duration-min="${sched.durationMin || 120}" class="inline-flex gap-[3px] w-full max-w-[240px]">${'<span class="block h-2.5 flex-1 rounded-[2px] bg-[#334354]"></span>'.repeat(10)}</span><span data-progress-pct="${sched.startTs || ''}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">0% do jogo</span></div>`
+                      ? `<div class="op-progress mt-1.5 flex items-center gap-2"><span data-progress-blocks="${sched.startTs || ''}" data-duration-min="${sched.durationMin || 120}" class="inline-flex gap-[3px] w-full max-w-[240px]">${'<span class="block h-2.5 flex-1 rounded-[2px] bg-[#334354]"></span>'.repeat(10)}</span><span data-progress-pct="${sched.startTs || ''}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">0% do jogo</span></div>`
                       : '';
                     const countdown = sched.state === 'agendado' && sched.startTs
-                      ? `<div class="mt-1 flex items-center gap-2"><span class="flex flex-col leading-tight whitespace-nowrap"><span class="text-[11px] font-bold text-yellow-300 whitespace-nowrap">começa em</span><span data-countdown="${sched.startTs}" class="text-[13px] font-bold text-yellow-300 tabular-nums">--:--:--</span></span><span class="inline-flex items-center gap-1"><span class="text-yellow-300 text-[11px]"></span><span class="inline-flex"><span data-countdown-blocks="${sched.startTs}" class="inline-flex gap-[2px]">${Array.from({length:10},(_,i)=>`<span class="block h-2.5 w-2 rounded-[2px] bg-yellow-400 wave-block" style="animation-delay:${((9-i)*0.12).toFixed(2)}s"></span>`).join('')}</span></span><span data-countdown-pct="${sched.startTs}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">100% do tempo que falta</span></span></div>`
+                      ? `<div class="op-countdown mt-1 flex items-center gap-2"><span class="flex flex-col leading-tight whitespace-nowrap"><span class="text-[11px] font-bold text-yellow-300 whitespace-nowrap">começa em</span><span data-countdown="${sched.startTs}" class="text-[13px] font-bold text-yellow-300 tabular-nums">--:--:--</span></span><span class="inline-flex items-center gap-1"><span class="text-yellow-300 text-[11px]"></span><span class="inline-flex"><span data-countdown-blocks="${sched.startTs}" class="inline-flex gap-[2px]">${Array.from({length:10},(_,i)=>`<span class="block h-2.5 w-2 rounded-[2px] bg-yellow-400 wave-block" style="animation-delay:${((9-i)*0.12).toFixed(2)}s"></span>`).join('')}</span></span><span data-countdown-pct="${sched.startTs}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">100% do tempo que falta</span></span></div>`
                       : '';
-                    return `<div class="mt-1 flex items-center gap-2"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-medium tabular-nums ${sched.cls}"><span class="h-1.5 w-1.5 rounded-full ${sched.dotCls}"></span><span>${escapeHtml(sched.text)}</span></span>${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
+                    return `<div class="op-sched mt-1 flex items-center gap-2"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-medium tabular-nums ${sched.cls}"><span class="h-1.5 w-1.5 rounded-full ${sched.dotCls}"></span><span>${escapeHtml(sched.text)}</span></span>${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
                   })()}
-                  ${op.sport ? `<div class="text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
-                  ${op.market ? `<div class="text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
+                  ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
+                  ${op.market ? `<div class="op-market text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
                   ${refBrlSubtext}
                 </td>
 
