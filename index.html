@@ -1386,7 +1386,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-scoot-henderson-rebotes', match:'WAS Wizards – POR Trail Blazers', sport:'Basquete / NBA', market:'Scoot Henderson rebotes 2.5 (incl. prorrogação)', gameTime:'26/12 15:00', gamePhase:'auto', surebetPct:4.36, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Scoot Henderson acima 2.5 rebotes', odd:2.020, stake:100.00, currency:'EUR', profit:8.81, profitCurrency:'EUR' },
             { id:'l2', house:'Overtime Markets', selection:'Scoot Henderson abaixo 2.5 rebotes', odd:2.159, stake:100.00, currency:'USD', profit:8.59, profitCurrency:'USD' } ] },
-          { id:'op-20261226-grayson-allen-assistencias', match:'Atlanta Hawks – Charlotte Hornets', sport:'Basquete / NBA', market:'Grayson Allen assistências 3.5 (incl. prorrogação)', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:4.32, status:'pendente', legs:[
+          { id:'op-20261226-grayson-allen-assistencias', match:'Atlanta Hawks – Charlotte Hornets', sport:'Basquete / NBA', market:'Grayson Allen assistências 3.5 (incl. prorrogação)', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:4.32, status:'empate', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Grayson Allen acima 3.5 assistências', odd:2.30, stake:85.00, currency:'USD', profit:8.09, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Grayson Allen abaixo 3.5 assistências', odd:1.909, stake:95.43, currency:'EUR', profit:7.54, profitCurrency:'EUR' } ] },
           { id:'op-20261226-kevin-huerter-assistencias', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Kevin Huerter assistências 3.5 (incl. prorrogação)', gameTime:'26/12 22:00', gamePhase:'auto', surebetPct:9.32, status:'pendente', legs:[
@@ -5589,6 +5589,29 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
           } catch (e) {}
           localStorage.setItem('surebets_zajicek_horario_20261226_v1', '1');
+        }
+
+        // Grayson Allen DNP 26/12: operação VOID (empate)
+        if (!localStorage.getItem('surebets_grayson_void_20261226_v1')) {
+          try {
+            const rawDaysG = localStorage.getItem('surebets_operations_by_day_v1');
+            if (rawDaysG) {
+              const daysObjG = JSON.parse(rawDaysG);
+              let changedG = false;
+              Object.values(daysObjG || {}).forEach(list => {
+                (list || []).forEach(op => {
+                  if (op && op.id === 'op-20261226-grayson-allen-assistencias' && op.status !== 'empate') {
+                    op.status = 'empate';
+                    delete op.winnerHouse;
+                    delete op.winnerLegIndex;
+                    changedG = true;
+                  }
+                });
+              });
+              if (changedG) localStorage.setItem('surebets_operations_by_day_v1', JSON.stringify(daysObjG));
+            }
+          } catch (e) {}
+          localStorage.setItem('surebets_grayson_void_20261226_v1', '1');
         }
 
         initApp();
