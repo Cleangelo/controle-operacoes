@@ -3965,6 +3965,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       const LUCRO_DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwvqiWmGdS4ltCAvmjv9l9w4YxlYe6SpYGOlDoEeU2yvg932XaR9iuXsed3ZsWSq2WjRg/exec';
       const LUCRO_BASELINE = { monthKey: '2026-12', throughDay: 21, acumuladoBrl: 8541.13, operacoes: 104 }; // planilha DEZ 26 até 21/12
       const LUCRO_SESSION_KEY = 'surebets_lucro_session_v2';
+      const LUCRO_PAYLOADS_KEY = 'surebets_lucro_payloads_v1'; // último dado bom da planilha (sobrevive a reload/falha de rede)
       const LUCRO_MONTH_ABBREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
       const LUCRO_MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
       const LUCRO_MONTH_ALIASES = [
@@ -3977,6 +3978,20 @@ const updatedSnapshot = readFormLegsSnapshot();
       let lucroSheets = Array.isArray(lucroSession.sheets) && lucroSession.sheets.length ? lucroSession.sheets : [];
       let lucroSelectedSheet = lucroSession.sheet || '';
       let lucroPayloads = {}; // sheetName -> payload
+      try { lucroPayloads = JSON.parse(localStorage.getItem(LUCRO_PAYLOADS_KEY) || '{}') || {}; } catch (_) { lucroPayloads = {}; }
+      function lucroSavePayloads() {
+        try { localStorage.setItem(LUCRO_PAYLOADS_KEY, JSON.stringify(lucroPayloads)); }
+        catch (_) {
+          // Sem espaço: salva sem a lista linha a linha (resumo diário basta p/ KPIs)
+          try {
+            const slim = {};
+            for (const [k, v] of Object.entries(lucroPayloads)) {
+              slim[k] = { ...v, dias: (v.dias || []).map((d) => ({ ...d, listaOperacoes: [] })) };
+            }
+            localStorage.setItem(LUCRO_PAYLOADS_KEY, JSON.stringify(slim));
+          } catch (__) {}
+        }
+      }
       let lucroFetchState = 'idle'; // idle | loading | ok | erro
       let lucroSelectedDay = lucroSession.selectedDay || '__TODAY__';
       let lucroViewCurrency = lucroSession.viewCurrency === 'USD' ? 'USD' : 'BRL';
@@ -4136,7 +4151,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (chosen.source === 'planilha') historyOps += chosen.operacoes;
           }
         } else if (isCurrent && LUCRO_BASELINE.monthKey === monthKey) {
-          dias.push({ dayNum: LUCRO_BASELINE.throughDay, lucroBrl: LUCRO_BASELINE.acumuladoBrl, operacoes: 0, source: 'base', label: `1–${LUCRO_BASELINE.throughDay}/${String(month).padStart(2, '0')}`, listaOperacoes: [] });
+          dias.push({ dayNum: LUCRO_BASELINE.throughDay, lucroBrl: LUCRO_BASELINE.acumuladoBrl, operacoes: LUCRO_BASELINE.operacoes || 0, source: 'base', agregado: true, label: `1–${LUCRO_BASELINE.throughDay}/${String(month).padStart(2, '0')}`, listaOperacoes: [] });
           historyOps = LUCRO_BASELINE.operacoes || 0;
           for (const d of opsDays.values()) {
             if (d.dayNum > LUCRO_BASELINE.throughDay) dias.push(d);
@@ -4154,6 +4169,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         return {
           sheetName, month, year, monthKey, daysInMonth, todayNum, isCurrent,
           dias, acumuladoBrl: acum, historyOps, totalOps,
+          hasSheet: Boolean(sheetDiasRaw && sheetDiasRaw.length),
           porMoeda: payload?.porMoeda || null,
           updatedAt: payload?.updatedAt || null,
         };
@@ -4232,7 +4248,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const elapsedDays = data.isCurrent ? Math.max(1, data.todayNum) : data.daysInMonth;
         const daysLeft = data.isCurrent ? Math.max(1, data.daysInMonth - data.todayNum + 1) : 1;
         const requiredPerDay = remaining > 0 ? remaining / daysLeft : 0;
-        const activeDays = Math.max(1, data.dias.filter((d) => d.operacoes > 0 || d.lucroBrl !== 0).length);
+        const activeDays = Math.max(1, data.dias.filter((d) => d.source !== 'base' && (d.operacoes > 0 || d.lucroBrl !== 0)).length);
         const avgPerActiveDay = data.acumuladoBrl / activeDays;
         const avgPerElapsedDay = data.acumuladoBrl / elapsedDays;
         const projected = avgPerElapsedDay * data.daysInMonth;
@@ -4243,7 +4259,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const selectedEntry = lucroSelectedDay === '__TODAY__'
           ? todayEntry
           : data.dias.find((d) => String(d.dayNum) === String(lucroSelectedDay)) || todayEntry;
-        const best = data.dias.reduce((acc, d) => (!acc || d.lucroBrl > acc.lucroBrl ? d : acc), null);
+        const best = data.dias.filter((d) => d.source !== 'base' && !d.agregado).reduce((acc, d) => (!acc || d.lucroBrl > acc.lucroBrl ? d : acc), null);
         const dayLabel = (d) => d ? (d.label || `${String(d.dayNum).padStart(2, '0')}/${String(data.month).padStart(2, '0')}`) : '—';
         const expectedPct = elapsedDays / data.daysInMonth * 100;
         const paceBadge = remaining <= 0 ? 'META 10K BATIDA'
@@ -4255,11 +4271,15 @@ const updatedSnapshot = readFormLegsSnapshot();
             ? (data.isCurrent
               ? `Dias passados da planilha (${escapeHtml(data.sheetName)}); hoje vale o maior entre planilha e operações deste HTML.`
               : `Mês ${escapeHtml(data.sheetName)} direto da planilha.`)
-            : lucroFetchState === 'loading'
-              ? 'Buscando histórico na planilha do dashboard…'
-              : data.isCurrent
-                ? 'Sem acesso à planilha agora: usando base embutida até 21/12 + operações deste HTML.'
-                : 'Sem acesso à planilha agora para este mês.';
+            : data.hasSheet
+              ? (lucroFetchState === 'loading'
+                ? 'Atualizando na planilha… mostrando o último dado salvo.'
+                : 'Sem acesso à planilha agora: mostrando o último dado salvo da planilha + operações de hoje deste HTML.')
+              : lucroFetchState === 'loading'
+                ? 'Buscando histórico na planilha do dashboard…'
+                : data.isCurrent
+                  ? 'Sem acesso à planilha agora: usando base embutida até 21/12 + operações deste HTML.'
+                  : 'Sem acesso à planilha agora para este mês.';
         const moedasResumo = data.porMoeda
           ? Object.entries(data.porMoeda).map(([m, info]) => `${escapeHtml(m)}: ${lucroMaskAcum(lucroFmtBrl(Number(info?.brl) || 0))}`).join(' • ')
           : 'EUR / USD / BRL';
@@ -4586,14 +4606,24 @@ const updatedSnapshot = readFormLegsSnapshot();
         const endpoint = (document.getElementById('lucro-endpoint-url')?.value || '').trim() || LUCRO_DEFAULT_ENDPOINT;
         try {
           await lucroFetchLiveRate(force);
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 8000);
           const sep = endpoint.includes('?') ? '&' : '?';
-          const res = await fetch(`${endpoint}${sep}sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
-          clearTimeout(timeout);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const payload = await res.json();
-          if (!Array.isArray(payload?.dias)) throw new Error('Resposta sem dias');
+          let payload = null; let lastErr = null;
+          for (let attempt = 0; attempt < 2 && !payload; attempt++) {
+            try {
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 15000);
+              const res = await fetch(`${endpoint}${sep}sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+              clearTimeout(timeout);
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const json = await res.json();
+              if (!Array.isArray(json?.dias) || !json.dias.length) throw new Error('Resposta sem dias');
+              payload = json;
+            } catch (e) {
+              lastErr = e;
+              if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
+          if (!payload) throw lastErr || new Error('Falha de rede');
           if (Array.isArray(payload.sheets) && payload.sheets.length) lucroSheets = payload.sheets;
           const returned = payload.sheetName || sheetName;
           lucroPayloads[returned] = payload;
@@ -4601,11 +4631,12 @@ const updatedSnapshot = readFormLegsSnapshot();
           lucroFetchState = 'ok';
           const hora = new Date(payload.updatedAt || Date.now()).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' });
           lucroSetStatus(`Atualizado às ${hora}`);
+          lucroSavePayloads();
           lucroSaveSession();
         } catch (err) {
           lucroFetchState = 'erro';
           lucroSetStatus('Erro na sincronização');
-          lucroSetError(`Falha ao buscar dados da planilha: ${err.message}. Confira se o Apps Script foi implantado como Web App com acesso liberado.`);
+          lucroSetError(lucroPayloads[sheetName]?.dias?.length ? `Falha ao atualizar a planilha (${err.message}). Mantendo o último dado salvo.` : `Falha ao buscar dados da planilha: ${err.message}. Confira se o Apps Script foi implantado como Web App com acesso liberado.`);
         }
         if (!document.getElementById('lucro-tab')?.classList.contains('hidden')) renderLucroTab();
       }
