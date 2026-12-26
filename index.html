@@ -1400,6 +1400,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
             { id:'l2', house:'Overtime Markets', selection:'Dennis Schroder abaixo 7.5 assistências + rebotes', odd:2.081, stake:133.61, currency:'USD', profit:19.19, profitCurrency:'USD' } ] },
           { id:'op-20261226-cassino-rollover', match:'Cassino — rollover', sport:'Cassino', market:'Lucro cumprindo rollover', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Cassino', winnerLegIndex:0, legs:[
             { id:'l1', house:'Cassino', selection:'Lucro do rollover', odd:1.00, stake:0, currency:'USD', profit:25.00, profitCurrency:'USD' } ] },
+          { id:'op-20261226-zajicek-medek-handicap-sets', match:'Zajicek, Jan – Medek, Josef', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 1-2 / 2-1', gameTime:'', gamePhase:'auto', surebetPct:6.38, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Zajicek 1 com -2 sets', odd:2.940, stake:113.40, currency:'USD', profit:20.00, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Medek 2 com +2 sets', odd:1.667, stake:200.00, currency:'USD', profit:20.00, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1771,6 +1774,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (cassinoSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(cassinoSeed)));
           }
           try { localStorage.setItem('surebets_cassino_rollover_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Insere Zajicek x Medek (handicap de sets) em 26/12 uma única
+        // vez. A seed acima já cobre navegadores novos; esta migração
+        // versionada garante a operação no localStorage existente sem
+        // duplicar (mantém só a primeira cópia). Horário a definir.
+        let zajicekMedekApplied = false;
+        try { zajicekMedekApplied = localStorage.getItem('surebets_zajicek_medek_20261226_v1') === '1'; } catch (e) {}
+        if (!zajicekMedekApplied) {
+          const zajicekId = 'op-20261226-zajicek-medek-handicap-sets';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptZajicek = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== zajicekId) return true;
+            if (keptZajicek) return false;
+            keptZajicek = true;
+            return true;
+          });
+          if (!keptZajicek) {
+            const zajicekSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === zajicekId);
+            if (zajicekSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(zajicekSeed)));
+          }
+          try { localStorage.setItem('surebets_zajicek_medek_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
