@@ -1544,6 +1544,40 @@ Check your Browserslist config to be sure that your targets are set up correctly
           try { localStorage.setItem('surebets_jake_20261224', '1'); } catch (e) {}
         }
 
+        // Limpeza 26/12: remove duplicatas idênticas às operações de 25/12
+        // (mesmo id, ou mesmo jogo/mercado/horário e mesmas pernas), geradas
+        // pelo fallback legado ao virar o dia. Operações reais de 26/12
+        // diferentes das de 25/12 são preservadas. Murray e Hong Kong contam
+        // em 25/12, então cópias deles em 26/12 também saem.
+        let dedupe26Applied = false;
+        try { dedupe26Applied = localStorage.getItem('surebets_dedupe_20261226_v1') === '1'; } catch (e) {}
+        if (!dedupe26Applied) {
+          const ops25 = Array.isArray(operationsByDay[SEED_DATE_KEY_25]) ? operationsByDay[SEED_DATE_KEY_25] : [];
+          const ops26 = Array.isArray(operationsByDay[SEED_DATE_KEY_26]) ? operationsByDay[SEED_DATE_KEY_26] : [];
+          if (ops25.length && ops26.length) {
+            const normText = (v) => String(v ?? '').trim().toLowerCase();
+            const legSig = (leg) => [
+              normText(leg && leg.house), normText(leg && leg.selection),
+              Number(leg && leg.odd) || 0, Number(leg && leg.stake) || 0,
+              normText(leg && leg.currency), Number(leg && leg.profit) || 0,
+              normText(leg && leg.profitCurrency),
+            ].join('|');
+            const opSig = (op) => [
+              normText(op && op.match), normText(op && op.market), normText(op && op.gameTime),
+              (Array.isArray(op && op.legs) ? op.legs.map(legSig).sort() : []).join('||'),
+            ].join('::');
+            const ids25 = new Set(ops25.map((o) => o && o.id).filter(Boolean));
+            const sigs25 = new Set(ops25.map(opSig));
+            operationsByDay[SEED_DATE_KEY_26] = ops26.filter((op) => {
+              if (!op) return false;
+              if (op.id && ids25.has(op.id)) return false;
+              if (sigs25.has(opSig(op))) return false;
+              return true;
+            });
+          }
+          try { localStorage.setItem('surebets_dedupe_20261226_v1', '1'); } catch (e) {}
+        }
+
         // Recarrega onde parou (dia salvo); sem estado salvo, abre no dia atual
         const todayKey = toDateKey(new Date());
         const savedDay = uiState.dateKey;
@@ -5177,9 +5211,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function initApp() {
         loadTrashFromStorage();
+        // Fallback legado só vale na primeira migração (quando ainda não
+        // existe o histórico por dia). Sem isso, ao virar o dia o dia atual
+        // vazio recebia as operações do último dia aberto (salvas no
+        // STORAGE_KEY) e duplicava o dia anterior para o dia novo.
+        const hadDaysStore = !!localStorage.getItem(DAYS_STORAGE_KEY);
         loadDaysStore();
-        // Se operationsByDay não tiver dados no dia selecionado, verifica se há algo salvo no STORAGE_KEY
-        if (!Array.isArray(operations) || operations.length === 0) {
+        if (!hadDaysStore && (!Array.isArray(operations) || operations.length === 0)) {
           const legacyRaw = localStorage.getItem(STORAGE_KEY);
           if (legacyRaw) {
             try {
