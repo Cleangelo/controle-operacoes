@@ -152,6 +152,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     thead th { position: sticky; top: 0; z-index: 5; }
     select, input { color-scheme: dark; }
     .leg-mobile-meta, .op-pct-mobile { display: none; }
+    .leg-mobile-meta .profit-green, .leg-mobile-meta .profit-green b { color: #4ade80; font-weight: 700; }
+    .leg-mobile-meta .profit-red, .leg-mobile-meta .profit-red b { color: #f87171; font-weight: 700; text-decoration: none; }
+    .leg-mobile-meta .profit-neutral, .leg-mobile-meta .profit-neutral b { color: #ffffff; }
   
     @keyframes roll-forward { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes roll-backward { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
@@ -750,7 +753,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         <div id="status-filter" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-status-filter="todas" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">Todas</button>
           <button type="button" data-status-filter="finalizada" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">✅ Finalizadas</button>
-          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="rec-badge"><span class="rec-dot"></span>REC</span> Ao vivo</button>
+          <button type="button" data-status-filter="ao_vivo" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap"><span class="rec-badge"><span class="rec-dot"></span>LIVE</span> Ao vivo</button>
           <button type="button" data-status-filter="a_comecar" class="px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition whitespace-nowrap">⚪️ A começar</button>
         </div>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
@@ -2653,9 +2656,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       const OP_STATE_ICON = { finalizada: '✅', a_comecar: '⚪️', void: '◐' };
-      const REC_BADGE_HTML = '<span class="rec-badge"><span class="rec-dot"></span>REC</span>';
+      const LIVE_BADGE_HTML = '<span class="rec-badge"><span class="rec-dot"></span>LIVE</span>';
       function opStateIconHtml(state) {
-        return state === 'ao_vivo' ? REC_BADGE_HTML : (OP_STATE_ICON[state] || '');
+        return state === 'ao_vivo' ? LIVE_BADGE_HTML : (OP_STATE_ICON[state] || '');
       }
       const OP_STATE_LABEL = { finalizada: 'Finalizada', ao_vivo: 'Ao vivo', a_comecar: 'A começar', void: 'VOID (reembolsado)' };
 
@@ -2678,7 +2681,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const defs = [
           ['todas', 'Todas'],
           ['finalizada', '✅ Finalizadas'],
-          ['ao_vivo', REC_BADGE_HTML + ' Ao vivo'],
+          ['ao_vivo', LIVE_BADGE_HTML + ' Ao vivo'],
           ['a_comecar', '⚪️ A começar'],
         ];
         el.innerHTML = defs.map(([value, label]) => {
@@ -2750,6 +2753,11 @@ const updatedSnapshot = readFormLegsSnapshot();
                   : isLoser
                     ? 'text-[10px] font-medium text-white/50 line-through decoration-2 mt-0.5 truncate max-w-[240px]'
                     : 'text-[10px] font-medium text-[#ffffff]/90 mt-0.5 truncate max-w-[240px]';
+                // Finalizada (vencedora marcada): GREEN na que bateu, RED na que deu red.
+                // Pendente/ao vivo ou VOID: 'Lucro' neutro/branco (VOID mantém selo Reembolsado).
+                const showGreenRed = hasWinner && op.status !== 'empate';
+                const profitLabel = showGreenRed ? (isWinner ? 'GREEN' : 'RED') : 'Lucro';
+                const profitCls = showGreenRed ? (isWinner ? 'profit-green' : 'profit-red') : 'profit-neutral';
                 return `
                   <div class="op-leg py-1 first:pt-0 last:pb-0 leading-tight">
                     <div class="flex items-center justify-between gap-2">
@@ -2757,7 +2765,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                       <span class="${oddsCls}">Odds ${escapeHtml(leg.odd || '—')}</span>
                     </div>
                     ${leg.selection ? `<div class="${selCls}" title="${escapeHtml(leg.selection)}">${escapeHtml(leg.selection)}</div>` : `<div class="text-[10px] text-[#64748b] mt-0.5">Mercado não informado</div>`}
-                    <div class="leg-mobile-meta"><span>Aposta <b>${formatAmount(leg.stake)} ${escapeHtml(leg.currency || 'USD')}</b></span><span class="${isWinner ? 'text-[#4ade80]' : isLoser ? 'text-[#f87171]' : ''}">Lucro <b>${(Number(leg.profit) || 0) > 0 ? '+' : ''}${formatAmount(leg.profit)} ${escapeHtml(leg.profitCurrency || leg.currency || 'USD')}</b></span></div>
+                    <div class="leg-mobile-meta"><span>Aposta <b>${formatAmount(leg.stake)} ${escapeHtml(leg.currency || 'USD')}</b></span><span class="${profitCls}">${profitLabel} <b>${(Number(leg.profit) || 0) > 0 ? '+' : ''}${formatAmount(leg.profit)} ${escapeHtml(leg.profitCurrency || leg.currency || 'USD')}</b></span></div>
                   </div>`;
               })
               .join('');
@@ -2791,11 +2799,15 @@ const updatedSnapshot = readFormLegsSnapshot();
                       ? legIdx === op.winnerLegIndex
                       : op.winnerHouse && profitHouse === op.winnerHouse;
                     const isLoseProfit = hasWinnerP && !isWinProfit;
-                    const cls = isWinProfit ? 'text-[#4ade80]' : isLoseProfit ? 'text-white/50 line-through decoration-2' : amt >= 0 ? 'text-white' : 'text-rose-400';
+                    const showGreenRedP = hasWinnerP && op.status !== 'empate';
+                    const cls = showGreenRedP
+                      ? (isWinProfit ? 'text-[#4ade80] font-bold' : 'text-[#f87171]')
+                      : amt >= 0 ? 'text-white' : 'text-rose-400';
                     const sign = amt > 0 ? '+' : '';
+                    const greenRedLabel = showGreenRedP ? (isWinProfit ? 'GREEN ' : 'RED ') : '';
                     return `
                       <div class="py-0.5 tabular-nums font-semibold leading-tight ${cls}">
-                        <span>${sign}${formatAmount(amt)} ${escapeHtml(cur)}</span>
+                        <span>${greenRedLabel}${sign}${formatAmount(amt)} ${escapeHtml(cur)}</span>
                       </div>`;
                   })
                   .join('')
