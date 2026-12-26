@@ -1406,6 +1406,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-nic-claxton-rebotes', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Nic Claxton rebotes 6.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:5.99, status:'pendente', legs:[
             { id:'l1', house:'Pinnacle', selection:'Nic Claxton acima 6.5 rebotes', odd:2.230, stake:206.80, currency:'EUR', profit:26.06, profitCurrency:'EUR' },
             { id:'l2', house:'Vavada', selection:'Nic Claxton abaixo 6.5 rebotes', odd:2.020, stake:245.00, currency:'USD', profit:27.98, profitCurrency:'USD' } ] },
+          { id:'op-20261226-kevin-huerter-pts-ast', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Kevin Huerter pontos + assistências 14.5 (incl. prorrogação)', gameTime:'26/12 22:00', gamePhase:'auto', surebetPct:10.47, status:'pendente', legs:[
+            { id:'l1', house:'Overtime Markets', selection:'Kevin Huerter acima 14.5 pontos + assistências', odd:2.272, stake:51.10, currency:'USD', profit:11.00, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Kevin Huerter abaixo 14.5 pontos + assistências', odd:2.150, stake:54.00, currency:'USD', profit:11.00, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1822,6 +1825,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (nicClaxtonSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(nicClaxtonSeed)));
           }
           try { localStorage.setItem('surebets_nic_claxton_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Kevin Huerter pontos + assistências 14.5 (26/12, metade dos
+        // valores da calculadora): migração versionada garante a
+        // operação no localStorage existente sem duplicar (mantém só a
+        // primeira cópia).
+        let huerterPtsAstApplied = false;
+        try { huerterPtsAstApplied = localStorage.getItem('surebets_huerter_pts_ast_20261226_v1') === '1'; } catch (e) {}
+        if (!huerterPtsAstApplied) {
+          const huerterPtsAstId = 'op-20261226-kevin-huerter-pts-ast';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptHuerterPtsAst = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== huerterPtsAstId) return true;
+            if (keptHuerterPtsAst) return false;
+            keptHuerterPtsAst = true;
+            return true;
+          });
+          if (!keptHuerterPtsAst) {
+            const huerterPtsAstSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === huerterPtsAstId);
+            if (huerterPtsAstSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(huerterPtsAstSeed)));
+          }
+          try { localStorage.setItem('surebets_huerter_pts_ast_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
