@@ -1386,6 +1386,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-scoot-henderson-rebotes', match:'WAS Wizards – POR Trail Blazers', sport:'Basquete / NBA', market:'Scoot Henderson rebotes 2.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:4.36, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Scoot Henderson acima 2.5 rebotes', odd:2.020, stake:100.00, currency:'EUR', profit:8.81, profitCurrency:'EUR' },
             { id:'l2', house:'Overtime Markets', selection:'Scoot Henderson abaixo 2.5 rebotes', odd:2.159, stake:100.00, currency:'USD', profit:8.59, profitCurrency:'USD' } ] },
+          { id:'op-20261226-grayson-allen-assistencias', match:'Atlanta Hawks – Charlotte Hornets', sport:'Basquete / NBA', market:'Grayson Allen assistências 3.5 (incl. prorrogação)', gameTime:'', gamePhase:'auto', surebetPct:4.32, status:'pendente', legs:[
+            { id:'l1', house:'Overtime Markets', selection:'Grayson Allen acima 3.5 assistências', odd:2.30, stake:85.00, currency:'USD', profit:8.09, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Grayson Allen abaixo 3.5 assistências', odd:1.909, stake:95.43, currency:'EUR', profit:7.54, profitCurrency:'EUR' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1659,6 +1662,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (scootSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(scootSeed)));
           }
           try { localStorage.setItem('surebets_scoot_henderson_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Insere Grayson Allen assistências 3.5 em 26/12 uma única vez.
+        // A seed acima já cobre navegadores novos; esta migração versionada
+        // garante a operação no localStorage existente sem duplicar (se a
+        // seed já inseriu, mantém só a primeira cópia). Horário a definir.
+        let graysonAllenApplied = false;
+        try { graysonAllenApplied = localStorage.getItem('surebets_grayson_allen_20261226_v1') === '1'; } catch (e) {}
+        if (!graysonAllenApplied) {
+          const graysonId = 'op-20261226-grayson-allen-assistencias';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptGrayson = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== graysonId) return true;
+            if (keptGrayson) return false;
+            keptGrayson = true;
+            return true;
+          });
+          if (!keptGrayson) {
+            const graysonSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === graysonId);
+            if (graysonSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(graysonSeed)));
+          }
+          try { localStorage.setItem('surebets_grayson_allen_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
