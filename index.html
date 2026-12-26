@@ -2794,8 +2794,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         }).join('');
       }
 
+      function normalizeSearchText(s) {
+        return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      }
+
       function getFilteredOperations() {
-        const q = searchTerm.trim().toLowerCase();
+        const q = normalizeSearchText(searchTerm.trim());
         let base = operations;
         if (isTodaySelected() && statusFilter !== 'todas') {
           base = base.filter((op) => {
@@ -2806,15 +2810,13 @@ const updatedSnapshot = readFormLegsSnapshot();
         base = [...base].reverse(); // última enviada primeiro, primeira enviada por último
         if (!q) return base;
 
+        const terms = q.split(/\s+/).filter(Boolean);
         return base.filter((op) => {
-          const base = [op.match, op.market, op.sport].filter(Boolean).join(' ').toLowerCase();
-          const legsMatch = (op.legs || []).some(
-            (l) =>
-              (l.house || '').toLowerCase().includes(q) ||
-              (l.currency || '').toLowerCase().includes(q) ||
-              (l.odd || '').toLowerCase().includes(q)
-          );
-          return base.includes(q) || legsMatch;
+          const haystack = normalizeSearchText([
+            op.match, op.market, op.sport, op.status,
+            ...(op.legs || []).flatMap((l) => [l.house, l.selection, l.currency, l.profitCurrency, l.odd, l.stake]),
+          ].filter((v) => v !== null && v !== undefined).join(' '));
+          return terms.every((t) => haystack.includes(t));
         });
       }
 
