@@ -1370,9 +1370,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261225-murray-3pt', match:'Golden State Warriors – Denver Nuggets', sport:'Basquete / NBA', market:'Jamal Murray cestas de 3 pontos 2.5 (incl. prorrogação) — jogo 26/12 00:30, pega em 25/12', gameTime:'26/12 00:30', gamePhase:'auto', surebetPct:2.44, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Murray abaixo 2.5 cestas de 3', odd:2.30, stake:108.00, currency:'EUR', profit:6.33, profitCurrency:'USD' },
             { id:'l2', house:'Pinnacle', selection:'Murray mais de 2.5 cestas de 3', odd:1.847, stake:134.49, currency:'EUR', profit:6.33, profitCurrency:'USD' } ] },
-          { id:'op-20261225-gobert-pa', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + assistências 14.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:6.29, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, legs:[
-            { id:'l1', house:'Overtime Markets', selection:'Gobert acima 14.5 pontos + assistências', odd:2.53, stake:154.42, currency:'USD', profit:23.13, profitCurrency:'USD' },
-            { id:'l2', house:'Vavada', selection:'Gobert abaixo 14.5 pontos + assistências', odd:1.833, stake:199.00, currency:'EUR', profit:21.59, profitCurrency:'EUR' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_25])) operationsByDay[SEED_DATE_KEY_25] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_25) {
@@ -1383,6 +1380,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         const SEED_DATE_KEY_26 = '2026-12-26';
         const SEED_OPERATIONS_2026_12_26 = [
+          { id:'op-20261225-gobert-pa', match:'Minnesota Timberwolves – Oklahoma City Thunder', sport:'Basquete / NBA', market:'Rudy Gobert pontos + assistências 14.5 (incl. prorrogação)', gameTime:'25/12 22:00', gamePhase:'auto', surebetPct:6.29, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, legs:[
+            { id:'l1', house:'Overtime Markets', selection:'Gobert acima 14.5 pontos + assistências', odd:2.53, stake:154.42, currency:'USD', profit:23.13, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Gobert abaixo 14.5 pontos + assistências', odd:1.833, stake:199.00, currency:'EUR', profit:21.59, profitCurrency:'EUR' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -1609,6 +1609,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
             });
           }
           try { localStorage.setItem('surebets_dedupe_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Move Gobert pts+ast 14.5 de 25/12 para 26/12 (pedido do usuário):
+        // remove de 25/12 e garante uma única cópia em 26/12, sem duplicar
+        // (a seed de 26/12 pode já ter inserido a operação). Migração
+        // versionada, roda uma vez, depois da limpeza de duplicatas acima
+        // para não ser removida por ela; persistida pelo saveAllState().
+        let gobertPaMoveApplied = false;
+        try { gobertPaMoveApplied = localStorage.getItem('surebets_gobert_pa_move_20261226_v1') === '1'; } catch (e) {}
+        if (!gobertPaMoveApplied) {
+          const gobertPaId = 'op-20261225-gobert-pa';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_25])) operationsByDay[SEED_DATE_KEY_25] = [];
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          const from25 = operationsByDay[SEED_DATE_KEY_25].filter((o) => o && o.id === gobertPaId);
+          operationsByDay[SEED_DATE_KEY_25] = operationsByDay[SEED_DATE_KEY_25].filter((o) => !o || o.id !== gobertPaId);
+          let keptIn26 = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== gobertPaId) return true;
+            if (keptIn26) return false;
+            keptIn26 = true;
+            return true;
+          });
+          if (!keptIn26 && from25.length) operationsByDay[SEED_DATE_KEY_26].push(from25[0]);
+          try { localStorage.setItem('surebets_gobert_pa_move_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
