@@ -665,7 +665,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           <select id="surebet-base-currency"><option value="BRL" selected>BRL</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
           <select id="surebet-target-currency"><option value="BRL" selected>BRL</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
           <input id="surebet-fx-rate" type="number" step="0.0001" />
-          <input id="fx-rate-usd" type="number" step="0.000001" value="5.66" />
+          <input id="fx-rate-usd" type="number" step="0.000001" value="5.70" />
           <input id="fx-rate-eur" type="number" step="0.000001" value="6.199638" />
           <input id="fx-rate-brl" type="number" step="0.0001" value="1.00" readonly />
           <input id="fx-usd-sek" type="number" step="0.000001" value="0.096" />
@@ -952,7 +952,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       function getUsdToBrlRate() {
         const val = parseDecimal(fxRateUsdInput?.value);
-        return !Number.isNaN(val) && val > 0 ? val : 5.66;
+        return !Number.isNaN(val) && val > 0 ? val : 5.70;
       }
 
       // Cotação direta em USD (1 moeda = X USD) para SEK, RUB, HUF, UAH e USD
@@ -2390,7 +2390,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (surebetBaseCurrencySelect) surebetBaseCurrencySelect.value = 'BRL';
         if (surebetTargetCurrencySelect) surebetTargetCurrencySelect.value = 'USD';
         if (surebetFxRateInput) surebetFxRateInput.value = '';
-        if (fxRateUsdInput) fxRateUsdInput.value = '5.7454';
+        if (fxRateUsdInput) fxRateUsdInput.value = '5.70';
         if (fxRateEurInput) fxRateEurInput.value = '6.199638';
         if (surebetRoundStakeCheckbox) surebetRoundStakeCheckbox.checked = true;
         const c1 = document.getElementById('opt-show-commissions');
