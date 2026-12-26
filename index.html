@@ -1400,7 +1400,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             { id:'l2', house:'Overtime Markets', selection:'Dennis Schroder abaixo 7.5 assistências + rebotes', odd:2.081, stake:133.61, currency:'USD', profit:19.19, profitCurrency:'USD' } ] },
           { id:'op-20261226-cassino-rollover', match:'Cassino — rollover', sport:'Cassino', market:'Lucro cumprindo rollover', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Cassino', winnerLegIndex:0, legs:[
             { id:'l1', house:'Cassino', selection:'Lucro do rollover', odd:1.00, stake:0, currency:'USD', profit:25.00, profitCurrency:'USD' } ] },
-          { id:'op-20261226-zajicek-medek-handicap-sets', match:'Zajicek, Jan – Medek, Josef', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 1-2 / 2-1', gameTime:'26/12 14:00', gamePhase:'auto', surebetPct:6.38, status:'pendente', legs:[
+          { id:'op-20261226-zajicek-medek-handicap-sets', match:'Zajicek, Jan – Medek, Josef', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 1-2 / 2-1', gameTime:'26/12 14:00', gamePhase:'auto', surebetPct:6.38, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'BetOnline', selection:'Zajicek 1 com -2 sets', odd:2.940, stake:113.40, currency:'USD', profit:20.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Medek 2 com +2 sets', odd:1.667, stake:200.00, currency:'USD', profit:20.00, profitCurrency:'USD' } ] },
           { id:'op-20261226-nic-claxton-rebotes', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Nic Claxton rebotes 6.5 (incl. prorrogação)', gameTime:'26/12 22:00', gamePhase:'auto', surebetPct:5.99, status:'pendente', legs:[
@@ -1529,9 +1529,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261225-gobert-pr': { house: 'Vavada', legIndex: 1 },
           'op-20261225-murray-3pt': { house: 'Pinnacle', legIndex: 1 },
           'op-20261226-hongkong-jiangsu': { house: 'Pinnacle', legIndex: 0 },
+          'op-20261226-zajicek-medek-handicap-sets': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226e') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226f') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1542,7 +1543,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226e', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226f', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
