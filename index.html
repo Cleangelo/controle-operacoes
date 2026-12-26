@@ -2734,9 +2734,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const hourLabel = parsed ? formatShortHourLabel(parsed) : rawTime;
         const isCompleted = op?.status === 'concluida';
 
-        if (!rawTime && phaseMode === 'auto' && !isCompleted) {
-          return null;
-        }
+        // Sem gameTime (pendente): nao inventar horario; o ramo
+        // "!hourLabel" abaixo exibe "horario a definir".
 
         // Aceita também "DD/MM HH:MM" (ex.: "22/12 16:00")
         const dateTimeMatch = rawTime.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2})[:h](\d{2})?$/);
@@ -3671,11 +3670,14 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const bar = sched.state === 'ao_vivo' && typeof sched.progress === 'number'
                       ? `<div class="op-progress mt-1.5 flex items-center gap-2"><span data-progress-blocks="${sched.startTs || ''}" data-duration-min="${sched.durationMin || 120}" class="inline-flex gap-[3px] w-full max-w-[240px]">${'<span class="block h-2.5 flex-1 rounded-[2px] bg-[#334354]"></span>'.repeat(10)}</span><span data-progress-pct="${sched.startTs || ''}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">0% do jogo</span></div>`
                       : '';
+                    const countdownPct = sched.state === 'agendado' && sched.startTs
+                      ? Math.min(100, Math.max(0, (sched.startTs - Date.now()) / (2 * 60 * 60 * 1000) * 100))
+                      : 0;
                     const countdown = sched.state === 'agendado' && sched.startTs
-                      ? `<div class="op-countdown mt-1 flex items-center gap-2"><span class="flex flex-col leading-tight whitespace-nowrap"><span class="text-[11px] font-bold text-yellow-300 whitespace-nowrap">começa em</span><span data-countdown="${sched.startTs}" class="text-[13px] font-bold text-yellow-300 tabular-nums">${formatCountdownText(sched.startTs)}</span><span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">· ${escapeHtml(sched.startLabel || '')}</span></span><span class="inline-flex items-center gap-1"><span class="text-yellow-300 text-[11px]"></span><span class="inline-flex"><span data-countdown-blocks="${sched.startTs}" class="inline-flex gap-[2px]">${Array.from({length:10},(_,i)=>`<span class="block h-2.5 w-2 rounded-[2px] bg-yellow-400 wave-block" style="animation-delay:${((9-i)*0.12).toFixed(2)}s"></span>`).join('')}</span></span><span data-countdown-pct="${sched.startTs}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">100% do tempo que falta</span></span></div>`
+                      ? `<div class="op-countdown mt-1 flex items-center gap-2 flex-wrap"><span class="inline-flex items-baseline gap-1 leading-tight whitespace-nowrap"><span class="text-[11px] font-bold text-yellow-300 whitespace-nowrap">começa em</span><span data-countdown="${sched.startTs}" class="text-[13px] font-bold text-yellow-300 tabular-nums">${formatCountdownText(sched.startTs)}</span><span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">· ${escapeHtml(sched.startLabel || '')}</span></span><span class="inline-flex items-center gap-1"><span class="inline-flex"><span data-countdown-blocks="${sched.startTs}" class="inline-flex gap-[2px]">${Array.from({length:10},(_,i)=>`<span class="block h-2.5 w-2 rounded-[2px] ${i < Math.ceil(countdownPct / 10) ? 'bg-yellow-400 wave-block' : 'bg-[#334354]'}" style="animation-delay:${((9-i)*0.12).toFixed(2)}s"></span>`).join('')}</span></span><span data-countdown-pct="${sched.startTs}" class="text-[10px] font-semibold text-yellow-300 tabular-nums whitespace-nowrap">${Math.ceil(countdownPct)}% do tempo que falta</span></span></div>`
                       : '';
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
-                    const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado';
+                    const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
@@ -4300,7 +4302,8 @@ const updatedSnapshot = readFormLegsSnapshot();
           const pad = (n) => String(n).padStart(2, '0');
           el.textContent = pad(h) + ':' + pad(m) + ':' + pad(sec);
           const pct = Math.min(100, diff / (2 * 60 * 60 * 1000) * 100);
-          const blocksEl = document.querySelector('[data-countdown-blocks="' + el.getAttribute('data-countdown') + '"]');
+          const countdownWrap = el.closest('.op-countdown');
+          const blocksEl = countdownWrap ? countdownWrap.querySelector('[data-countdown-blocks]') : null;
           if (blocksEl) {
             const on = Math.ceil(pct / 10);
             [...blocksEl.children].forEach((b, i) => {
@@ -4310,7 +4313,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               if (b.style.animationDelay !== d) b.style.animationDelay = d;
             });
           }
-          const pctEl = document.querySelector('[data-countdown-pct="' + el.getAttribute('data-countdown') + '"]');
+          const pctEl = countdownWrap ? countdownWrap.querySelector('[data-countdown-pct]') : null;
           if (pctEl) pctEl.textContent = Math.ceil(pct) + '% do tempo que falta';
         });
         document.querySelectorAll('[data-progress-blocks]').forEach((el) => {
