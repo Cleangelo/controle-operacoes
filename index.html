@@ -677,6 +677,37 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .caixa-head-card .caixa-kpi-rate-sub{font-size:8px}
     }
 
+    /* ===== Desfazer independente por aba (botão pequeno em cada aba) ===== */
+    .tab-undo-btn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 11px;border-radius:999px;border:1px solid #3a4a5c;background:rgba(43,59,77,.55);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+    .tab-undo-btn:hover:not(:disabled){background:#2b3b4d;color:#fff}
+    .tab-undo-btn:active:not(:disabled){transform:translateY(1px)}
+    .tab-undo-btn:disabled{opacity:.38;cursor:default}
+    .tab-undo-btn svg{flex:none}
+    .tab-undo-count{font-variant-numeric:tabular-nums;color:#8fa3b8;font-weight:800}
+    .tab-undo-btn:disabled .tab-undo-count{display:none}
+    #ops-undo-row{display:flex;justify-content:flex-end;margin-bottom:-6px}
+    #ops-undo-row.hidden{display:none !important}
+    /* ===== CASAS: quadrado do controle de caixa suspenso (sticky) ao rolar =====
+       overflow-x:clip (em vez de hidden) não cria contêiner de rolagem,
+       então o sticky continua funcionando no celular. */
+    html,body{overflow-x:clip !important}
+    .caixa-sticky-sentinel{height:1px;margin:0 !important;padding:0}
+    .caixa-head-card{position:sticky;top:8px;z-index:40;background:linear-gradient(160deg,#243447,#1c2938);box-shadow:0 10px 26px rgba(0,0,0,.38),0 0 0 1px rgba(82,103,126,.35)}
+    /* Ao grudar no topo, compacta pra não cobrir a tela: some o subtítulo
+       e os subtextos dos KPIs, valores um pouco menores. */
+    .caixa-head-card.is-stuck{padding:6px 9px;border-radius:12px}
+    .caixa-head-card.is-stuck .caixa-head-sub{display:none}
+    .caixa-head-card.is-stuck .caixa-head-kpis{margin-top:5px}
+    .caixa-head-card.is-stuck .extra-kpi{padding:5px 7px}
+    .caixa-head-card.is-stuck .extra-kpi-sub{display:none}
+    .caixa-head-card.is-stuck .extra-kpi-value{font-size:13px}
+    .caixa-head-card.is-stuck .extra-kpi-label{font-size:8px}
+    @media(max-width:640px){
+      .caixa-head-card{top:6px}
+      .caixa-head-card.is-stuck .extra-kpi-value{font-size:12px}
+      #casas-content .extra-card,#casas-content .caixa-detail-row{scroll-margin-top:150px}
+    }
+
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
     #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
     #lucro-tab .lucro-daily-wrap { max-height:54vh; }
@@ -868,6 +899,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-sm sm:text-base font-bold uppercase tracking-tight text-[#ffffff]">Progressão de Lucro — Arbitragem</span>
         <div class="flex items-center gap-2">
+          <button type="button" class="tab-undo-btn" data-undo-tab="lucro" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
           <button id="lucro-toggle-config" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#3a4a5c] hover:bg-[#2b3b4d] transition cursor-pointer">Esconder ajustes</button>
           <span id="lucro-status-badge" class="text-[11px] px-2.5 py-1.5 rounded-full border border-[#3a4a5c] text-[#ffffff]">Aguardando sincronização</span>
         </div>
@@ -931,6 +963,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       </div>
     </div>
 
+
+    <div id="ops-undo-row">
+      <button type="button" class="tab-undo-btn" data-undo-tab="operacoes" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
+    </div>
 
     <!-- Navegação por Mês e Dia (13/12/2026 até 31/12/2027) -->
     <section id="calendar-section" aria-label="Navegação por mês e dia" class="glass-card border border-[#3a4a5c] rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 transition-all">
@@ -1548,35 +1584,66 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
       }
 
-      const UNDO_KEY = 'surebets_undo_stack_v1';
-      function snapshotState() {
+      // Desfazer independente por aba: cada aba tem seu próprio histórico
+      // (sessionStorage) e só restaura as chaves dela, sem mexer nas outras.
+      const UNDO_SCOPES = {
+        operacoes: (k) => k.startsWith('surebets') && !k.startsWith('surebets_caixa_') && !k.startsWith('surebets_lucro_') && k !== 'surebets_ui_state_v1' && k !== 'surebets_live_score_cache_v1' && !k.startsWith('surebets_undo'),
+        lucro: (k) => k === 'surebets_lucro_session_v2',
+        casas: (k) => k.startsWith('surebets_caixa_'),
+      };
+      const undoStackKey = (tab) => 'surebets_undo_' + tab + '_v1';
+      function undoStack(tab) {
+        try { const v = JSON.parse(sessionStorage.getItem(undoStackKey(tab)) || '[]'); return Array.isArray(v) ? v : []; }
+        catch (e) { return []; }
+      }
+      function refreshUndoButtons() {
+        document.querySelectorAll('[data-undo-tab]').forEach((btn) => {
+          const n = undoStack(btn.getAttribute('data-undo-tab')).length;
+          btn.disabled = n === 0;
+          const c = btn.querySelector('.tab-undo-count');
+          if (c) c.textContent = n > 1 ? '(' + n + ')' : '';
+        });
+        const headerBtn = document.getElementById('undo-btn');
+        if (headerBtn) {
+          const tab = (typeof uiState === 'object' && uiState && uiState.tab) || 'operacoes';
+          headerBtn.disabled = undoStack(UNDO_SCOPES[tab] ? tab : 'operacoes').length === 0;
+          headerBtn.style.opacity = headerBtn.disabled ? '.45' : '';
+        }
+      }
+      function snapshotTabState(tab) {
+        const inScope = UNDO_SCOPES[tab];
         const data = {};
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith('surebets') && k !== UNDO_KEY) data[k] = localStorage.getItem(k);
+          if (k && inScope(k)) data[k] = localStorage.getItem(k);
         }
         return JSON.stringify(data);
       }
-      function pushUndoSnapshot() {
+      // Chamar ANTES de gravar a alteração (o estado salvo ainda é o anterior).
+      function pushUndoSnapshot(tab) {
+        if (!UNDO_SCOPES[tab]) return;
         try {
-          const snap = snapshotState();
-          const stack = JSON.parse(sessionStorage.getItem(UNDO_KEY) || '[]');
+          const snap = snapshotTabState(tab);
+          const stack = undoStack(tab);
           if (stack[stack.length - 1] === snap) return;
           stack.push(snap);
           while (stack.length > 50) stack.shift();
-          sessionStorage.setItem(UNDO_KEY, JSON.stringify(stack));
+          sessionStorage.setItem(undoStackKey(tab), JSON.stringify(stack));
+          refreshUndoButtons();
         } catch (e) {}
       }
-      function undoLastChange() {
+      function undoLastChange(tab) {
+        const scope = UNDO_SCOPES[tab] ? tab : ((typeof uiState === 'object' && uiState && UNDO_SCOPES[uiState.tab]) ? uiState.tab : 'operacoes');
         try {
-          const stack = JSON.parse(sessionStorage.getItem(UNDO_KEY) || '[]');
-          if (!stack.length) { alert('Nada para desfazer.'); return; }
+          const stack = undoStack(scope);
+          if (!stack.length) { showToast('Nada para desfazer nesta aba.'); return; }
           const snap = JSON.parse(stack.pop());
-          sessionStorage.setItem(UNDO_KEY, JSON.stringify(stack));
+          sessionStorage.setItem(undoStackKey(scope), JSON.stringify(stack));
+          const inScope = UNDO_SCOPES[scope];
           const toRemove = [];
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (k && k.startsWith('surebets') && !(k in snap)) toRemove.push(k);
+            if (k && inScope(k) && !(k in snap)) toRemove.push(k);
           }
           toRemove.forEach((k) => localStorage.removeItem(k));
           Object.entries(snap).forEach(([k, v]) => localStorage.setItem(k, v));
@@ -1585,7 +1652,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
       function saveToStorage() {
-        pushUndoSnapshot();
+        pushUndoSnapshot('operacoes');
         saveAllState();
       }
 
@@ -5652,7 +5719,11 @@ const updatedSnapshot = readFormLegsSnapshot();
 
 
       const undoBtn = document.getElementById('undo-btn');
-      if (undoBtn) undoBtn.addEventListener('click', undoLastChange);
+      if (undoBtn) undoBtn.addEventListener('click', () => undoLastChange());
+      document.querySelectorAll('[data-undo-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => undoLastChange(btn.getAttribute('data-undo-tab')));
+      });
+      refreshUndoButtons();
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea, select')) {
           e.preventDefault();
@@ -6122,7 +6193,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           selectCalendarDay(targetDayKey);
         }
 
-        saveAllState();
+        saveToStorage();
         renderCalendarTabs();
         renderCurrencySummary();
         renderTable();
@@ -6139,7 +6210,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         );
         if (!ok) return;
         trashOperations = trashOperations.filter((x) => x.id !== trashId);
-        saveAllState();
+        saveToStorage();
         renderTrashModal();
         showToast('Operação excluída permanentemente.');
       }
@@ -6155,7 +6226,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         );
         if (!ok) return;
         trashOperations = [];
-        saveAllState();
+        saveToStorage();
         renderTrashModal();
         showToast('Lixeira esvaziada.');
       }
@@ -6310,7 +6381,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       let lucroLastRateFetchAt = 0;
       let lucroDemoMode = false;
 
-      function lucroSaveSession() {
+      function lucroSaveSession(recordUndo) {
+        if (recordUndo) pushUndoSnapshot('lucro');
         try {
           localStorage.setItem(LUCRO_SESSION_KEY, JSON.stringify({
             sheets: lucroSheets, sheet: lucroSelectedSheet, selectedDay: lucroSelectedDay,
@@ -6748,13 +6820,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
         document.getElementById('lucro-goal-panel')?.addEventListener('click', () => {
           lucroGoalMinimized = !lucroGoalMinimized;
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         });
         const toggleAcum = (e) => {
           e.stopPropagation();
           lucroHiddenAcum = !lucroHiddenAcum;
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         };
         document.getElementById('lucro-kpi-acum-brl')?.addEventListener('click', toggleAcum);
@@ -6762,19 +6834,19 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('lucro-kpi-dia')?.addEventListener('click', (e) => {
           e.stopPropagation();
           lucroHiddenDia = !lucroHiddenDia;
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         });
         document.getElementById('lucro-day-select')?.addEventListener('change', (e) => {
           lucroSelectedDay = e.target.value;
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         });
         document.getElementById('lucro-day-select')?.addEventListener('click', (e) => e.stopPropagation());
         document.getElementById('lucro-today-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           lucroSelectedDay = '__TODAY__';
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         });
         document.getElementById('lucro-kpi-dia-card')?.addEventListener('click', (e) => {
@@ -6792,7 +6864,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             timer = setTimeout(() => {
               timer = null;
               lucroSelectedDay = row.getAttribute('data-lucro-day');
-              lucroSaveSession();
+              lucroSaveSession(true);
               renderLucroTab();
             }, 210);
           });
@@ -6800,7 +6872,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             e.preventDefault();
             if (timer) { clearTimeout(timer); timer = null; }
             lucroSelectedDay = row.getAttribute('data-lucro-day');
-            lucroSaveSession();
+            lucroSaveSession(true);
             renderLucroTab();
             const entry = data.dias.find((d) => String(d.dayNum) === String(lucroSelectedDay));
             if (entry) lucroOpenOpsModal(lucroMonthData(), entry);
@@ -7048,6 +7120,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function lucroLoadDemo() {
+        pushUndoSnapshot('lucro');
         const demoDias = [
           { data: '2/11', lucroBrl: 731.14, operacoes: 3, listaOperacoes: [
             { hora: '10:15', evento: 'Flamengo x Palmeiras (Over 2.5)', casas: 'PS3838 / BetOnline', moeda: 'USD', valorOriginal: 48.20, lucroBrl: 265.10 },
@@ -7087,29 +7160,29 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!lucroSheets.length) lucroSheets = [lucroSelectedSheet];
         document.getElementById('lucro-toggle-config')?.addEventListener('click', () => {
           lucroConfigCollapsed = !lucroConfigCollapsed;
-          lucroSaveSession();
+          lucroSaveSession(true);
           lucroSyncConfigBar();
         });
         document.getElementById('lucro-sheet-select')?.addEventListener('change', (e) => {
           lucroSelectedSheet = e.target.value;
           lucroSelectedDay = '__TODAY__';
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
           fetchLucroSheetHistory(false);
         });
         document.getElementById('lucro-currency-select')?.addEventListener('change', (e) => {
           lucroViewCurrency = e.target.value === 'USD' ? 'USD' : 'BRL';
-          lucroSaveSession();
+          lucroSaveSession(true);
           renderLucroTab();
         });
         document.getElementById('lucro-interval-select')?.addEventListener('change', (e) => {
           lucroIntervalMs = Number(e.target.value) || 0;
-          lucroSaveSession();
+          lucroSaveSession(true);
           lucroSetupPolling();
         });
         document.getElementById('lucro-sync-btn')?.addEventListener('click', () => fetchLucroSheetHistory(true));
         document.getElementById('lucro-demo-btn')?.addEventListener('click', lucroLoadDemo);
-        urlInput?.addEventListener('change', () => { lucroSaveSession(); fetchLucroSheetHistory(true); });
+        urlInput?.addEventListener('change', () => { lucroSaveSession(true); fetchLucroSheetHistory(true); });
         document.getElementById('lucro-ops-modal-close')?.addEventListener('click', lucroCloseModal);
         document.getElementById('lucro-ops-modal')?.addEventListener('click', (e) => {
           if (e.target.id === 'lucro-ops-modal') lucroCloseModal();
@@ -7200,6 +7273,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         return { contas, rates };
       }
       function caixaSave(contas, rates) {
+        pushUndoSnapshot('casas');
         try { localStorage.setItem(CAIXA_CONTAS_KEY, JSON.stringify(contas)); localStorage.setItem(CAIXA_RATES_KEY, JSON.stringify(rates)); } catch (_) {}
       }
       function caixaFmt(v, cur) {
@@ -7320,6 +7394,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         // a pendente finalizar, entra só o lucro (se bater) ou sai a stake
         // (se perder). Clicar de novo não duplica: finalizadas já consolidadas
         // ficam marcadas e o ajuste volta a zero.
+        pushUndoSnapshot('casas');
         const proj = caixaProjection(contas, rates);
         const round2 = v => Math.round((Number(v)||0)*100)/100;
         proj.rows.forEach(r => {
@@ -7395,9 +7470,11 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>`;
         }).join('');
         el.innerHTML = `
-          <div class="extra-card caixa-head-card">
+          <div class="caixa-sticky-sentinel" aria-hidden="true"></div>
+          <div class="extra-card caixa-head-card" id="caixa-head-card">
             <div class="caixa-head">
               <div class="caixa-head-text"><div class="extra-title caixa-head-title">Controle de Caixa</div></div>
+              <button type="button" class="tab-undo-btn" data-undo-tab="casas" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
               <div class="caixa-rates">
                 <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" type="number" step="0.01" value="${rates.USD}"></label>
                 <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" type="number" step="0.01" value="${rates.EUR}"></label>
@@ -7479,6 +7556,19 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div class="caixa-detail-list">${rows || '<div class="caixa-detail-empty">Sem contas neste filtro.</div>'}</div>
           </div>
           </div>`;
+        el.querySelector('[data-undo-tab="casas"]')?.addEventListener('click', () => undoLastChange('casas'));
+        refreshUndoButtons();
+        // Quadrado suspenso: compacta quando gruda no topo ao rolar a pagina
+        const caixaHeadCard = document.getElementById('caixa-head-card');
+        const caixaSentinel = el.querySelector('.caixa-sticky-sentinel');
+        const syncCaixaStuck = () => {
+          if (!caixaHeadCard || !caixaSentinel || !document.body.contains(caixaHeadCard)) return;
+          caixaHeadCard.classList.toggle('is-stuck', caixaSentinel.getBoundingClientRect().top < 6);
+        };
+        if (window.__caixaStuckHandler) window.removeEventListener('scroll', window.__caixaStuckHandler);
+        window.__caixaStuckHandler = syncCaixaStuck;
+        window.addEventListener('scroll', syncCaixaStuck, { passive: true });
+        requestAnimationFrame(syncCaixaStuck);
         const persist = () => caixaSave(contas, rates);
         document.getElementById('caixa-proj-base')?.addEventListener('click', () => { caixaConsolidateBase(contas, rates); renderCasasTab(); });
         el.querySelectorAll('[data-caixa-apostado]').forEach(b => b.addEventListener('click', () => {
@@ -7507,14 +7597,14 @@ const updatedSnapshot = readFormLegsSnapshot();
           const inp = document.querySelector(`[data-caixa-field="conta"][data-caixa-id="${nova.id}"]`);
           if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); inp.focus(); inp.select(); }
         });
-        document.getElementById('caixa-reset')?.addEventListener('click', () => { try { localStorage.removeItem(CAIXA_PROJ_BASE_KEY); localStorage.removeItem(CAIXA_PROJ_SNAPSHOT_KEY); } catch (_) {} caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { ...CAIXA_DEFAULT_RATES }); renderCasasTab(); });
+        document.getElementById('caixa-reset')?.addEventListener('click', () => { pushUndoSnapshot('casas'); try { localStorage.removeItem(CAIXA_PROJ_BASE_KEY); localStorage.removeItem(CAIXA_PROJ_SNAPSHOT_KEY); } catch (_) {} caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { ...CAIXA_DEFAULT_RATES }); renderCasasTab(); });
       }
 
       function setMainTab(tab) {
         const valid = ['operacoes', 'lucro', 'casas'];
         const current = valid.includes(tab) ? tab : 'operacoes';
         saveUiState({ tab: current });
-        const opsIds = ['calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
+        const opsIds = ['ops-undo-row', 'calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
         for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', current !== 'operacoes');
         document.getElementById('lucro-tab')?.classList.toggle('hidden', current !== 'lucro');
         document.getElementById('casas-tab')?.classList.toggle('hidden', current !== 'casas');
@@ -7531,6 +7621,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           fetchLucroSheetHistory(false);
         }
         if (current === 'casas') renderCasasTab();
+        refreshUndoButtons();
         lucroSetupPolling();
       }
 
