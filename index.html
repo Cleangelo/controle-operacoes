@@ -467,6 +467,38 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .lucro-daily-head { padding:14px 16px !important; }
       .lucro-daily-summary { font-size:10.5px; }
     }
+
+    /* ===== Abas principais: segmentadas, maiúsculas, ativa evidente ===== */
+    .main-tabs { display:grid !important; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid #3a4a5c; border-radius:14px; background:linear-gradient(160deg,#1c2938,#16202b); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.18); }
+    .main-tab-btn { min-height:44px; padding:10px 8px; border:1px solid transparent; border-radius:10px; background:transparent; color:#8fa3b8; font-size:12.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; text-align:center; white-space:nowrap; cursor:pointer; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
+    .main-tab-btn:hover { color:#e2e8f0; background:rgba(255,255,255,.04); }
+    .main-tab-btn.is-active { background:linear-gradient(180deg,#ffffff,#dbe6f0); color:#16202b; border-color:rgba(255,255,255,.85); box-shadow:0 3px 10px rgba(0,0,0,.30), inset 0 1px 0 #fff; }
+    .main-tab-btn:focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
+
+    /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
+    #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
+    #lucro-tab .lucro-daily-wrap { max-height:54vh; }
+    #lucro-tab .lucro-daily-table { font-size:12px; }
+    #lucro-tab .lucro-daily-table th, #lucro-tab .lucro-daily-table td { padding:6px 10px !important; }
+    #lucro-tab .lucro-daily-table thead th { text-align:right; }
+    #lucro-tab .lucro-daily-table thead th:first-child { text-align:left; }
+    #lucro-tab .lucro-daily-table tbody td, #lucro-tab .lucro-daily-table tfoot td { text-align:right; font-variant-numeric:tabular-nums; }
+    #lucro-tab .lucro-daily-table tbody td:first-child, #lucro-tab .lucro-daily-table tfoot td:first-child { text-align:left; }
+    #lucro-tab .lucro-daily-table:not(.lucro-ranking-table) .lucro-col-source { display:none !important; width:0 !important; }
+    #lucro-tab .lucro-daily-table tfoot td { position:sticky; bottom:0; z-index:2; padding:8px 10px !important; background:#243447; border-top:2px solid #52677e; font-weight:800; color:#fff; }
+    @media (max-width:640px) {
+      .main-tabs { gap:3px; padding:3px; border-radius:12px; }
+      .main-tab-btn { min-height:42px; padding:8px 2px; font-size:11px !important; letter-spacing:.05em; border-radius:9px; }
+      #lucro-tab .lucro-daily-head { padding:9px 12px !important; }
+      #lucro-tab .lucro-daily-wrap { max-height:48vh; }
+      #lucro-tab .lucro-daily-table { font-size:11.5px; }
+      #lucro-tab .lucro-daily-table th, #lucro-tab .lucro-daily-table td { padding:5px 7px !important; }
+      #lucro-tab .lucro-daily-table tfoot td { padding:7px !important; }
+      #lucro-tab .lucro-daily-table .lucro-col-data { width:23% !important; }
+      #lucro-tab .lucro-daily-table .lucro-col-ops { width:15% !important; }
+      #lucro-tab .lucro-daily-table .lucro-col-lucro { width:31% !important; }
+      #lucro-tab .lucro-daily-table .lucro-col-acum { width:31% !important; }
+    }
   </style>
 </head>
 <body class="bg-[#1a2531] text-[#ffffff] font-sans antialiased min-h-screen selection:bg-[#2b3b4d]/30 selection:text-white">
@@ -557,9 +589,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     </header>
 
     <!-- Abas principais: Operações | Progressão de Lucro -->
-    <nav aria-label="Abas principais" class="flex items-center gap-2">
-      <button id="tab-operacoes-btn" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer">Operações</button>
-      <button id="tab-lucro-btn" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer">Progressão de Lucro</button>
+    <nav aria-label="Abas principais" class="main-tabs" role="tablist">
+      <button id="tab-operacoes-btn" type="button" role="tab" aria-selected="true" class="main-tab-btn is-active">OPERAÇÕES</button>
+      <button id="tab-lucro-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">PROGRESSÃO DE LUCRO</button>
     </nav>
 
     <!-- Aba Lucro: controle de lucro / meta mensal (réplica do dashboard original) -->
@@ -5485,10 +5517,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             </div>
             <div class="lucro-daily-wrap">
               <table class="lucro-daily-table">
-                <colgroup><col class="lucro-col-data" style="width:22%"><col class="lucro-col-ops" style="width:16%"><col class="lucro-col-lucro" style="width:24%"><col class="lucro-col-acum" style="width:24%"><col class="lucro-col-source" style="width:14%"></colgroup>
+                <colgroup><col class="lucro-col-data" style="width:24%"><col class="lucro-col-ops" style="width:16%"><col class="lucro-col-lucro" style="width:30%"><col class="lucro-col-acum" style="width:30%"><col class="lucro-col-source" style="width:0"></colgroup>
                 <thead><tr>
-                  <th>Data</th><th>Operações</th>
-                  <th>Lucro do dia (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
+                  <th>Data</th><th>Ops</th>
+                  <th>Lucro (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
                   <th>Acumulado (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th>
                   <th class="lucro-col-source">Fonte</th>
                 </tr></thead>
@@ -5899,15 +5931,13 @@ const updatedSnapshot = readFormLegsSnapshot();
       function setMainTab(tab) {
         const isLucro = tab === 'lucro';
         saveUiState({ tab: isLucro ? 'lucro' : 'operacoes' });
-        const opsIds = ['calendar-section', 'ops-currency-section', 'ops-search-row', 'ops-table-section'];
+        const opsIds = ['calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
         for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', isLucro);
         document.getElementById('lucro-tab')?.classList.toggle('hidden', !isLucro);
-        const activeCls = ['bg-white', 'text-zinc-900', 'border-white'];
-        const idleCls = ['glass-card', 'text-[#ffffff]', 'border-[#3a4a5c]', 'hover:bg-[#2b3b4d]'];
         const paint = (btn, active) => {
           if (!btn) return;
-          btn.classList.remove(...activeCls, ...idleCls);
-          btn.classList.add(...(active ? activeCls : idleCls));
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
         };
         paint(document.getElementById('tab-operacoes-btn'), !isLucro);
         paint(document.getElementById('tab-lucro-btn'), isLucro);
