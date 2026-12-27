@@ -469,11 +469,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     /* ===== Abas principais: segmentadas, maiúsculas, ativa evidente ===== */
-    .main-tabs { display:grid !important; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid #3a4a5c; border-radius:14px; background:linear-gradient(160deg,#1c2938,#16202b); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.18); }
-    .main-tab-btn { min-height:44px; padding:10px 8px; border:1px solid transparent; border-radius:10px; background:transparent; color:#8fa3b8; font-size:12.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; text-align:center; white-space:nowrap; cursor:pointer; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
+    .main-tabs { display:grid !important; grid-template-columns:1.05fr 1.55fr .65fr .8fr; gap:4px; padding:4px; border:1px solid #3a4a5c; border-radius:14px; background:linear-gradient(160deg,#1c2938,#16202b); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.18); }
+    .main-tab-btn { min-height:44px; padding:10px 6px; line-height:1.15; border:1px solid transparent; border-radius:10px; background:transparent; color:#8fa3b8; font-size:12.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; text-align:center; cursor:pointer; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
     .main-tab-btn:hover { color:#e2e8f0; background:rgba(255,255,255,.04); }
     .main-tab-btn.is-active { background:linear-gradient(180deg,#ffffff,#dbe6f0); color:#16202b; border-color:rgba(255,255,255,.85); box-shadow:0 3px 10px rgba(0,0,0,.30), inset 0 1px 0 #fff; }
     .main-tab-btn:focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
+    /* ===== Abas CASAS e ACERTOS ===== */
+    .extra-card { background:linear-gradient(160deg,#223242,#1b2836); border:1px solid #3a4a5c; border-radius:16px; padding:16px; box-shadow:0 6px 18px rgba(0,0,0,.18); }
+    .extra-title { font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#fff; }
+    .extra-sub { font-size:11px; color:#a9bccf; margin-top:2px; }
+    .extra-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .extra-kpi { background:rgba(10,18,28,.35); border:1px solid #334354; border-radius:12px; padding:11px 12px; min-width:0; }
+    .extra-kpi-label { font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#8fa3b8; }
+    .extra-kpi-value { font-size:17px; font-weight:800; color:#fff; margin-top:3px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .extra-kpi-sub { font-size:10.5px; color:#a9bccf; margin-top:2px; font-variant-numeric:tabular-nums; }
+    .casa-row { padding:13px 2px; border-top:1px solid #334354; }
+    .casa-row:first-of-type { border-top:0; }
+    .casa-bar { height:6px; border-radius:99px; background:#16202b; overflow:hidden; margin-top:9px; }
+    .casa-bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#38bdf8,#7dd3fc); }
+    .acerto-line { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #334354; font-size:12px; }
+    .acerto-line:first-of-type { border-top:0; }
+    @media (max-width:640px) {
+      .extra-card { padding:14px; border-radius:14px; }
+      .extra-kpis { gap:8px; }
+      .extra-kpi { padding:10px; }
+      .extra-kpi-value { font-size:14.5px; }
+    }
+
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
     #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
@@ -488,7 +510,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     #lucro-tab .lucro-daily-table tfoot td { position:sticky; bottom:0; z-index:2; padding:8px 10px !important; background:#243447; border-top:2px solid #52677e; font-weight:800; color:#fff; }
     @media (max-width:640px) {
       .main-tabs { gap:3px; padding:3px; border-radius:12px; }
-      .main-tab-btn { min-height:42px; padding:8px 2px; font-size:11px !important; letter-spacing:.05em; border-radius:9px; }
+      .main-tab-btn { min-height:42px; padding:7px 2px; font-size:9.5px !important; letter-spacing:.03em; border-radius:9px; }
       #lucro-tab .lucro-daily-head { padding:9px 12px !important; }
       #lucro-tab .lucro-daily-wrap { max-height:48vh; }
       #lucro-tab .lucro-daily-table { font-size:11.5px; }
@@ -592,6 +614,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <nav aria-label="Abas principais" class="main-tabs" role="tablist">
       <button id="tab-operacoes-btn" type="button" role="tab" aria-selected="true" class="main-tab-btn is-active">OPERAÇÕES</button>
       <button id="tab-lucro-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">PROGRESSÃO DE LUCRO</button>
+      <button id="tab-casas-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">CASAS</button>
+      <button id="tab-acertos-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">ACERTOS</button>
     </nav>
 
     <!-- Aba Lucro: controle de lucro / meta mensal (réplica do dashboard original) -->
@@ -622,6 +646,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
       </div>
       <div id="lucro-error-box" class="hidden text-xs text-rose-300 border border-rose-400/40 rounded-xl px-4 py-2.5"></div>
       <div id="lucro-content" class="space-y-4"></div>
+    </section>
+
+
+    <!-- Aba Casas: resumo por casa no mês selecionado -->
+    <section id="casas-tab" aria-label="Casas" class="hidden space-y-4">
+      <div id="casas-content" class="space-y-4"></div>
+    </section>
+
+    <!-- Aba Acertos: Neto e Ryan -->
+    <section id="acertos-tab" aria-label="Acertos" class="hidden space-y-4">
+      <div id="acertos-content" class="space-y-4"></div>
     </section>
 
     <!-- Modal de operações (aba Lucro) -->
@@ -5928,33 +5963,173 @@ const updatedSnapshot = readFormLegsSnapshot();
         lucroSyncConfigBar();
       }
 
+
+      const CASAS_MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+      function renderCasasTab() {
+        const el = document.getElementById('casas-content');
+        if (!el) return;
+        const mk = selectedMonthKey || selectedDateKey.slice(0, 7);
+        const [yy, mm] = mk.split('-').map(Number);
+        const monthLabel = `${CASAS_MONTH_NAMES[(mm || 1) - 1]} de ${yy}`;
+        const byHouse = new Map();
+        let simulatedCount = 0;
+        let opsCount = 0;
+        for (const [dayKey, dayOps] of Object.entries(operationsByDay || {})) {
+          if (!dayKey.startsWith(mk) || !Array.isArray(dayOps)) continue;
+          for (const op of dayOps) {
+            if (!op || op.status === 'empate') continue;
+            opsCount += 1;
+            if (op.simulated) simulatedCount += 1;
+            const hasWinner = typeof op.winnerLegIndex === 'number' || !!op.winnerHouse;
+            (op.legs || []).forEach((leg, legIdx) => {
+              const house = canonicalHouseName(leg.house) || 'Sem casa';
+              if (!byHouse.has(house)) byHouse.set(house, { house, entries: 0, byCurrency: {}, profitByCurrency: {}, stakedUsd: 0, stakedBrl: 0, profitUsd: 0, greens: 0, reds: 0, pending: 0 });
+              const h = byHouse.get(house);
+              const cur = (leg.currency || 'USD').toUpperCase();
+              const stake = Number(leg.stake) || 0;
+              h.entries += 1;
+              h.byCurrency[cur] = (h.byCurrency[cur] || 0) + stake;
+              h.stakedUsd += convertBetweenCurrencies(stake, cur, 'USD');
+              h.stakedBrl += convertBetweenCurrencies(stake, cur, 'BRL');
+              const profit = Number(leg.profit) || 0;
+              if (profit !== 0) {
+                const pCur = (leg.profitCurrency || leg.currency || 'USD').toUpperCase();
+                h.profitByCurrency[pCur] = (h.profitByCurrency[pCur] || 0) + profit;
+                h.profitUsd += convertBetweenCurrencies(profit, pCur, 'USD');
+              }
+              if (op.status === 'concluida' && hasWinner) {
+                const isWinner = typeof op.winnerLegIndex === 'number'
+                  ? legIdx === op.winnerLegIndex
+                  : canonicalHouseName(leg.house) === canonicalHouseName(op.winnerHouse);
+                if (isWinner) h.greens += 1; else h.reds += 1;
+              } else {
+                h.pending += 1;
+              }
+            });
+          }
+        }
+        const houses = [...byHouse.values()].sort((a, b) => b.stakedUsd - a.stakedUsd);
+        const totalEntries = houses.reduce((a, h) => a + h.entries, 0);
+        const totalStaked = houses.reduce((a, h) => a + h.stakedUsd, 0);
+        const topGreen = [...houses].sort((a, b) => b.greens - a.greens)[0];
+        const maxStaked = houses.length ? houses[0].stakedUsd : 0;
+        const rows = houses.map((h) => {
+          const original = Object.entries(h.byCurrency)
+            .sort((a, b) => convertBetweenCurrencies(b[1], a[0], 'USD') - convertBetweenCurrencies(a[1], b[0], 'USD'))
+            .map(([cur, val]) => `${formatAmount(val)} ${escapeHtml(cur)}`).join(' · ');
+          const profitOriginal = Object.entries(h.profitByCurrency)
+            .filter(([cur]) => cur !== 'USD')
+            .map(([cur, val]) => `${val > 0 ? '+' : ''}${formatAmount(val)} ${escapeHtml(cur)}`).join(' · ');
+          const decided = h.greens + h.reds;
+          const greenPct = decided ? Math.round(h.greens / decided * 100) : null;
+          const profitCls = h.profitUsd > 0 ? 'text-[#4ade80]' : h.profitUsd < 0 ? 'text-[#f87171]' : 'text-[#ffffff]';
+          return `
+          <div class="casa-row">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-[#ffffff]">${escapeHtml(h.house)}</span>
+                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} entrada${h.entries === 1 ? '' : 's'}</span>
+                  ${h.pending ? `<span class="text-[10px] font-semibold text-[#facc15]">${h.pending} pendente${h.pending === 1 ? '' : 's'}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-[#a9bccf] tabular-nums mt-1 break-words">${original}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold text-[#ffffff] tabular-nums">${formatAmount(h.stakedUsd)} USD</div>
+                <div class="text-[11px] text-[#a9bccf] tabular-nums">R$ ${formatAmount(h.stakedBrl)} movimentado</div>
+              </div>
+            </div>
+            <div class="casa-bar"><div style="width:${maxStaked ? Math.max(2, Math.round(h.stakedUsd / maxStaked * 100)) : 0}%"></div></div>
+            <div class="flex items-center justify-between gap-3 mt-2 text-[11px] tabular-nums flex-wrap">
+              <span class="text-[#a9bccf]">Lucro travado <span class="font-bold ${profitCls}">${h.profitUsd > 0 ? '+' : ''}${formatAmount(h.profitUsd)} USD</span>${profitOriginal ? ` <span class="text-[#8fa3b8]">(${profitOriginal})</span>` : ''}</span>
+              <span><span class="font-bold text-[#4ade80]">GREEN ${h.greens}</span> <span class="text-[#8fa3b8]">·</span> <span class="font-bold text-[#f87171]">RED ${h.reds}</span>${greenPct !== null ? ` <span class="text-[#a9bccf]">· bateu ${greenPct}% aqui</span>` : ''}</span>
+            </div>
+          </div>`;
+        }).join('');
+        el.innerHTML = `
+          <div class="extra-card">
+            <div class="extra-title">Casas — ${monthLabel}</div>
+            <div class="extra-sub">Mês selecionado no calendário · VOID fora das contas${simulatedCount ? ` · inclui ${simulatedCount} operações simuladas` : ''}</div>
+            <div class="extra-kpis mt-4">
+              <div class="extra-kpi"><div class="extra-kpi-label">Entradas</div><div class="extra-kpi-value">${totalEntries}</div><div class="extra-kpi-sub">${opsCount} operações · ${houses.length} casas</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Movimentado</div><div class="extra-kpi-value">${formatAmount(totalStaked)} USD</div><div class="extra-kpi-sub">≈ R$ ${formatAmount(convertBetweenCurrencies(totalStaked, 'USD', 'BRL'))}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Onde mais bate</div><div class="extra-kpi-value">${topGreen && topGreen.greens ? escapeHtml(topGreen.house) : '—'}</div><div class="extra-kpi-sub">${topGreen && topGreen.greens ? `${topGreen.greens} GREEN no mês` : 'sem GREEN no mês'}</div></div>
+            </div>
+          </div>
+          <div class="extra-card">
+            ${houses.length ? rows : '<p class="text-xs text-[#a9bccf]">Sem entradas neste mês.</p>'}
+            <p class="text-[10.5px] text-[#8fa3b8] mt-3">Lucro travado é por perna: somando todas as casas, cada operação conta uma vez por perna, então não é o lucro líquido do mês.</p>
+          </div>`;
+      }
+
+      function renderAcertosTab() {
+        const el = document.getElementById('acertos-content');
+        if (!el) return;
+        el.innerHTML = `
+          <div class="extra-card">
+            <div class="extra-title">Neto Sobral</div>
+            <div class="extra-sub">Saldo confirmado e entradas pendentes de acerto</div>
+            <div class="extra-kpis mt-4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="extra-kpi"><div class="extra-kpi-label">Neto te deve</div><div class="extra-kpi-value text-[#4ade80]">120 USD</div><div class="extra-kpi-sub">Izhevsk x Almetyevsk · 24/12 · bateu na Vavada</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Pendentes</div><div class="extra-kpi-value">2 entradas</div><div class="extra-kpi-sub">Bane e Daejeon · fora do HTML de operações</div></div>
+            </div>
+            <div class="mt-3">
+              <div class="acerto-line"><span class="text-[#ffffff]"><b>Desmond Bane</b> assistências 3.5<br><span class="text-[#a9bccf]">bate na Vavada: Neto deve 67 USD</span></span><span class="text-right text-[#a9bccf]">bate na Overtime:<br><b class="text-[#f87171]">você deve 97 USD</b></span></div>
+              <div class="acerto-line"><span class="text-[#ffffff]"><b>Daejeon</b> — protegendo a entrada dele<br><span class="text-[#a9bccf]">bate na Vavada: Neto deve 205,15 USD</span></span><span class="text-right text-[#a9bccf]">bate na Pinnacle:<br><b class="text-[#f87171]">você deve 164 USD</b></span></div>
+            </div>
+            <p class="text-[10.5px] text-[#8fa3b8] mt-3">O saldo antigo de 386,10 USD já foi quitado entre vocês. Os pendentes só entram no saldo quando baterem.</p>
+          </div>
+          <div class="extra-card">
+            <div class="extra-title">Ryan</div>
+            <div class="extra-sub">Entradas conjuntas de 23/12</div>
+            <div class="extra-kpis mt-4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="extra-kpi"><div class="extra-kpi-label">Investido</div><div class="extra-kpi-value">12.621</div><div class="extra-kpi-sub">entradas conjuntas do dia</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Lucro</div><div class="extra-kpi-value text-[#4ade80]">761</div><div class="extra-kpi-sub">6,03% sobre o investido</div></div>
+            </div>
+            <div class="mt-3">
+              <div class="acerto-line"><span class="text-[#ffffff]">Nas contas do Ryan só bateu o <b>under PRA do Coward</b> na Vavada dele</span><span class="text-right text-[#a9bccf] shrink-0">stake 137 USD<br>retorno <b class="text-[#ffffff]">260,30 USD</b></span></div>
+              <div class="acerto-line"><span class="text-[#a9bccf]">O 3+ do LaVine bateu na sua BC.Game, não na dele.</span></div>
+            </div>
+          </div>`;
+      }
+
       function setMainTab(tab) {
-        const isLucro = tab === 'lucro';
-        saveUiState({ tab: isLucro ? 'lucro' : 'operacoes' });
+        const valid = ['operacoes', 'lucro', 'casas', 'acertos'];
+        const current = valid.includes(tab) ? tab : 'operacoes';
+        saveUiState({ tab: current });
         const opsIds = ['calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
-        for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', isLucro);
-        document.getElementById('lucro-tab')?.classList.toggle('hidden', !isLucro);
+        for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', current !== 'operacoes');
+        document.getElementById('lucro-tab')?.classList.toggle('hidden', current !== 'lucro');
+        document.getElementById('casas-tab')?.classList.toggle('hidden', current !== 'casas');
+        document.getElementById('acertos-tab')?.classList.toggle('hidden', current !== 'acertos');
         const paint = (btn, active) => {
           if (!btn) return;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
         };
-        paint(document.getElementById('tab-operacoes-btn'), !isLucro);
-        paint(document.getElementById('tab-lucro-btn'), isLucro);
-        if (isLucro) {
+        paint(document.getElementById('tab-operacoes-btn'), current === 'operacoes');
+        paint(document.getElementById('tab-lucro-btn'), current === 'lucro');
+        paint(document.getElementById('tab-casas-btn'), current === 'casas');
+        paint(document.getElementById('tab-acertos-btn'), current === 'acertos');
+        if (current === 'lucro') {
           renderLucroTab();
           fetchLucroSheetHistory(false);
         }
+        if (current === 'casas') renderCasasTab();
+        if (current === 'acertos') renderAcertosTab();
         lucroSetupPolling();
       }
 
       function initLucroTab() {
         document.getElementById('tab-operacoes-btn')?.addEventListener('click', () => setMainTab('operacoes'));
         document.getElementById('tab-lucro-btn')?.addEventListener('click', () => setMainTab('lucro'));
+        document.getElementById('tab-casas-btn')?.addEventListener('click', () => setMainTab('casas'));
+        document.getElementById('tab-acertos-btn')?.addEventListener('click', () => setMainTab('acertos'));
         initLucroControls();
-        setMainTab(uiState.tab === 'lucro' ? 'lucro' : 'operacoes');
+        setMainTab(['lucro', 'casas', 'acertos'].includes(uiState.tab) ? uiState.tab : 'operacoes');
         // Restaura rolagem aproximada e passa a salvar onde parou
-        const savedScroll = Number((uiState.scrollByTab || {})[uiState.tab === 'lucro' ? 'lucro' : 'operacoes'] ?? uiState.scrollY) || 0;
+        const savedScroll = Number((uiState.scrollByTab || {})[uiState.tab || 'operacoes'] ?? uiState.scrollY) || 0;
         if (savedScroll > 0) {
           uiRestoringScroll = true;
           const restore = () => window.scrollTo(0, savedScroll);
@@ -5968,10 +6143,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (scrollSaveTimer) return;
           scrollSaveTimer = setTimeout(() => {
             scrollSaveTimer = null;
-            saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab === 'lucro' ? 'lucro' : 'operacoes']: Math.round(window.scrollY) } });
+            saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab || 'operacoes']: Math.round(window.scrollY) } });
           }, 200);
         }, { passive: true });
-        window.addEventListener('pagehide', () => saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab === 'lucro' ? 'lucro' : 'operacoes']: Math.round(window.scrollY) } }));
+        window.addEventListener('pagehide', () => saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab || 'operacoes']: Math.round(window.scrollY) } }));
       }
 
       function initApp() {
