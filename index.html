@@ -3936,6 +3936,23 @@ const updatedSnapshot = readFormLegsSnapshot();
       let liveScoreGeneration = 0;
       let liveScoreLastFetchAt = 0;
       let liveScoreTriedAtByMatch = {}; // match -> 1a tentativa (fallback honesto)
+      let liveScoreMissedAtByMatch = {}; // match -> ultimo ciclo completo sem placar
+      const liveScoreAbortControllers = new Set();
+      const LIVE_SCORE_CACHE_KEY = 'surebets_live_score_cache_v1';
+      try {
+        const cached = JSON.parse(localStorage.getItem(LIVE_SCORE_CACHE_KEY) || '{}');
+        if (cached && typeof cached === 'object') {
+          for (const [k,v] of Object.entries(cached)) {
+            if (v && v.text && Date.now() - (v.fetchedAt||0) < 6*60*60*1000) {
+              liveScoreByMatch[k]=v.text;
+              liveScoreInfoByMatch[k]={...v, running:false};
+            }
+          }
+        }
+      } catch {}
+      function persistLiveScoreCache(){
+        try{ localStorage.setItem(LIVE_SCORE_CACHE_KEY, JSON.stringify(liveScoreInfoByMatch)); }catch{}
+      }
 
       function normalizeTeamText(s) {
         return String(s ?? '')
@@ -4216,8 +4233,12 @@ const updatedSnapshot = readFormLegsSnapshot();
           const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
           const label = el.querySelector('[data-live-score-text]');
           if (label) {
-            const triedAt = liveScoreTriedAtByMatch[normalizeTeamText(el.getAttribute('data-live-score-match'))] || 0;
-            label.textContent = text || (triedAt && Date.now() - triedAt > 90000 ? 'buscando placar… (fonte ainda sem esse jogo)' : 'buscando placar…');
+            const key = normalizeTeamText(el.getAttribute('data-live-score-match'));
+            const triedAt = liveScoreTriedAtByMatch[key] || 0;
+            const missedAt = liveScoreMissedAtByMatch[key] || 0;
+            // Nunca "buscando" infinito: apos 1 ciclo completo sem achar
+            // (ou 20s), mostra fallback e o botao destrava nova tentativa.
+            label.textContent = text || ((missedAt || (triedAt && Date.now() - triedAt > 20000)) ? 'placar indisponível na fonte · toque Recarregar' : 'buscando placar…');
           }
           el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
@@ -4226,15 +4247,18 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       async function fetchJsonTimeout(url, ms) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), ms || 5000);
+        liveScoreAbortControllers.add(ctrl);
+        const timer = setTimeout(() => ctrl.abort(), ms || 4000);
         try {
           // Cache-bust: CDN nao pode devolver placar velho entre ciclos.
-          const bust = (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+          const isProxy = /corsproxy\.link|allorigins/.test(url);
+          const bust = isProxy ? '' : (url.includes('?') ? '&' : '?') + '_=' + Date.now();
           const resp = await fetch(url + bust, { cache: 'no-store', signal: ctrl.signal });
           if (!resp.ok) throw new Error('http ' + resp.status);
           return await resp.json();
         } finally {
           clearTimeout(timer);
+          liveScoreAbortControllers.delete(ctrl);
         }
       }
 
@@ -4243,9 +4267,10 @@ const updatedSnapshot = readFormLegsSnapshot();
       // placar so mudava no F5). Pinta o DOM direto a cada fonte que acerta.
       async function fetchLiveScoreBatch(sources, wanted, generation) {
         let foundAny = false;
-        await Promise.allSettled(sources.map(async (src) => {
-          const data = await fetchJsonTimeout(src.url, src.type === 'scorebeat' ? 12000 : 6000);
-          if (generation !== liveScoreGeneration) return; // ciclo velho
+        const all = Promise.allSettled(sources.map(async (src) => {
+          const data = await fetchJsonTimeout(src.url, src.type === 'scorebeat' ? 16000 : 4000);
+          // Resultado de ciclo antigo ainda vale se for o mais novo p/ o jogo
+          // (descartar era parte do "buscando infinito" em rede lenta).
           const items = src.type === 'scorebeat'
             ? (Array.isArray(data?.days) ? data.days.flatMap((d) => Array.isArray(d?.matches) ? d.matches : []) : [])
             : (Array.isArray(data?.events) ? data.events : []);
@@ -4258,8 +4283,11 @@ const updatedSnapshot = readFormLegsSnapshot();
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
               if (parsedScore && parsedScore.text) {
-                liveScoreByMatch[normalizeTeamText(w.match)] = parsedScore.text;
-                liveScoreInfoByMatch[normalizeTeamText(w.match)] = { ...parsedScore, fetchedAt: Date.now() };
+                const k = normalizeTeamText(w.match);
+                liveScoreByMatch[k] = parsedScore.text;
+                liveScoreInfoByMatch[k] = { ...parsedScore, fetchedAt: Date.now() };
+                delete liveScoreMissedAtByMatch[k];
+                persistLiveScoreCache();
                 foundAny = true;
                 break;
               }
@@ -4267,6 +4295,14 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
           if (foundAny) paintLiveScores(); // atualiza DOM sem reload/render
         }));
+        // Deadline total do ciclo: fonte/proxy pendurado nao trava botao nem
+        // proximos ciclos (respostas tardias ainda pintam via all acima).
+        await Promise.race([all, new Promise((r)=>setTimeout(r,9000))]);
+        for (const w of wanted) {
+          const k=normalizeTeamText(w.match);
+          if (!liveScoreByMatch[k]) liveScoreMissedAtByMatch[k]=Date.now();
+        }
+        paintLiveScores();
         return foundAny;
       }
 
@@ -4274,9 +4310,17 @@ const updatedSnapshot = readFormLegsSnapshot();
         const targets = document.querySelectorAll('[data-live-score-match]');
         if (!targets.length) return false;
         const now = Date.now();
-        // Watchdog: busca travada ha >14s nao bloqueia os proximos ciclos.
-        if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 14000) return false;
+        // Watchdog: busca travada ha >10s nao bloqueia os proximos ciclos.
+        if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 10000) return false;
         if (!force && now - liveScoreLastFetchAt < 5000) return false;
+        if (force) {
+          // Botao/force destrava: cancela fetches pendurados do ciclo anterior.
+          for (const c of [...liveScoreAbortControllers]) { try{c.abort();}catch{} }
+          liveScoreAbortControllers.clear();
+          liveScoreFetchInFlight = false;
+          for (const k of Object.keys(liveScoreMissedAtByMatch)) delete liveScoreMissedAtByMatch[k];
+          liveScoreTriedAtByMatch = {};
+        }
         const generation = ++liveScoreGeneration;
         liveScoreFetchInFlight = true;
         liveScoreFetchStartedAt = now;
@@ -4322,7 +4366,16 @@ const updatedSnapshot = readFormLegsSnapshot();
           const SOFA_SLUGS = { basketball: 'basketball', soccer: 'football', hockey: 'ice-hockey', tennis: 'tennis', tabletennis: 'table-tennis', mma: 'mma', baseball: 'baseball', football: 'american-football' };
           const sources = [];
           for (const kind of kinds) {
-            for (const path of (ESPN_PATHS[kind] || [])) {
+            let paths = ESPN_PATHS[kind] || [];
+            if (kind === 'basketball') {
+              // Nao disparar 14 chamadas ESPN p/ todo jogo: NBA so NBA,
+              // WNBL nao esta na ESPN (ScoreBeat/Sofa), resto generico enxuto.
+              const rel = wanted.filter((w)=>w.kind==='basketball');
+              const isWnbl = rel.some((w)=>/wnbl|adelaide lightning|canberra capitals|uc capitals/i.test(w.match+' '+w.sport));
+              const isNba = rel.some((w)=>w.abbrs);
+              paths = isWnbl && !isNba ? [] : isNba ? ['basketball/nba'] : ['basketball/nba','basketball/wnba','basketball/mens-college-basketball','basketball/nbl'];
+            }
+            for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
               sources.push({ url: base + fmt(today), type: 'espn', kind });
               sources.push({ url: base + fmt(yesterday), type: 'espn', kind });
@@ -4357,11 +4410,12 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       // Timer sempre ativo: a cada 15s busca placar novo e pinta o DOM
       // direto, sem F5, sem depender de render ou de aba visivel.
-      setInterval(() => refreshLiveScores(true), 15000);
+      setInterval(() => refreshLiveScores(false), 15000);
       setTimeout(() => refreshLiveScores(true), 1000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveScores(true); });
-      window.addEventListener('pageshow', () => refreshLiveScores(true));
-      window.addEventListener('focus', () => refreshLiveScores(true));
+      setInterval(paintLiveScores, 5000); // fallback aparece mesmo com fetch pendurado
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveScores(false); });
+      window.addEventListener('pageshow', () => refreshLiveScores(false));
+      window.addEventListener('focus', () => refreshLiveScores(false));
 
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
