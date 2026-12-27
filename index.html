@@ -779,7 +779,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-baseline gap-2 min-w-0">
           <span class="text-[10px] font-medium uppercase tracking-wider text-[#ffffff]/80 whitespace-nowrap">Calendário</span>
-          <h2 id="active-day-heading" class="text-xs sm:text-sm font-semibold text-[#ffffff] truncate min-w-0">13 de dezembro de 2026</h2>
+          <span class="relative inline-flex min-w-0"><h2 id="active-day-heading" class="text-xs sm:text-sm font-semibold text-[#ffffff] truncate min-w-0 underline decoration-dotted underline-offset-4 cursor-pointer" title="Toque para alterar a data">13 de dezembro de 2026</h2><input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style="font-size:16px"></span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <div id="active-period-badge" class="hidden text-[10px] text-[#ffffff]/70 tabular-nums">13/12/2026 a 31/12/2027</div>
@@ -2400,6 +2400,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
         if (headingEl) {
           headingEl.textContent = formatFullDatePt(currentObj);
         }
+        const pickerEl = document.getElementById('active-day-picker');
+        if (pickerEl && pickerEl.value !== selectedDateKey) pickerEl.value = selectedDateKey;
       }
 
       function selectCalendarDay(dateKey) {
@@ -2420,6 +2422,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
         renderCurrencySummary();
         renderTable();
       }
+
+      document.addEventListener('change', (event) => {
+        if (event.target && event.target.id === 'active-day-picker' && event.target.value) {
+          selectCalendarDay(event.target.value);
+        }
+      });
 
       function loadFromStorage() {
         try {
