@@ -503,18 +503,21 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .caixa-bar-row{display:grid;grid-template-columns:110px 1fr 92px;gap:8px;align-items:center;padding:5px 0;font-size:11px}
     .caixa-bar{height:10px;border-radius:99px;background:#16202b;overflow:hidden}
     .caixa-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#7dd3fc)}
-    .caixa-table{width:100%;border-collapse:collapse;font-size:12px}
-    .caixa-table th,.caixa-table td{padding:7px 8px;border-top:1px solid #334354;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .caixa-table{width:100%;min-width:780px;border-collapse:collapse;table-layout:fixed;font-size:12px}
+    .caixa-table th,.caixa-table td{padding:7px 8px;border-top:1px solid #334354;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
     .caixa-table th{border-top:0;color:#8fa3b8;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
     .caixa-table th:first-child,.caixa-table td:first-child{text-align:left}
-    .caixa-input{width:104px;background:#16202b;border:1px solid #3a4a5c;border-radius:8px;padding:5px 7px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
-    .caixa-name{width:150px;text-align:left;font-weight:700}
-    .caixa-select{background:#212e3c;border:1px solid #3a4a5c;border-radius:8px;padding:5px;color:#fff}
+    .caixa-table th:nth-child(2),.caixa-table td:nth-child(2),.caixa-table th:nth-child(7),.caixa-table td:nth-child(7),.caixa-table th:nth-child(8),.caixa-table td:nth-child(8){text-align:center}
+    .caixa-table th:nth-child(4),.caixa-table td:nth-child(4),.caixa-table th:nth-child(5),.caixa-table td:nth-child(5),.caixa-table th:nth-child(6),.caixa-table td:nth-child(6){text-align:right;padding-right:12px}
+    .caixa-input{width:100%;box-sizing:border-box;background:#16202b;border:1px solid #3a4a5c;border-radius:8px;padding:5px 7px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+    .caixa-name{text-align:left;font-weight:700}
+    .caixa-select{width:100%;box-sizing:border-box;background:#212e3c;border:1px solid #3a4a5c;border-radius:8px;padding:5px;color:#fff;text-align:center}
+    .caixa-add-btn{background:#fff;color:#16202b;border-color:#fff}
     .caixa-pill{padding:5px 10px;border-radius:99px;border:1px solid #3a4a5c;color:#a9bccf;font-size:11px;font-weight:700;cursor:pointer;background:transparent}
     .caixa-pill.is-active{background:#fff;color:#16202b}
     .caixa-btn{padding:7px 12px;border-radius:9px;border:1px solid #3a4a5c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;background:#2b3b4d}
     @media(max-width:900px){.caixa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.caixa-grid{grid-template-columns:1fr}}
-    @media(max-width:640px){.caixa-bar-row{grid-template-columns:86px 1fr 76px}.caixa-table{font-size:11px}.caixa-input{width:86px}.caixa-name{width:118px}}
+    @media(max-width:640px){.caixa-bar-row{grid-template-columns:86px 1fr 76px}.caixa-table{font-size:11px}}
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
     #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
@@ -6044,8 +6047,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         const exposicaoUsd = somaMoeda('USD') + (rates.USD ? somaMoeda('EUR') * rates.EUR / rates.USD : 0);
         const apostas = contas.filter(c => c.status === 'aposta').length;
         const saques = contas.filter(c => c.status === 'saque').length;
-        const maxBrl = Math.max(1, ...contas.map(toBrl));
-        const bars = contas.map(c => `<div class="caixa-bar-row"><span class="font-bold text-[#ffffff] truncate">${escapeHtml(c.conta)}</span><div class="caixa-bar"><div style="width:${Math.max(1, Math.round(toBrl(c) / maxBrl * 100))}%"></div></div><span class="text-right tabular-nums text-[#a9bccf]">R$ ${formatAmount(toBrl(c))}</span></div>`).join('');
+        const toUsd = c => rates.USD ? toBrl(c) / rates.USD : 0;
+        const maxUsd = Math.max(1, ...contas.map(toUsd));
+        const bars = contas.map(c => `<div class="caixa-bar-row"><span class="font-bold text-[#ffffff] truncate">${escapeHtml(c.conta)}</span><div class="caixa-bar"><div style="width:${Math.max(1, Math.round(toUsd(c) / maxUsd * 100))}%"></div></div><span class="text-right tabular-nums text-[#a9bccf]">$${formatAmount(toUsd(c))}</span></div>`).join('');
         const dist = ['USD','EUR','BRL'].map(cur => {
           const brl = contas.filter(c => c.moeda === cur).reduce((a, c) => a + toBrl(c), 0);
           const pct = totalBrl ? brl / totalBrl * 100 : 0;
@@ -6084,7 +6088,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             </div>
           </div>
           <div class="caixa-grid">
-            <div class="extra-card"><div class="extra-title">Saldo por conta / casa (R$)</div><div class="mt-3">${bars}</div></div>
+            <div class="extra-card"><div class="extra-title">Saldo por conta / casa (US$)</div><div class="mt-3">${bars}</div></div>
             <div class="extra-card"><div class="extra-title">Distribuição por moeda (R$)</div><div class="mt-3">${dist}</div></div>
           </div>
           <div class="extra-card">
@@ -6092,11 +6096,11 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div><div class="extra-title">Saldos detalhados por lugar</div><div class="extra-sub">Nome, moeda, valor e status editáveis</div></div>
               <div class="flex items-center gap-2 flex-wrap">
                 ${['ALL','USD','EUR','BRL'].map(f => `<button type="button" class="caixa-pill${caixaFilter === f ? ' is-active' : ''}" data-caixa-filter="${f}">${f === 'ALL' ? 'TODAS' : f}</button>`).join('')}
-                <button type="button" class="caixa-btn" id="caixa-add">+ Conta</button>
+                <button type="button" class="caixa-btn caixa-add-btn" id="caixa-add">+ Nova conta / casa</button>
                 <button type="button" class="caixa-btn" id="caixa-reset">Restaurar valores</button>
               </div>
             </div>
-            <div class="overflow-x-auto mt-3"><table class="caixa-table"><thead><tr><th>Conta / casa</th><th>Moeda</th><th>Valor original</th><th>Equivalente R$</th><th>Equivalente US$</th><th>% do caixa</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="text-[#a9bccf]">Sem contas neste filtro.</td></tr>'}</tbody></table></div>
+            <div class="overflow-x-auto mt-3"><table class="caixa-table"><colgroup><col style="width:21%"><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:8%"><col style="width:12%"><col style="width:5%"></colgroup><thead><tr><th>Conta / casa</th><th>Moeda</th><th>Valor original</th><th>Equivalente R$</th><th>Equivalente US$</th><th>% do caixa</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="text-[#a9bccf]">Sem contas neste filtro.</td></tr>'}</tbody></table></div>
           </div>`;
         const persist = () => caixaSave(contas, rates);
         el.querySelectorAll('[data-caixa-field]').forEach(inp => inp.addEventListener('change', () => {
@@ -6113,7 +6117,15 @@ const updatedSnapshot = readFormLegsSnapshot();
         el.querySelectorAll('[data-caixa-filter]').forEach(b => b.addEventListener('click', () => { caixaFilter = b.dataset.caixaFilter; renderCasasTab(); }));
         document.getElementById('caixa-rate-usd')?.addEventListener('change', e => { rates.USD = Number(e.target.value) || rates.USD; persist(); renderCasasTab(); });
         document.getElementById('caixa-rate-eur')?.addEventListener('change', e => { rates.EUR = Number(e.target.value) || rates.EUR; persist(); renderCasasTab(); });
-        document.getElementById('caixa-add')?.addEventListener('click', () => { contas.push({ id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' }); persist(); renderCasasTab(); });
+        document.getElementById('caixa-add')?.addEventListener('click', () => {
+          const nova = { id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' };
+          contas.push(nova);
+          caixaFilter = 'ALL';
+          persist();
+          renderCasasTab();
+          const inp = document.querySelector(`[data-caixa-field="conta"][data-caixa-id="${nova.id}"]`);
+          if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); inp.focus(); inp.select(); }
+        });
         document.getElementById('caixa-reset')?.addEventListener('click', () => { caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { ...CAIXA_DEFAULT_RATES }); renderCasasTab(); });
       }
 
