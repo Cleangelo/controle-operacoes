@@ -5982,22 +5982,42 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       const CAIXA_CONTAS_KEY = 'surebets_caixa_contas_v1';
       const CAIXA_RATES_KEY = 'surebets_caixa_rates_v1';
+      const CAIXA_MIGRATION_KEY = 'surebets_caixa_migration_20261226_v2';
+      const CAIXA_DEFAULT_RATES = { USD: 5.72, EUR: 6.19 };
       const CAIXA_DEFAULT_CONTAS = [
-        { id:'c1', conta:'BINANCE', moeda:'USD', valorOriginal:1096, status:'' },
-        { id:'c2', conta:'CONTA', moeda:'BRL', valorOriginal:7398, status:'' },
-        { id:'c3', conta:'METAMASK', moeda:'USD', valorOriginal:3197, status:'' },
-        { id:'c4', conta:'PS3838', moeda:'EUR', valorOriginal:2167, status:'' },
-        { id:'c5', conta:'BETONLINE', moeda:'USD', valorOriginal:725, status:'' },
+        { id:'c1', conta:'BINANCE', moeda:'USD', valorOriginal:753, status:'' },
+        { id:'c2', conta:'CONTA', moeda:'BRL', valorOriginal:2130, status:'' },
+        { id:'c3', conta:'METAMASK', moeda:'USD', valorOriginal:598, status:'' },
+        { id:'c4', conta:'PS3838', moeda:'EUR', valorOriginal:1381, status:'' },
+        { id:'c5', conta:'BETONLINE', moeda:'USD', valorOriginal:2472, status:'' },
         { id:'c6', conta:'WEIIS PEDRO', moeda:'USD', valorOriginal:497, status:'' },
-        { id:'c7', conta:'VAVADA AMORIM', moeda:'USD', valorOriginal:0, status:'' },
-        { id:'c8', conta:'EMPRESTIMO DAVID', moeda:'BRL', valorOriginal:10000, status:'' },
-        { id:'c9', conta:'INVEST INTER', moeda:'BRL', valorOriginal:2255, status:'' },
-        { id:'c10', conta:'DUELBIITS PEDRO', moeda:'USD', valorOriginal:200, status:'' },
-        { id:'c11', conta:'BCGAMES', moeda:'USD', valorOriginal:45, status:'' }
+        { id:'c7', conta:'EMPRESTIMO DAVID', moeda:'BRL', valorOriginal:10000, status:'' },
+        { id:'c8', conta:'INVEST INTER', moeda:'BRL', valorOriginal:2255, status:'' },
+        { id:'c9', conta:'DUELBIITS PEDRO', moeda:'USD', valorOriginal:200, status:'' },
+        { id:'c10', conta:'BANCA RYAN', moeda:'USD', valorOriginal:418, status:'' },
+        { id:'c11', conta:'RYAN DEVE', moeda:'USD', valorOriginal:251, status:'' },
+        { id:'c12', conta:'GOATED', moeda:'USD', valorOriginal:104, status:'' },
+        { id:'c13', conta:'BCGAMES ALBERTCANSAS', moeda:'USD', valorOriginal:445, status:'' },
+        { id:'c14', conta:'VAVADA MARINELDA', moeda:'USD', valorOriginal:33, status:'' },
+        { id:'c15', conta:'NETO SOBRAL DEVE', moeda:'USD', valorOriginal:145, status:'' },
+        { id:'c16', conta:'VAVADA BALEROTORRE', moeda:'USD', valorOriginal:578, status:'aposta' },
+        { id:'c17', conta:'OVERTIME', moeda:'USD', valorOriginal:589, status:'' }
       ];
       let caixaFilter = 'ALL';
       function caixaLoad() {
-        let contas = null, rates = { USD: 5.72, EUR: 6.19 };
+        // Migração 26/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
+        // pelos valores atuais (17 contas), para quem já abriu a aba com os defaults velhos.
+        try {
+          if (!localStorage.getItem(CAIXA_MIGRATION_KEY)) {
+            const contas = CAIXA_DEFAULT_CONTAS.map(c => ({ ...c }));
+            const rates = { ...CAIXA_DEFAULT_RATES };
+            localStorage.setItem(CAIXA_CONTAS_KEY, JSON.stringify(contas));
+            localStorage.setItem(CAIXA_RATES_KEY, JSON.stringify(rates));
+            localStorage.setItem(CAIXA_MIGRATION_KEY, '1');
+            return { contas, rates };
+          }
+        } catch (_) {}
+        let contas = null, rates = { ...CAIXA_DEFAULT_RATES };
         try { contas = JSON.parse(localStorage.getItem(CAIXA_CONTAS_KEY) || 'null'); } catch (_) {}
         try { const r = JSON.parse(localStorage.getItem(CAIXA_RATES_KEY) || 'null'); if (r && r.USD > 0 && r.EUR > 0) rates = r; } catch (_) {}
         if (!Array.isArray(contas) || !contas.length) contas = CAIXA_DEFAULT_CONTAS.map(c => ({ ...c }));
@@ -6094,7 +6114,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('caixa-rate-usd')?.addEventListener('change', e => { rates.USD = Number(e.target.value) || rates.USD; persist(); renderCasasTab(); });
         document.getElementById('caixa-rate-eur')?.addEventListener('change', e => { rates.EUR = Number(e.target.value) || rates.EUR; persist(); renderCasasTab(); });
         document.getElementById('caixa-add')?.addEventListener('click', () => { contas.push({ id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' }); persist(); renderCasasTab(); });
-        document.getElementById('caixa-reset')?.addEventListener('click', () => { caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { USD: 5.72, EUR: 6.19 }); renderCasasTab(); });
+        document.getElementById('caixa-reset')?.addEventListener('click', () => { caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { ...CAIXA_DEFAULT_RATES }); renderCasasTab(); });
       }
 
       function setMainTab(tab) {
