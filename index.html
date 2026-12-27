@@ -469,12 +469,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     /* ===== Abas principais: segmentadas, maiúsculas, ativa evidente ===== */
-    .main-tabs { display:grid !important; grid-template-columns:1.05fr 1.55fr .65fr .8fr; gap:4px; padding:4px; border:1px solid #3a4a5c; border-radius:14px; background:linear-gradient(160deg,#1c2938,#16202b); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.18); }
+    .main-tabs { display:grid !important; grid-template-columns:1.05fr 1.55fr .65fr; gap:4px; padding:4px; border:1px solid #3a4a5c; border-radius:14px; background:linear-gradient(160deg,#1c2938,#16202b); box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.18); }
     .main-tab-btn { min-height:44px; padding:10px 6px; line-height:1.15; border:1px solid transparent; border-radius:10px; background:transparent; color:#8fa3b8; font-size:12.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; text-align:center; cursor:pointer; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
     .main-tab-btn:hover { color:#e2e8f0; background:rgba(255,255,255,.04); }
     .main-tab-btn.is-active { background:linear-gradient(180deg,#ffffff,#dbe6f0); color:#16202b; border-color:rgba(255,255,255,.85); box-shadow:0 3px 10px rgba(0,0,0,.30), inset 0 1px 0 #fff; }
     .main-tab-btn:focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
-    /* ===== Abas CASAS e ACERTOS ===== */
+    /* ===== Aba CASAS (controle de caixa) ===== */
     .extra-card { background:linear-gradient(160deg,#223242,#1b2836); border:1px solid #3a4a5c; border-radius:16px; padding:16px; box-shadow:0 6px 18px rgba(0,0,0,.18); }
     .extra-title { font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#fff; }
     .extra-sub { font-size:11px; color:#a9bccf; margin-top:2px; }
@@ -496,6 +496,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .extra-kpi-value { font-size:14.5px; }
     }
 
+
+    /* ===== CASAS: controle de caixa ===== */
+    .caixa-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+    .caixa-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+    .caixa-bar-row{display:grid;grid-template-columns:110px 1fr 92px;gap:8px;align-items:center;padding:5px 0;font-size:11px}
+    .caixa-bar{height:10px;border-radius:99px;background:#16202b;overflow:hidden}
+    .caixa-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#7dd3fc)}
+    .caixa-table{width:100%;border-collapse:collapse;font-size:12px}
+    .caixa-table th,.caixa-table td{padding:7px 8px;border-top:1px solid #334354;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .caixa-table th{border-top:0;color:#8fa3b8;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+    .caixa-table th:first-child,.caixa-table td:first-child{text-align:left}
+    .caixa-input{width:104px;background:#16202b;border:1px solid #3a4a5c;border-radius:8px;padding:5px 7px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+    .caixa-name{width:150px;text-align:left;font-weight:700}
+    .caixa-select{background:#212e3c;border:1px solid #3a4a5c;border-radius:8px;padding:5px;color:#fff}
+    .caixa-pill{padding:5px 10px;border-radius:99px;border:1px solid #3a4a5c;color:#a9bccf;font-size:11px;font-weight:700;cursor:pointer;background:transparent}
+    .caixa-pill.is-active{background:#fff;color:#16202b}
+    .caixa-btn{padding:7px 12px;border-radius:9px;border:1px solid #3a4a5c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;background:#2b3b4d}
+    @media(max-width:900px){.caixa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.caixa-grid{grid-template-columns:1fr}}
+    @media(max-width:640px){.caixa-bar-row{grid-template-columns:86px 1fr 76px}.caixa-table{font-size:11px}.caixa-input{width:86px}.caixa-name{width:118px}}
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
     #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
@@ -615,7 +634,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <button id="tab-operacoes-btn" type="button" role="tab" aria-selected="true" class="main-tab-btn is-active">OPERAÇÕES</button>
       <button id="tab-lucro-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">PROGRESSÃO DE LUCRO</button>
       <button id="tab-casas-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">CASAS</button>
-      <button id="tab-acertos-btn" type="button" role="tab" aria-selected="false" class="main-tab-btn">ACERTOS</button>
     </nav>
 
     <!-- Aba Lucro: controle de lucro / meta mensal (réplica do dashboard original) -->
@@ -649,15 +667,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     </section>
 
 
-    <!-- Aba Casas: resumo por casa no mês selecionado -->
+    <!-- Aba Casas: controle de caixa (saldos por conta/casa) -->
     <section id="casas-tab" aria-label="Casas" class="hidden space-y-4">
       <div id="casas-content" class="space-y-4"></div>
     </section>
 
-    <!-- Aba Acertos: Neto e Ryan -->
-    <section id="acertos-tab" aria-label="Acertos" class="hidden space-y-4">
-      <div id="acertos-content" class="space-y-4"></div>
-    </section>
 
     <!-- Modal de operações (aba Lucro) -->
     <div id="lucro-ops-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/70 p-3" role="dialog" aria-modal="true" aria-labelledby="lucro-ops-modal-title">
@@ -5964,145 +5978,131 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
 
-      const CASAS_MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
+      const CAIXA_CONTAS_KEY = 'surebets_caixa_contas_v1';
+      const CAIXA_RATES_KEY = 'surebets_caixa_rates_v1';
+      const CAIXA_DEFAULT_CONTAS = [
+        { id:'c1', conta:'BINANCE', moeda:'USD', valorOriginal:1096, status:'' },
+        { id:'c2', conta:'CONTA', moeda:'BRL', valorOriginal:7398, status:'' },
+        { id:'c3', conta:'METAMASK', moeda:'USD', valorOriginal:3197, status:'' },
+        { id:'c4', conta:'PS3838', moeda:'EUR', valorOriginal:2167, status:'' },
+        { id:'c5', conta:'BETONLINE', moeda:'USD', valorOriginal:725, status:'' },
+        { id:'c6', conta:'WEIIS PEDRO', moeda:'USD', valorOriginal:497, status:'' },
+        { id:'c7', conta:'VAVADA AMORIM', moeda:'USD', valorOriginal:0, status:'' },
+        { id:'c8', conta:'EMPRESTIMO DAVID', moeda:'BRL', valorOriginal:10000, status:'' },
+        { id:'c9', conta:'INVEST INTER', moeda:'BRL', valorOriginal:2255, status:'' },
+        { id:'c10', conta:'DUELBIITS PEDRO', moeda:'USD', valorOriginal:200, status:'' },
+        { id:'c11', conta:'BCGAMES', moeda:'USD', valorOriginal:45, status:'' }
+      ];
+      let caixaFilter = 'ALL';
+      function caixaLoad() {
+        let contas = null, rates = { USD: 5.72, EUR: 6.19 };
+        try { contas = JSON.parse(localStorage.getItem(CAIXA_CONTAS_KEY) || 'null'); } catch (_) {}
+        try { const r = JSON.parse(localStorage.getItem(CAIXA_RATES_KEY) || 'null'); if (r && r.USD > 0 && r.EUR > 0) rates = r; } catch (_) {}
+        if (!Array.isArray(contas) || !contas.length) contas = CAIXA_DEFAULT_CONTAS.map(c => ({ ...c }));
+        return { contas, rates };
+      }
+      function caixaSave(contas, rates) {
+        try { localStorage.setItem(CAIXA_CONTAS_KEY, JSON.stringify(contas)); localStorage.setItem(CAIXA_RATES_KEY, JSON.stringify(rates)); } catch (_) {}
+      }
+      function caixaFmt(v, cur) {
+        const n = Number(v) || 0;
+        if (cur === 'BRL') return 'R$ ' + formatAmount(n);
+        if (cur === 'EUR') return formatAmount(n) + ' €';
+        return '$' + formatAmount(n);
+      }
       function renderCasasTab() {
         const el = document.getElementById('casas-content');
         if (!el) return;
-        const mk = selectedMonthKey || selectedDateKey.slice(0, 7);
-        const [yy, mm] = mk.split('-').map(Number);
-        const monthLabel = `${CASAS_MONTH_NAMES[(mm || 1) - 1]} de ${yy}`;
-        const byHouse = new Map();
-        let simulatedCount = 0;
-        let opsCount = 0;
-        for (const [dayKey, dayOps] of Object.entries(operationsByDay || {})) {
-          if (!dayKey.startsWith(mk) || !Array.isArray(dayOps)) continue;
-          for (const op of dayOps) {
-            if (!op || op.status === 'empate') continue;
-            opsCount += 1;
-            if (op.simulated) simulatedCount += 1;
-            const hasWinner = typeof op.winnerLegIndex === 'number' || !!op.winnerHouse;
-            (op.legs || []).forEach((leg, legIdx) => {
-              const house = canonicalHouseName(leg.house) || 'Sem casa';
-              if (!byHouse.has(house)) byHouse.set(house, { house, entries: 0, byCurrency: {}, profitByCurrency: {}, stakedUsd: 0, stakedBrl: 0, profitUsd: 0, greens: 0, reds: 0, pending: 0 });
-              const h = byHouse.get(house);
-              const cur = (leg.currency || 'USD').toUpperCase();
-              const stake = Number(leg.stake) || 0;
-              h.entries += 1;
-              h.byCurrency[cur] = (h.byCurrency[cur] || 0) + stake;
-              h.stakedUsd += convertBetweenCurrencies(stake, cur, 'USD');
-              h.stakedBrl += convertBetweenCurrencies(stake, cur, 'BRL');
-              const profit = Number(leg.profit) || 0;
-              if (profit !== 0) {
-                const pCur = (leg.profitCurrency || leg.currency || 'USD').toUpperCase();
-                h.profitByCurrency[pCur] = (h.profitByCurrency[pCur] || 0) + profit;
-                h.profitUsd += convertBetweenCurrencies(profit, pCur, 'USD');
-              }
-              if (op.status === 'concluida' && hasWinner) {
-                const isWinner = typeof op.winnerLegIndex === 'number'
-                  ? legIdx === op.winnerLegIndex
-                  : canonicalHouseName(leg.house) === canonicalHouseName(op.winnerHouse);
-                if (isWinner) h.greens += 1; else h.reds += 1;
-              } else {
-                h.pending += 1;
-              }
-            });
-          }
-        }
-        const houses = [...byHouse.values()].sort((a, b) => b.stakedUsd - a.stakedUsd);
-        const totalEntries = houses.reduce((a, h) => a + h.entries, 0);
-        const totalStaked = houses.reduce((a, h) => a + h.stakedUsd, 0);
-        const topGreen = [...houses].sort((a, b) => b.greens - a.greens)[0];
-        const maxStaked = houses.length ? houses[0].stakedUsd : 0;
-        const rows = houses.map((h) => {
-          const original = Object.entries(h.byCurrency)
-            .sort((a, b) => convertBetweenCurrencies(b[1], a[0], 'USD') - convertBetweenCurrencies(a[1], b[0], 'USD'))
-            .map(([cur, val]) => `${formatAmount(val)} ${escapeHtml(cur)}`).join(' · ');
-          const profitOriginal = Object.entries(h.profitByCurrency)
-            .filter(([cur]) => cur !== 'USD')
-            .map(([cur, val]) => `${val > 0 ? '+' : ''}${formatAmount(val)} ${escapeHtml(cur)}`).join(' · ');
-          const decided = h.greens + h.reds;
-          const greenPct = decided ? Math.round(h.greens / decided * 100) : null;
-          const profitCls = h.profitUsd > 0 ? 'text-[#4ade80]' : h.profitUsd < 0 ? 'text-[#f87171]' : 'text-[#ffffff]';
-          return `
-          <div class="casa-row">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-bold text-[#ffffff]">${escapeHtml(h.house)}</span>
-                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} entrada${h.entries === 1 ? '' : 's'}</span>
-                  ${h.pending ? `<span class="text-[10px] font-semibold text-[#facc15]">${h.pending} pendente${h.pending === 1 ? '' : 's'}</span>` : ''}
-                </div>
-                <div class="text-[11px] text-[#a9bccf] tabular-nums mt-1 break-words">${original}</div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-bold text-[#ffffff] tabular-nums">${formatAmount(h.stakedUsd)} USD</div>
-                <div class="text-[11px] text-[#a9bccf] tabular-nums">R$ ${formatAmount(h.stakedBrl)} movimentado</div>
-              </div>
-            </div>
-            <div class="casa-bar"><div style="width:${maxStaked ? Math.max(2, Math.round(h.stakedUsd / maxStaked * 100)) : 0}%"></div></div>
-            <div class="flex items-center justify-between gap-3 mt-2 text-[11px] tabular-nums flex-wrap">
-              <span class="text-[#a9bccf]">Lucro travado <span class="font-bold ${profitCls}">${h.profitUsd > 0 ? '+' : ''}${formatAmount(h.profitUsd)} USD</span>${profitOriginal ? ` <span class="text-[#8fa3b8]">(${profitOriginal})</span>` : ''}</span>
-              <span><span class="font-bold text-[#4ade80]">GREEN ${h.greens}</span> <span class="text-[#8fa3b8]">·</span> <span class="font-bold text-[#f87171]">RED ${h.reds}</span>${greenPct !== null ? ` <span class="text-[#a9bccf]">· bateu ${greenPct}% aqui</span>` : ''}</span>
-            </div>
-          </div>`;
+        const { contas, rates } = caixaLoad();
+        const toBrl = c => (Number(c.valorOriginal) || 0) * (c.moeda === 'BRL' ? 1 : rates[c.moeda] || rates.USD);
+        const totalBrl = contas.reduce((a, c) => a + toBrl(c), 0);
+        const totalUsd = rates.USD ? totalBrl / rates.USD : 0;
+        const maior = [...contas].sort((a, b) => toBrl(b) - toBrl(a))[0];
+        const somaMoeda = cur => contas.filter(c => c.moeda === cur).reduce((a, c) => a + (Number(c.valorOriginal) || 0), 0);
+        const exposicaoUsd = somaMoeda('USD') + (rates.USD ? somaMoeda('EUR') * rates.EUR / rates.USD : 0);
+        const apostas = contas.filter(c => c.status === 'aposta').length;
+        const saques = contas.filter(c => c.status === 'saque').length;
+        const maxBrl = Math.max(1, ...contas.map(toBrl));
+        const bars = contas.map(c => `<div class="caixa-bar-row"><span class="font-bold text-[#ffffff] truncate">${escapeHtml(c.conta)}</span><div class="caixa-bar"><div style="width:${Math.max(1, Math.round(toBrl(c) / maxBrl * 100))}%"></div></div><span class="text-right tabular-nums text-[#a9bccf]">R$ ${formatAmount(toBrl(c))}</span></div>`).join('');
+        const dist = ['USD','EUR','BRL'].map(cur => {
+          const brl = contas.filter(c => c.moeda === cur).reduce((a, c) => a + toBrl(c), 0);
+          const pct = totalBrl ? brl / totalBrl * 100 : 0;
+          return `<div class="caixa-bar-row"><span class="font-bold text-[#ffffff]">${cur}</span><div class="caixa-bar"><div style="width:${Math.max(1, Math.round(pct))}%"></div></div><span class="text-right tabular-nums text-[#a9bccf]">${pct.toFixed(1).replace('.', ',')}%</span></div><div class="text-[10.5px] text-[#8fa3b8] tabular-nums" style="margin:-2px 0 4px 118px">${caixaFmt(somaMoeda(cur), cur)} · R$ ${formatAmount(brl)}</div>`;
+        }).join('');
+        const visible = contas.filter(c => caixaFilter === 'ALL' || c.moeda === caixaFilter);
+        const rows = visible.map(c => {
+          const brl = toBrl(c), usd = rates.USD ? brl / rates.USD : 0, pct = totalBrl ? brl / totalBrl * 100 : 0;
+          return `<tr>
+            <td><input class="caixa-input caixa-name" data-caixa-field="conta" data-caixa-id="${c.id}" value="${escapeHtml(c.conta)}"></td>
+            <td><select class="caixa-select" data-caixa-field="moeda" data-caixa-id="${c.id}">${['USD','EUR','BRL'].map(m => `<option value="${m}"${c.moeda === m ? ' selected' : ''}>${m}</option>`).join('')}</select></td>
+            <td><input class="caixa-input" type="number" step="0.01" data-caixa-field="valorOriginal" data-caixa-id="${c.id}" value="${Number(c.valorOriginal) || 0}"></td>
+            <td class="font-bold text-[#ffffff]">R$ ${formatAmount(brl)}</td>
+            <td class="text-[#a9bccf]">$${formatAmount(usd)}</td>
+            <td class="text-[#a9bccf]">${pct.toFixed(1).replace('.', ',')}%</td>
+            <td><select class="caixa-select" data-caixa-field="status" data-caixa-id="${c.id}"><option value=""${!c.status ? ' selected' : ''}>—</option><option value="aposta"${c.status === 'aposta' ? ' selected' : ''}>Aposta</option><option value="saque"${c.status === 'saque' ? ' selected' : ''}>Saque</option></select></td>
+            <td><button type="button" class="caixa-btn" data-caixa-remove="${c.id}" title="Remover conta">×</button></td>
+          </tr>`;
         }).join('');
         el.innerHTML = `
           <div class="extra-card">
-            <div class="extra-title">Casas — ${monthLabel}</div>
-            <div class="extra-sub">Mês selecionado no calendário · VOID fora das contas${simulatedCount ? ` · inclui ${simulatedCount} operações simuladas` : ''}</div>
-            <div class="extra-kpis mt-4">
-              <div class="extra-kpi"><div class="extra-kpi-label">Entradas</div><div class="extra-kpi-value">${totalEntries}</div><div class="extra-kpi-sub">${opsCount} operações · ${houses.length} casas</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Movimentado</div><div class="extra-kpi-value">${formatAmount(totalStaked)} USD</div><div class="extra-kpi-sub">≈ R$ ${formatAmount(convertBetweenCurrencies(totalStaked, 'USD', 'BRL'))}</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Onde mais bate</div><div class="extra-kpi-value">${topGreen && topGreen.greens ? escapeHtml(topGreen.house) : '—'}</div><div class="extra-kpi-sub">${topGreen && topGreen.greens ? `${topGreen.greens} GREEN no mês` : 'sem GREEN no mês'}</div></div>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div><div class="extra-title">Controle de Caixa — Casas e Contas</div>
+              <div class="extra-sub">Saldos por conta em US$, € e R$ · edite direto na tabela, salva neste aparelho</div></div>
+              <div class="flex items-center gap-2 text-[11px] text-[#a9bccf]">
+                <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" style="width:72px" type="number" step="0.01" value="${rates.USD}"></label>
+                <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" style="width:72px" type="number" step="0.01" value="${rates.EUR}"></label>
+              </div>
+            </div>
+            <div class="caixa-kpis mt-4">
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em real</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em dólar</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">convertido pela cotação acima</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Maior saldo${maior ? ': ' + escapeHtml(maior.conta) : ''}</div><div class="extra-kpi-value">R$ ${formatAmount(maior ? toBrl(maior) : 0)}</div><div class="extra-kpi-sub">${maior ? caixaFmt(maior.valorOriginal, maior.moeda) + ' · ' + (totalBrl ? (toBrl(maior) / totalBrl * 100).toFixed(1).replace('.', ',') : '0') + '% do caixa' : ''}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Exposição em USD + EUR</div><div class="extra-kpi-value">$${formatAmount(exposicaoUsd)}</div><div class="extra-kpi-sub">USD $${formatAmount(somaMoeda('USD'))} · EUR ${formatAmount(somaMoeda('EUR'))} € · BRL R$ ${formatAmount(somaMoeda('BRL'))}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Contas ativas e pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
             </div>
           </div>
-          <div class="extra-card">
-            ${houses.length ? rows : '<p class="text-xs text-[#a9bccf]">Sem entradas neste mês.</p>'}
-            <p class="text-[10.5px] text-[#8fa3b8] mt-3">Lucro travado é por perna: somando todas as casas, cada operação conta uma vez por perna, então não é o lucro líquido do mês.</p>
-          </div>`;
-      }
-
-      function renderAcertosTab() {
-        const el = document.getElementById('acertos-content');
-        if (!el) return;
-        el.innerHTML = `
-          <div class="extra-card">
-            <div class="extra-title">Neto Sobral</div>
-            <div class="extra-sub">Saldo confirmado e entradas pendentes de acerto</div>
-            <div class="extra-kpis mt-4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-              <div class="extra-kpi"><div class="extra-kpi-label">Neto te deve</div><div class="extra-kpi-value text-[#4ade80]">120 USD</div><div class="extra-kpi-sub">Izhevsk x Almetyevsk · 24/12 · bateu na Vavada</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Pendentes</div><div class="extra-kpi-value">2 entradas</div><div class="extra-kpi-sub">Bane e Daejeon · fora do HTML de operações</div></div>
-            </div>
-            <div class="mt-3">
-              <div class="acerto-line"><span class="text-[#ffffff]"><b>Desmond Bane</b> assistências 3.5<br><span class="text-[#a9bccf]">bate na Vavada: Neto deve 67 USD</span></span><span class="text-right text-[#a9bccf]">bate na Overtime:<br><b class="text-[#f87171]">você deve 97 USD</b></span></div>
-              <div class="acerto-line"><span class="text-[#ffffff]"><b>Daejeon</b> — protegendo a entrada dele<br><span class="text-[#a9bccf]">bate na Vavada: Neto deve 205,15 USD</span></span><span class="text-right text-[#a9bccf]">bate na Pinnacle:<br><b class="text-[#f87171]">você deve 164 USD</b></span></div>
-            </div>
-            <p class="text-[10.5px] text-[#8fa3b8] mt-3">O saldo antigo de 386,10 USD já foi quitado entre vocês. Os pendentes só entram no saldo quando baterem.</p>
+          <div class="caixa-grid">
+            <div class="extra-card"><div class="extra-title">Saldo por conta / casa (R$)</div><div class="mt-3">${bars}</div></div>
+            <div class="extra-card"><div class="extra-title">Distribuição por moeda (R$)</div><div class="mt-3">${dist}</div></div>
           </div>
           <div class="extra-card">
-            <div class="extra-title">Ryan</div>
-            <div class="extra-sub">Entradas conjuntas de 23/12</div>
-            <div class="extra-kpis mt-4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-              <div class="extra-kpi"><div class="extra-kpi-label">Investido</div><div class="extra-kpi-value">12.621</div><div class="extra-kpi-sub">entradas conjuntas do dia</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Lucro</div><div class="extra-kpi-value text-[#4ade80]">761</div><div class="extra-kpi-sub">6,03% sobre o investido</div></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div><div class="extra-title">Saldos detalhados por lugar</div><div class="extra-sub">Nome, moeda, valor e status editáveis</div></div>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${['ALL','USD','EUR','BRL'].map(f => `<button type="button" class="caixa-pill${caixaFilter === f ? ' is-active' : ''}" data-caixa-filter="${f}">${f === 'ALL' ? 'TODAS' : f}</button>`).join('')}
+                <button type="button" class="caixa-btn" id="caixa-add">+ Conta</button>
+                <button type="button" class="caixa-btn" id="caixa-reset">Restaurar valores</button>
+              </div>
             </div>
-            <div class="mt-3">
-              <div class="acerto-line"><span class="text-[#ffffff]">Nas contas do Ryan só bateu o <b>under PRA do Coward</b> na Vavada dele</span><span class="text-right text-[#a9bccf] shrink-0">stake 137 USD<br>retorno <b class="text-[#ffffff]">260,30 USD</b></span></div>
-              <div class="acerto-line"><span class="text-[#a9bccf]">O 3+ do LaVine bateu na sua BC.Game, não na dele.</span></div>
-            </div>
+            <div class="overflow-x-auto mt-3"><table class="caixa-table"><thead><tr><th>Conta / casa</th><th>Moeda</th><th>Valor original</th><th>Equivalente R$</th><th>Equivalente US$</th><th>% do caixa</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="text-[#a9bccf]">Sem contas neste filtro.</td></tr>'}</tbody></table></div>
           </div>`;
+        const persist = () => caixaSave(contas, rates);
+        el.querySelectorAll('[data-caixa-field]').forEach(inp => inp.addEventListener('change', () => {
+          const c = contas.find(x => x.id === inp.dataset.caixaId); if (!c) return;
+          const f = inp.dataset.caixaField;
+          c[f] = f === 'valorOriginal' ? (Number(inp.value) || 0) : inp.value;
+          persist(); renderCasasTab();
+        }));
+        el.querySelectorAll('[data-caixa-remove]').forEach(b => b.addEventListener('click', () => {
+          const i = contas.findIndex(x => x.id === b.dataset.caixaRemove);
+          if (i >= 0) contas.splice(i, 1);
+          persist(); renderCasasTab();
+        }));
+        el.querySelectorAll('[data-caixa-filter]').forEach(b => b.addEventListener('click', () => { caixaFilter = b.dataset.caixaFilter; renderCasasTab(); }));
+        document.getElementById('caixa-rate-usd')?.addEventListener('change', e => { rates.USD = Number(e.target.value) || rates.USD; persist(); renderCasasTab(); });
+        document.getElementById('caixa-rate-eur')?.addEventListener('change', e => { rates.EUR = Number(e.target.value) || rates.EUR; persist(); renderCasasTab(); });
+        document.getElementById('caixa-add')?.addEventListener('click', () => { contas.push({ id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' }); persist(); renderCasasTab(); });
+        document.getElementById('caixa-reset')?.addEventListener('click', () => { caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { USD: 5.72, EUR: 6.19 }); renderCasasTab(); });
       }
 
       function setMainTab(tab) {
-        const valid = ['operacoes', 'lucro', 'casas', 'acertos'];
+        const valid = ['operacoes', 'lucro', 'casas'];
         const current = valid.includes(tab) ? tab : 'operacoes';
         saveUiState({ tab: current });
         const opsIds = ['calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
         for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', current !== 'operacoes');
         document.getElementById('lucro-tab')?.classList.toggle('hidden', current !== 'lucro');
         document.getElementById('casas-tab')?.classList.toggle('hidden', current !== 'casas');
-        document.getElementById('acertos-tab')?.classList.toggle('hidden', current !== 'acertos');
         const paint = (btn, active) => {
           if (!btn) return;
           btn.classList.toggle('is-active', active);
@@ -6111,13 +6111,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         paint(document.getElementById('tab-operacoes-btn'), current === 'operacoes');
         paint(document.getElementById('tab-lucro-btn'), current === 'lucro');
         paint(document.getElementById('tab-casas-btn'), current === 'casas');
-        paint(document.getElementById('tab-acertos-btn'), current === 'acertos');
         if (current === 'lucro') {
           renderLucroTab();
           fetchLucroSheetHistory(false);
         }
         if (current === 'casas') renderCasasTab();
-        if (current === 'acertos') renderAcertosTab();
         lucroSetupPolling();
       }
 
@@ -6125,9 +6123,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('tab-operacoes-btn')?.addEventListener('click', () => setMainTab('operacoes'));
         document.getElementById('tab-lucro-btn')?.addEventListener('click', () => setMainTab('lucro'));
         document.getElementById('tab-casas-btn')?.addEventListener('click', () => setMainTab('casas'));
-        document.getElementById('tab-acertos-btn')?.addEventListener('click', () => setMainTab('acertos'));
         initLucroControls();
-        setMainTab(['lucro', 'casas', 'acertos'].includes(uiState.tab) ? uiState.tab : 'operacoes');
+        setMainTab(['lucro', 'casas'].includes(uiState.tab) ? uiState.tab : 'operacoes');
         // Restaura rolagem aproximada e passa a salvar onde parou
         const savedScroll = Number((uiState.scrollByTab || {})[uiState.tab || 'operacoes'] ?? uiState.scrollY) || 0;
         if (savedScroll > 0) {
