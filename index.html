@@ -1555,7 +1555,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-kevin-huerter-assistencias', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Kevin Huerter assistências 3.5 (incl. prorrogação) — 3 assistências, bateu under na Vavada (Pistons 115-106 Bulls)', gameTime:'26/12 22:00', gamePhase:'auto', surebetPct:9.32, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Kevin Huerter acima 3.5 assistências', odd:2.28, stake:89.00, currency:'USD', profit:17.29, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Kevin Huerter abaixo 3.5 assistências', odd:2.100, stake:7904.35, currency:'RUB', profit:1414.46, profitCurrency:'RUB' } ] },
-          { id:'op-20261226-kris-murray-pra', match:'LA Clippers – MEM Grizzlies', sport:'Basquete / NBA', market:'Kris Murray pontos + rebotes + assistências 11.5 (incl. prorrogação)', gameTime:'27/12 00:30', gamePhase:'auto', surebetPct:8.04, status:'pendente', legs:[
+          { id:'op-20261226-kris-murray-pra', match:'LA Clippers – MEM Grizzlies', sport:'Basquete / NBA', market:'Kris Murray pontos + rebotes + assistências 11.5 (incl. prorrogação) — 4 pts + 3 reb + 3 ast = 10, bateu under na Overtime (Grizzlies 122-100 Clippers)', gameTime:'27/12 00:30', gamePhase:'auto', surebetPct:8.04, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:1, legs:[
             { id:'l1', house:'Vavada', selection:'Kris Murray acima 11.5 pontos + rebotes + assistências', odd:2.400, stake:3571.00, currency:'RUB', profit:637.75, profitCurrency:'RUB' },
             { id:'l2', house:'Overtime Markets', selection:'Kris Murray abaixo 11.5 pontos + rebotes + assistências', odd:1.965, stake:53.32, currency:'USD', profit:7.80, profitCurrency:'USD' } ] },
           { id:'op-20261226-dennis-schroder-assistencias-rebotes', match:'ATL Hawks – CHA Hornets', sport:'Basquete / NBA', market:'Dennis Schroder assistências + rebotes 7.5 (incl. prorrogação) — 5 ast + 2 reb = 7, bateu under na Overtime', gameTime:'26/12 17:30', gamePhase:'auto', surebetPct:7.41, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:1, legs:[
@@ -1580,7 +1580,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             { id:'l2', house:'Vavada', selection:'Brice Sensabaugh abaixo 7.5 assistências + rebotes', odd:1.833, stake:197.00, currency:'USD', profit:21.93, profitCurrency:'USD' } ] },
           { id:'op-20261226-cashout-vavada', match:'Vavada — cashout', sport:'Cashout', market:'Lucro de cashout', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
             { id:'l1', house:'Vavada', selection:'Lucro do cashout', odd:1.00, stake:0, currency:'USD', profit:4.00, profitCurrency:'USD' } ] },
-          { id:'op-20261226-adelaide-canberra-handicap', match:'Adelaide Lightning – Canberra Capitals', sport:'Basquete / Austrália WNBL', market:'Handicap 8.5 (incl. prorrogação)', gameTime:'27/12 01:00', gamePhase:'auto', surebetPct:6.24, status:'pendente', legs:[
+          { id:'op-20261226-adelaide-canberra-handicap', match:'Adelaide Lightning – Canberra Capitals', sport:'Basquete / Austrália WNBL', market:'Handicap 8.5 (incl. prorrogação) — Adelaide 87-74 Canberra, margem 13, bateu Adelaide -8.5 na Pinnacle', gameTime:'27/12 01:00', gamePhase:'auto', surebetPct:6.24, status:'concluida', winnerHouse:'Pinnacle', winnerLegIndex:0, legs:[
             { id:'l1', house:'Pinnacle', selection:'Adelaide Lightning -8.5', odd:2.150, stake:319.40, currency:'EUR', profit:42.87, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Canberra Capitals +8.5', odd:2.100, stake:327.00, currency:'EUR', profit:42.87, profitCurrency:'USD' } ] },
         ];
@@ -1588,6 +1588,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
           const existingIdx = operationsByDay[SEED_DATE_KEY_26].findIndex((o) => o && o.id === seedOp.id);
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(seedOp)));
+        }
+        const SEED_DATE_KEY_27 = '2026-12-27';
+        const SEED_OPERATIONS_2026_12_27 = [
+          { id:'op-20261227-nikola-topic-rebotes', match:'HOU Rockets – OKC Thunder', sport:'Basquete / NBA', market:'Nikola Topic rebotes 3.5 (incl. prorrogação)', gameTime:'27/12 17:30', gamePhase:'auto', surebetPct:4.79, status:'pendente', legs:[
+            { id:'l1', house:'Vavada', selection:'Nikola Topic acima 3.5 rebotes', odd:2.400, stake:117.03, currency:'USD', profit:12.84, profitCurrency:'USD' },
+            { id:'l2', house:'Overtime Markets', selection:'Nikola Topic abaixo 3.5 rebotes', odd:1.860, stake:151.00, currency:'USD', profit:12.83, profitCurrency:'USD' } ] },
+        ];
+        if (!Array.isArray(operationsByDay[SEED_DATE_KEY_27])) operationsByDay[SEED_DATE_KEY_27] = [];
+        for (const seedOp of SEED_OPERATIONS_2026_12_27) {
+          const existingIdx = operationsByDay[SEED_DATE_KEY_27].findIndex((o) => o && o.id === seedOp.id);
+          if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_27].push(JSON.parse(JSON.stringify(seedOp)));
         }
 
         // ===== Operações SIMULADAS (preenchimento visual) =====
@@ -1710,9 +1721,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261226-nic-claxton-rebotes': { house: 'Pinnacle', legIndex: 0 },
           'op-20261226-kevin-huerter-assistencias': { house: 'Vavada', legIndex: 1 },
           'op-20261226-kevin-huerter-pts-ast': { house: 'Vavada', legIndex: 1 },
+          'op-20261226-kris-murray-pra': { house: 'Overtime Markets', legIndex: 1 },
+          'op-20261226-adelaide-canberra-handicap': { house: 'Pinnacle', legIndex: 0 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226j') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226k') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1723,7 +1736,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226j', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226k', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
