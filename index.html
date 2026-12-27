@@ -3874,9 +3874,13 @@ const updatedSnapshot = readFormLegsSnapshot();
       //    NBL Australia, G League, FIBA, futebol (soccer/all), NHL, MLB,
       //    NFL/NCAA football, UFC, tenis ATP/WTA.
       // 2) Sofascore events/live por esporte (basquete, futebol, tenis,
-      //    hoquei, tenis de mesa, MMA): cobre ligas fora da ESPN, ex. WNBL
-      //    (Adelaide Lightning x Canberra Capitals). Pode falhar com 403
-      //    anti-bot dependendo da rede; nesse caso fica "buscando placar".
+      //    hoquei, tenis de mesa, MMA): cobre ligas fora da ESPN. Pode
+      //    falhar com 403 anti-bot dependendo da rede.
+      // 3) ScoreBeat (app.scorebeat.net) WNBL liga 4025: a API nao libera
+      //    CORS pra fora do scorebeat.net (testado 27/12/2026: ACAO so
+      //    https://scorebeat.net; Rosetta oficial idem, so wnbl.com.au),
+      //    entao vai via proxy corsproxy.link (ACAO *, ~1,5s, testado ok
+      //    3/3) com allorigins de reserva (instavel: 500/520/timeout).
       // Casamento por nome dos times (nao so sigla NBA).
       // Atualiza a cada 15s sem reload, sempre que ha card NBA ao vivo no DOM
       // (sem depender de visibilidade/render). Hoje+ontem em paralelo +
@@ -3984,8 +3988,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       const TEAM_STOPWORDS = new Set(['fc','sc','cf','women','woman','w','men','team','club','de','do','da','the','u21','u20','u19','u18','ii','b']);
+      // Apelidos que as fontes usam diferente do card (WNBL: a casa chama
+      // Canberra Capitals, ScoreBeat/Sofascore chamam UC Capitals).
+      const TEAM_NAME_ALIASES = [
+        [/\buc capitals\b/g, 'canberra capitals'],
+        [/\buniversity of canberra capitals\b/g, 'canberra capitals'],
+      ];
       function teamTokens(text) {
-        return normalizeTeamText(text).split(' ').filter((w) => w && !TEAM_STOPWORDS.has(w));
+        let norm = normalizeTeamText(text);
+        for (const [re, rep] of TEAM_NAME_ALIASES) norm = norm.replace(re, rep);
+        return norm.split(' ').filter((w) => w && !TEAM_STOPWORDS.has(w));
       }
       // 0..1: quanto o nome do card casa com os nomes que a fonte usa
       function teamNameScore(cardTeam, sourceNames) {
@@ -4149,6 +4161,46 @@ const updatedSnapshot = readFormLegsSnapshot();
         return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: when, clockSec: null, running: false };
       }
 
+      // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
+      // score {home,away}, status live/finished/upcoming e clock
+      // {period:'Q2', sec:segundos restantes, run:relogio andando}.
+      function formatScoreBeatLiveScore(m, wanted) {
+        if (!wanted.teams || !m?.home?.name || !m?.away?.name || !m.score) return '';
+        if (m.status !== 'live' && m.status !== 'finished') return '';
+        // Nao casar jogo velho dos mesmos times (a janela traz varios dias)
+        const startMs = Date.parse(m.startsAt || '');
+        if (Number.isFinite(startMs) && (Date.now() - startMs > 12 * 60 * 60 * 1000 || startMs - Date.now() > 30 * 60 * 1000)) return '';
+        const direct = teamNameScore(wanted.teams[0], [m.home.name]) >= 0.5 && teamNameScore(wanted.teams[1], [m.away.name]) >= 0.5;
+        const swapped = !direct && teamNameScore(wanted.teams[0], [m.away.name]) >= 0.5 && teamNameScore(wanted.teams[1], [m.home.name]) >= 0.5;
+        if (!direct && !swapped) return '';
+        const scoreA = direct ? m.score.home : m.score.away;
+        const scoreB = direct ? m.score.away : m.score.home;
+        const clock = m.clock || {};
+        const period = String(clock.period || '');
+        const sec = typeof clock.sec === 'number' ? clock.sec : null;
+        let when = '';
+        let clockSec = null;
+        let running = false;
+        if (m.status === 'finished') {
+          when = 'final';
+        } else if (clock.brk && clock.brk.half) {
+          when = 'intervalo'; // ScoreBeat ja aponta Q3 10:00 parado no break
+        } else if (period && sec === 0 && !clock.run) {
+          when = period === 'Q2' ? 'intervalo' : 'fim do ' + period;
+        } else if (period) {
+          when = period;
+          if (sec !== null) {
+            const mm = Math.floor(sec / 60);
+            const ss = String(Math.floor(sec % 60)).padStart(2, '0');
+            when += ' ' + mm + ':' + ss;
+            clockSec = sec;
+            running = !!clock.run && clock.down !== false;
+          }
+        }
+        const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + scoreA + ' x ' + scoreB + ' ' + shortTeamLabel(wanted.teams[1]);
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: period, clockSec, running };
+      }
+
       function paintLiveScores() {
         document.querySelectorAll('[data-live-score-match]').forEach((el) => {
           const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
@@ -4182,14 +4234,17 @@ const updatedSnapshot = readFormLegsSnapshot();
       async function fetchLiveScoreBatch(sources, wanted, generation) {
         let foundAny = false;
         await Promise.allSettled(sources.map(async (src) => {
-          const data = await fetchJsonTimeout(src.url, 6000);
+          const data = await fetchJsonTimeout(src.url, src.type === 'scorebeat' ? 12000 : 6000);
           if (generation !== liveScoreGeneration) return; // ciclo velho
-          const items = Array.isArray(data?.events) ? data.events : [];
+          const items = src.type === 'scorebeat'
+            ? (Array.isArray(data?.days) ? data.days.flatMap((d) => Array.isArray(d?.matches) ? d.matches : []) : [])
+            : (Array.isArray(data?.events) ? data.events : []);
           for (const w of wanted) {
             if (w.kind !== src.kind && !(src.kind === 'other')) continue;
             for (const item of items) {
               let parsedScore = '';
-              if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
+              if (src.type === 'scorebeat') parsedScore = formatScoreBeatLiveScore(item, w);
+              else if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
               if (parsedScore && parsedScore.text) {
@@ -4209,8 +4264,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const targets = document.querySelectorAll('[data-live-score-match]');
         if (!targets.length) return;
         const now = Date.now();
-        // Watchdog: busca travada ha >12s nao bloqueia os proximos ciclos.
-        if (liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 12000) return;
+        // Watchdog: busca travada ha >14s nao bloqueia os proximos ciclos.
+        if (liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 14000) return;
         if (!force && now - liveScoreLastFetchAt < 5000) return;
         const generation = ++liveScoreGeneration;
         liveScoreFetchInFlight = true;
@@ -4267,6 +4322,16 @@ const updatedSnapshot = readFormLegsSnapshot();
             // redes (a falha e silenciosa e o ESPN segue valendo).
             const slug = SOFA_SLUGS[kind];
             if (slug) sources.push({ url: 'https://api.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind });
+            // ScoreBeat WNBL (liga 4025) via proxy: a API direta nao
+            // libera CORS fora do scorebeat.net. Janela ontem..amanha pra
+            // payload pequeno; tz = offset em minutos (Fortaleza -180).
+            if (kind === 'basketball') {
+              const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+              const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+              const inner = 'https://app.scorebeat.net/app/v1/leagues/4025/matches?tz=' + (-today.getTimezoneOffset()) + '&lang=en&from=' + iso(yesterday) + '&to=' + iso(tomorrow);
+              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'scorebeat', kind });
+              sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'scorebeat', kind });
+            }
           }
           if (!sources.length) return;
           await fetchLiveScoreBatch(sources, wanted, generation);
