@@ -554,6 +554,31 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
     @media(max-width:900px){.caixa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.caixa-grid{grid-template-columns:1fr}}
     @media(max-width:640px){.caixa-bar-row{grid-template-columns:86px 1fr 76px}.caixa-table{font-size:11px}}
+    /* CASAS: quadrado inteiro do cabeçalho compacto (título+KPIs) */
+    .caixa-head-card{padding:8px 10px;border-radius:13px}
+    .caixa-head{gap:8px}
+    .caixa-head-kpis{margin-top:7px;gap:6px}
+    .caixa-head-card .extra-kpi{padding:6px 8px;border-radius:9px}
+    .caixa-head-card .extra-kpi-label{font-size:8.5px;letter-spacing:.04em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .caixa-head-card .extra-kpi-value{font-size:14px;line-height:1.15;margin-top:1px;white-space:nowrap}
+    .caixa-head-card .extra-kpi-sub{font-size:9px;line-height:1.2;margin-top:1px}
+    @media(max-width:900px){
+      .caixa-head-card .caixa-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+      .caixa-head-card .extra-kpi:nth-child(-n+3){grid-column:span 2}
+      .caixa-head-card .extra-kpi:nth-child(n+4){grid-column:span 3}
+    }
+    @media(max-width:640px){
+      .caixa-head-card{padding:7px 8px}
+      .caixa-head-title{font-size:11px}
+      .caixa-head-sub{font-size:9px;line-height:1.2}
+      .caixa-rates{flex-direction:row;align-items:center;gap:5px;font-size:9px}
+      .caixa-rates label{gap:2px}
+      .caixa-rates .caixa-input{width:46px;padding:2px 4px;border-radius:6px}
+      .caixa-head-kpis{margin-top:6px;gap:5px}
+      .caixa-head-card .extra-kpi{padding:5px 6px}
+      .caixa-head-card .extra-kpi-value{font-size:12.5px}
+      .caixa-head-card .extra-kpi-sub{font-size:8.5px}
+    }
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
     #lucro-tab .lucro-daily-head { padding:10px 14px !important; }
@@ -7128,19 +7153,19 @@ const updatedSnapshot = readFormLegsSnapshot();
         el.innerHTML = `
           <div class="extra-card caixa-head-card">
             <div class="caixa-head">
-              <div class="caixa-head-text"><div class="extra-title caixa-head-title">Controle de Caixa</div>
-              <div class="extra-sub caixa-head-sub">Casas e contas · saldos em US$, € e R$ · edite direto na tabela, salva neste aparelho</div></div>
+              <div class="caixa-head-text"><div class="extra-title caixa-head-title">Controle de Caixa</div></div>
               <div class="caixa-rates">
                 <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" type="number" step="0.01" value="${rates.USD}"></label>
                 <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" type="number" step="0.01" value="${rates.EUR}"></label>
               </div>
             </div>
+            <div class="extra-sub caixa-head-sub">Casas e contas · US$ € R$ · edite na tabela, salva no aparelho</div>
             <div class="caixa-kpis caixa-head-kpis">
-              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em real</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em dólar</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">convertido pela cotação acima</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total R$</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total US$</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">pela cotação acima</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Maior saldo${maior ? ': ' + escapeHtml(maior.conta) : ''}</div><div class="extra-kpi-value">R$ ${formatAmount(maior ? toBrl(maior) : 0)}</div><div class="extra-kpi-sub">${maior ? caixaFmt(maior.valorOriginal, maior.moeda) + ' · ' + (totalBrl ? (toBrl(maior) / totalBrl * 100).toFixed(1).replace('.', ',') : '0') + '% do caixa' : ''}</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Exposição em USD + EUR</div><div class="extra-kpi-value">$${formatAmount(exposicaoUsd)}</div><div class="extra-kpi-sub">USD $${formatAmount(somaMoeda('USD'))} · EUR ${formatAmount(somaMoeda('EUR'))} € · BRL R$ ${formatAmount(somaMoeda('BRL'))}</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Contas ativas e pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Exposição USD+EUR</div><div class="extra-kpi-value">$${formatAmount(exposicaoUsd)}</div><div class="extra-kpi-sub">USD $${formatAmount(somaMoeda('USD'))} · EUR ${formatAmount(somaMoeda('EUR'))} € · BRL R$ ${formatAmount(somaMoeda('BRL'))}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Contas / pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
             </div>
           </div>
           ${(() => { const proj=caixaProjection(contas,rates); const fmtSigned=(v,cur)=>(v>=0?'+':'−')+caixaFmt(Math.abs(v),cur); const rows=proj.rows.map(r=>{ const manual=Number(r.conta.valorOriginal)||0; const projected=manual+r.finalAdj; return `<tr><td class="font-bold text-[#ffffff]">${escapeHtml(r.conta.conta)}</td><td>${caixaFmt(manual,r.conta.moeda)}</td><td class="${r.finalAdj>=0?'text-[#4ade80]':'text-rose-300'} font-bold">${fmtSigned(r.finalAdj,r.conta.moeda)}</td><td class="text-yellow-300">${caixaFmt(r.exposure,r.conta.moeda)}<span class="text-[#8fa3b8]"> (${r.pendingCount})</span></td><td class="text-[#a9bccf]">${caixaFmt(r.potential,r.conta.moeda)}</td><td class="font-bold text-[#ffffff]">${caixaFmt(projected,r.conta.moeda)}</td></tr>`; }).join(''); const unmapped=Object.keys(proj.unmapped); return `<div class="extra-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="extra-title">Saldo projetado automático por casa</div><div class="extra-sub">Base manual + ajuste das finalizadas desde ${proj.base.split('-').reverse().join('/')} · pendente não soma no projetado, aparece como exposição · edição manual nunca é sobrescrita</div></div><button type="button" class="caixa-btn" id="caixa-proj-base">Usar hoje como base</button></div><div class="overflow-x-auto mt-3"><table class="caixa-proj-table"><thead><tr><th>Conta / casa</th><th>Saldo manual</th><th>Ajuste finalizado</th><th>Exposição pendente</th><th>Retorno se bater</th><th>Saldo projetado</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="text-[#a9bccf]">Sem operações desde a base.</td></tr>'}</tbody></table></div><div class="extra-sub mt-2">Ajuste finalizado = lucro da perna vencedora − stake da perdedora. Vavada projeta em VAVADA BALEROTORRE e Pinnacle em PS3838.${unmapped.length?' Sem conta no caixa: '+escapeHtml(unmapped.join(', '))+'.':''} Se tu atualizar o saldo manual já contando um resultado, toca em “Usar hoje como base” pra não somar duas vezes.</div></div>`; })()}
