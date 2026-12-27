@@ -3868,9 +3868,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         });
       }
 
-      // ===== Placar ao vivo (NBA) nos cards AO VIVO =====
-      // Fonte publica gratuita sem chave: scoreboard da ESPN.
-      // So NBA por enquanto; outros esportes nao exibem placar.
+      // ===== Placar ao vivo em TODOS os cards AO VIVO =====
+      // Fontes publicas gratuitas sem chave, com CORS liberado:
+      // 1) ESPN scoreboard por esporte/liga (CORS *): NBA, WNBA, NCAA M/F,
+      //    NBL Australia, G League, FIBA, futebol (soccer/all), NHL, MLB,
+      //    NFL/NCAA football, UFC, tenis ATP/WTA.
+      // 2) Sofascore events/live por esporte (basquete, futebol, tenis,
+      //    hoquei, tenis de mesa, MMA): cobre ligas fora da ESPN, ex. WNBL
+      //    (Adelaide Lightning x Canberra Capitals). Pode falhar com 403
+      //    anti-bot dependendo da rede; nesse caso fica "buscando placar".
+      // Casamento por nome dos times (nao so sigla NBA).
       // Atualiza a cada 15s sem reload, sempre que ha card NBA ao vivo no DOM
       // (sem depender de visibilidade/render). Hoje+ontem em paralelo +
       // cache-bust. Falha de rede: mantem o ultimo placar.
@@ -3914,6 +3921,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       let liveScoreFetchStartedAt = 0;
       let liveScoreGeneration = 0;
       let liveScoreLastFetchAt = 0;
+      let liveScoreTriedAtByMatch = {}; // match -> 1a tentativa (fallback honesto)
 
       function normalizeTeamText(s) {
         return String(s ?? '')
@@ -3954,6 +3962,52 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function isNbaOperation(op) {
         return /\bnba\b/i.test(String(op?.sport ?? ''));
+      }
+
+      function liveScoreKind(sport) {
+        const t = normalizeTeamText(sport);
+        if (/tenis de mesa|table tennis/.test(t)) return 'tabletennis';
+        if (/basquete|basketball|nba|wnba|wnbl|nbl|ncaa/.test(t)) return 'basketball';
+        if (/futebol|soccer/.test(t)) return 'soccer';
+        if (/hoquei|hockey|nhl|vhl|khl/.test(t)) return 'hockey';
+        if (/beisebol|baseball|mlb/.test(t)) return 'baseball';
+        if (/futebol americano|nfl/.test(t)) return 'football';
+        if (/mma|ufc|boxe|boxing/.test(t)) return 'mma';
+        if (/tenis|tennis|atp|wta/.test(t)) return 'tennis';
+        return 'other';
+      }
+
+      function splitMatchTeams(match) {
+        const parts = String(match ?? '').split(/\s+(?:–|—|-|\bx\b|\bvs\.?\b)\s+/i).filter(Boolean);
+        if (parts.length < 2) return null;
+        return [parts[0].trim(), parts.slice(1).join(' ').trim()];
+      }
+
+      const TEAM_STOPWORDS = new Set(['fc','sc','cf','women','woman','w','men','team','club','de','do','da','the','u21','u20','u19','u18','ii','b']);
+      function teamTokens(text) {
+        return normalizeTeamText(text).split(' ').filter((w) => w && !TEAM_STOPWORDS.has(w));
+      }
+      // 0..1: quanto o nome do card casa com os nomes que a fonte usa
+      function teamNameScore(cardTeam, sourceNames) {
+        const card = teamTokens(cardTeam);
+        if (!card.length) return 0;
+        let best = 0;
+        for (const name of sourceNames) {
+          if (!name) continue;
+          const src = teamTokens(name);
+          if (!src.length) continue;
+          const shared = card.filter((w) => src.includes(w));
+          if (!shared.length) continue;
+          // exige token distintivo (nome proprio), nao so generico curto
+          if (!shared.some((w) => w.length >= 4)) continue;
+          best = Math.max(best, shared.length / Math.min(card.length, src.length));
+        }
+        return best;
+      }
+      function shortTeamLabel(team) {
+        const words = String(team || '').trim().split(/\s+/);
+        const label = words.length > 2 ? words.slice(0, 2).join(' ') : words.join(' ');
+        return label.length > 18 ? label.slice(0, 18) : label;
       }
 
       function liveScoreTextForMatch(match) {
@@ -4021,11 +4075,88 @@ const updatedSnapshot = readFormLegsSnapshot();
         };
       }
 
+
+      // ESPN generico (qualquer liga/esporte): casa por nome dos times.
+      function formatEspnGenericLiveScore(ev, wanted) {
+        const comp = ev?.competitions?.[0];
+        const competitors = comp?.competitors || [];
+        if (competitors.length < 2 || !wanted.teams) return '';
+        const namesOf = (c) => [c?.team?.displayName, c?.team?.shortDisplayName, c?.team?.name, c?.team?.location, c?.team?.abbreviation, c?.athlete?.displayName, c?.athlete?.shortName];
+        let best = null;
+        for (let i = 0; i < competitors.length; i++) {
+          for (let j = 0; j < competitors.length; j++) {
+            if (i === j) continue;
+            const sa = teamNameScore(wanted.teams[0], namesOf(competitors[i]));
+            const sb = teamNameScore(wanted.teams[1], namesOf(competitors[j]));
+            if (sa >= 0.5 && sb >= 0.5 && (!best || sa + sb > best.total)) {
+              best = { total: sa + sb, cA: competitors[i], cB: competitors[j] };
+            }
+          }
+        }
+        if (!best) return '';
+        const status = comp?.status || ev?.status || {};
+        const state = status?.type?.state || '';
+        if (state === 'pre') return '';
+        const detail = String(status?.type?.shortDetail || status?.type?.detail || '');
+        const period = Number(status?.period) || 0;
+        const clock = String(status?.displayClock || '').trim();
+        let when = '';
+        if (state === 'post' || /final/i.test(detail)) when = 'final';
+        else if (/halftime/i.test(detail)) when = 'intervalo';
+        else if (wanted.kind === 'basketball' && period) {
+          when = (period > 4 ? 'OT' + (period - 4) : 'Q' + period) + (clock ? ' ' + clock : '');
+          if (/end of/i.test(detail)) when = 'fim do ' + (period > 4 ? 'OT' + (period - 4) : 'Q' + period);
+        } else if (wanted.kind === 'hockey' && period) when = 'P' + period + (clock ? ' ' + clock : '');
+        else if (clock && clock !== '0:00') when = clock;
+        else if (detail) when = detail.replace(/^(In Progress|Live)\s*-?\s*/i, '');
+        const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + (best.cA.score ?? '0') + ' x ' + (best.cB.score ?? '0') + ' ' + shortTeamLabel(wanted.teams[1]);
+        let clockSec = null;
+        const cm = clock.match(/^(\d+):(\d{1,2})(?:\.\d+)?$/);
+        if (cm) clockSec = parseInt(cm[1], 10) * 60 + parseInt(cm[2], 10);
+        const running = wanted.kind === 'basketball' && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period, clockSec, running };
+      }
+
+      // Sofascore events/live: cobre ligas fora da ESPN (WNBL, VHL, tenis
+      // de mesa...). Estrutura: homeTeam/awayTeam + homeScore.current.
+      function formatSofascoreLiveScore(ev, wanted) {
+        if (!wanted.teams || !ev?.homeTeam || !ev?.awayTeam) return '';
+        const homeNames = [ev.homeTeam.name, ev.homeTeam.shortName];
+        const awayNames = [ev.awayTeam.name, ev.awayTeam.shortName];
+        const direct = teamNameScore(wanted.teams[0], homeNames) >= 0.5 && teamNameScore(wanted.teams[1], awayNames) >= 0.5;
+        const swapped = !direct && teamNameScore(wanted.teams[0], awayNames) >= 0.5 && teamNameScore(wanted.teams[1], homeNames) >= 0.5;
+        if (!direct && !swapped) return '';
+        const st = ev.status || {};
+        if (st.type === 'notstarted' || st.type === 'canceled' || st.type === 'postponed') return '';
+        const homeScore = ev.homeScore?.current ?? 0;
+        const awayScore = ev.awayScore?.current ?? 0;
+        const scoreA = direct ? homeScore : awayScore;
+        const scoreB = direct ? awayScore : homeScore;
+        let when = '';
+        const desc = String(st.description || '');
+        if (st.type === 'finished' || /ended|finished/i.test(desc)) when = 'final';
+        else if (/halftime/i.test(desc)) when = 'intervalo';
+        else {
+          const q = desc.match(/(\d)(?:st|nd|rd|th) quarter/i);
+          const h = desc.match(/(\d)(?:st|nd) half/i);
+          const set = desc.match(/(\d)(?:st|nd|rd|th|th) set/i);
+          if (q) when = 'Q' + q[1];
+          else if (h) when = h[1] + 'º tempo';
+          else if (set) when = 'set ' + set[1];
+          else if (desc && !/inprogress|live/i.test(desc)) when = desc;
+        }
+        const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + scoreA + ' x ' + scoreB + ' ' + shortTeamLabel(wanted.teams[1]);
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: when, clockSec: null, running: false };
+      }
+
       function paintLiveScores() {
         document.querySelectorAll('[data-live-score-match]').forEach((el) => {
           const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
           const label = el.querySelector('[data-live-score-text]');
-          if (label) label.textContent = text || 'buscando placar…';
+          if (label) {
+            const triedAt = liveScoreTriedAtByMatch[normalizeTeamText(el.getAttribute('data-live-score-match'))] || 0;
+            label.textContent = text || (triedAt && Date.now() - triedAt > 90000 ? 'buscando placar… (fonte ainda sem esse jogo)' : 'buscando placar…');
+          }
           el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
       }
@@ -4051,12 +4182,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       async function fetchLiveScoreBatch(sources, wanted, generation) {
         let foundAny = false;
         await Promise.allSettled(sources.map(async (src) => {
-          const data = await fetchJsonTimeout(src.url, 5000);
+          const data = await fetchJsonTimeout(src.url, 6000);
           if (generation !== liveScoreGeneration) return; // ciclo velho
           const items = Array.isArray(data?.events) ? data.events : [];
           for (const w of wanted) {
+            if (w.kind !== src.kind && !(src.kind === 'other')) continue;
             for (const item of items) {
-              const parsedScore = formatEspnLiveScore(item, w.abbrs);
+              let parsedScore = '';
+              if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
+              else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
+              else parsedScore = formatEspnGenericLiveScore(item, w);
               if (parsedScore && parsedScore.text) {
                 liveScoreByMatch[normalizeTeamText(w.match)] = parsedScore.text;
                 liveScoreInfoByMatch[normalizeTeamText(w.match)] = { ...parsedScore, fetchedAt: Date.now() };
@@ -4093,18 +4228,48 @@ const updatedSnapshot = readFormLegsSnapshot();
           const fmt = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
           const today = new Date();
           const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-          const espnBase = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=';
           const wanted = [];
+          const kinds = new Set();
           targets.forEach((el) => {
             const match = el.getAttribute('data-live-score-match');
-            const abbrs = nbaMatchAbbrs(match);
-            if (abbrs) wanted.push({ match, abbrs });
+            const sport = el.getAttribute('data-live-score-sport') || '';
+            const kind = liveScoreKind(sport);
+            kinds.add(kind);
+            const key = normalizeTeamText(match);
+            if (!liveScoreTriedAtByMatch[key]) liveScoreTriedAtByMatch[key] = Date.now();
+            wanted.push({ match, sport, kind, teams: splitMatchTeams(match), abbrs: kind === 'basketball' ? nbaMatchAbbrs(match) : null });
           });
           if (!wanted.length) return;
-          await fetchLiveScoreBatch([
-            { url: espnBase + fmt(today) },
-            { url: espnBase + fmt(yesterday) },
-          ], wanted, generation);
+          // ESPN por esporte (CORS *). Datas hoje+ontem: jogo da madrugada
+          // ainda conta como ontem no fuso ET da ESPN. Data unica por
+          // chamada (intervalo retorna HTTP 400, testado 26/12/2026).
+          const ESPN_PATHS = {
+            basketball: ['basketball/nba', 'basketball/wnba', 'basketball/mens-college-basketball', 'basketball/womens-college-basketball', 'basketball/nbl', 'basketball/nba-development', 'basketball/fiba'],
+            soccer: ['soccer/all'],
+            hockey: ['hockey/nhl'],
+            baseball: ['baseball/mlb'],
+            football: ['football/nfl', 'football/college-football'],
+            mma: ['mma/ufc'],
+            tennis: ['tennis/atp', 'tennis/wta'],
+            tabletennis: [],
+            other: [],
+          };
+          const SOFA_SLUGS = { basketball: 'basketball', soccer: 'football', hockey: 'ice-hockey', tennis: 'tennis', tabletennis: 'table-tennis', mma: 'mma', baseball: 'baseball', football: 'american-football' };
+          const sources = [];
+          for (const kind of kinds) {
+            for (const path of (ESPN_PATHS[kind] || [])) {
+              const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
+              sources.push({ url: base + fmt(today), type: 'espn', kind });
+              sources.push({ url: base + fmt(yesterday), type: 'espn', kind });
+            }
+            // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
+            // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
+            // redes (a falha e silenciosa e o ESPN segue valendo).
+            const slug = SOFA_SLUGS[kind];
+            if (slug) sources.push({ url: 'https://api.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind });
+          }
+          if (!sources.length) return;
+          await fetchLiveScoreBatch(sources, wanted, generation);
         } catch {
           // Mantem ultimo placar; proximo ciclo tenta de novo.
         } finally {
@@ -4255,8 +4420,8 @@ const updatedSnapshot = readFormLegsSnapshot();
                       : '';
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
-                    const liveScore = sched.state === 'ao_vivo' && isNbaOperation(op)
-                      ? `<div data-live-score-match="${escapeHtml(op.match)}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                    const liveScore = sched.state === 'ao_vivo'
+                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
                       : '';
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}`;
                   })()}
@@ -4315,7 +4480,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               </tr>`;
           })
           .join('');
-        // Card NBA ao vivo na tela: busca placar ja (trava curta de 5s)
+        // Card ao vivo na tela: busca placar ja (trava curta de 5s)
         if (tbody.querySelector('[data-live-score-match]')) refreshLiveScores(false);
       }
 
