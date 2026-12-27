@@ -532,6 +532,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .caixa-pill{padding:5px 10px;border-radius:99px;border:1px solid #3a4a5c;color:#a9bccf;font-size:11px;font-weight:700;cursor:pointer;background:transparent}
     .caixa-pill.is-active{background:#fff;color:#16202b}
     .caixa-btn{padding:7px 12px;border-radius:9px;border:1px solid #3a4a5c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;background:#2b3b4d}
+    /* Cabeçalho CASAS compacto: título curto + subtítulo com o restante, cotações ao lado */
+    .caixa-head-card{padding:11px 14px}
+    .caixa-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .caixa-head-text{min-width:0}
+    .caixa-head-title{font-size:12.5px;letter-spacing:.06em;line-height:1.15;white-space:nowrap}
+    .caixa-head-sub{font-size:10.5px;line-height:1.3;margin-top:2px}
+    .caixa-rates{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:11px;color:#a9bccf}
+    .caixa-rates label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+    .caixa-rates .caixa-input{width:62px;padding:3px 6px}
+    .caixa-head-kpis{margin-top:10px}
+    #casas-content>*+*{margin-top:10px}
+    @media(max-width:640px){
+      .caixa-head-card{padding:9px 11px}
+      .caixa-head{gap:8px}
+      .caixa-head-title{font-size:11.5px;letter-spacing:.04em}
+      .caixa-head-sub{font-size:10px}
+      .caixa-rates{flex-direction:column;align-items:flex-end;gap:4px;font-size:10px}
+      .caixa-rates .caixa-input{width:56px;padding:2px 5px}
+      .caixa-head-kpis{margin-top:8px}
+    }
     @media(max-width:900px){.caixa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.caixa-grid{grid-template-columns:1fr}}
     @media(max-width:640px){.caixa-bar-row{grid-template-columns:86px 1fr 76px}.caixa-table{font-size:11px}}
 
@@ -7106,16 +7126,16 @@ const updatedSnapshot = readFormLegsSnapshot();
           </tr>`;
         }).join('');
         el.innerHTML = `
-          <div class="extra-card">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div><div class="extra-title">Controle de Caixa — Casas e Contas</div>
-              <div class="extra-sub">Saldos por conta em US$, € e R$ · edite direto na tabela, salva neste aparelho</div></div>
-              <div class="flex items-center gap-2 text-[11px] text-[#a9bccf]">
-                <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" style="width:72px" type="number" step="0.01" value="${rates.USD}"></label>
-                <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" style="width:72px" type="number" step="0.01" value="${rates.EUR}"></label>
+          <div class="extra-card caixa-head-card">
+            <div class="caixa-head">
+              <div class="caixa-head-text"><div class="extra-title caixa-head-title">Controle de Caixa</div>
+              <div class="extra-sub caixa-head-sub">Casas e contas · saldos em US$, € e R$ · edite direto na tabela, salva neste aparelho</div></div>
+              <div class="caixa-rates">
+                <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" type="number" step="0.01" value="${rates.USD}"></label>
+                <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" type="number" step="0.01" value="${rates.EUR}"></label>
               </div>
             </div>
-            <div class="caixa-kpis mt-4">
+            <div class="caixa-kpis caixa-head-kpis">
               <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em real</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Saldo total em dólar</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">convertido pela cotação acima</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Maior saldo${maior ? ': ' + escapeHtml(maior.conta) : ''}</div><div class="extra-kpi-value">R$ ${formatAmount(maior ? toBrl(maior) : 0)}</div><div class="extra-kpi-sub">${maior ? caixaFmt(maior.valorOriginal, maior.moeda) + ' · ' + (totalBrl ? (toBrl(maior) / totalBrl * 100).toFixed(1).replace('.', ',') : '0') + '% do caixa' : ''}</div></div>
