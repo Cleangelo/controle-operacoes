@@ -246,6 +246,59 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .caixa-proj-metric-value{font-size:12.5px}
     }
 
+    /* CASAS simplificado: só apostado por casa, clique abre as abertas */
+    .caixa-proj-card{padding:10px 12px}
+    .caixa-proj-head{align-items:center}
+    .caixa-proj-base-btn{min-height:34px;padding:7px 10px;font-size:11px;box-shadow:none}
+    .caixa-proj-list{gap:6px;margin-top:8px}
+    .caixa-apostado-row{border:1px solid #334354;border-radius:11px;background:rgba(10,18,28,.28);overflow:hidden;min-width:0}
+    .caixa-apostado-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:10px 11px;background:transparent;border:0;color:#fff;cursor:pointer;text-align:left;touch-action:manipulation;min-height:48px}
+    .caixa-apostado-btn:active{background:rgba(255,255,255,.05)}
+    .caixa-apostado-house{font-size:13px;font-weight:900;letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
+    .caixa-apostado-hint{display:block;margin-top:1px;font-size:10px;font-weight:700;color:#8fa3b8}
+    .caixa-apostado-right{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
+    .caixa-apostado-label{display:block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#facc15}
+    .caixa-apostado-value{display:block;font-size:17px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+    .caixa-apostado-chevron{font-size:18px;line-height:1;color:#a9bccf;transition:transform .15s ease}
+    .caixa-apostado-row.is-open .caixa-apostado-chevron{transform:rotate(180deg)}
+    .caixa-apostas-abertas{border-top:1px solid #2b3b4d;padding:4px 11px 8px}
+    .caixa-aposta-aberta{padding:7px 0;border-top:1px solid rgba(51,67,84,.55)}
+    .caixa-aposta-aberta:first-child{border-top:0}
+    .caixa-aposta-match{font-size:12px;font-weight:800;color:#fff;line-height:1.3;overflow-wrap:anywhere}
+    .caixa-aposta-meta{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:2px;font-size:11px;color:#a9bccf;line-height:1.35;font-variant-numeric:tabular-nums}
+    .caixa-aposta-meta b{color:#e2e8f0}
+    .caixa-aposta-live{color:#f87171;font-weight:900}
+    .caixa-aposta-pend{color:#facc15;font-weight:900}
+    /* Saldos detalhados: cards que cabem no celular, sem tabela estendida */
+    .caixa-detail-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+    .caixa-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .caixa-detail-list{display:flex;flex-direction:column;gap:7px;margin-top:10px;min-width:0}
+    .caixa-detail-row{display:grid;grid-template-columns:minmax(140px,1.35fr) 82px 128px minmax(128px,1fr) 62px 104px 34px;grid-template-areas:"name moeda valor equiv pct status remove";align-items:center;gap:7px;border:1px solid #334354;border-radius:11px;background:rgba(10,18,28,.24);padding:8px;min-width:0;box-sizing:border-box}
+    .caixa-detail-name{grid-area:name;min-width:0}
+    .caixa-detail-moeda{grid-area:moeda;min-width:0}
+    .caixa-detail-valor{grid-area:valor;min-width:0}
+    .caixa-detail-equiv{grid-area:equiv;min-width:0;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
+    .caixa-detail-equiv b{display:block;color:#fff;font-size:12px;white-space:nowrap}
+    .caixa-detail-equiv span{display:block;color:#8fa3b8;font-size:10.5px;white-space:nowrap}
+    .caixa-detail-pct{grid-area:pct;text-align:right;color:#a9bccf;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .caixa-detail-status{grid-area:status;min-width:0}
+    .caixa-detail-remove{grid-area:remove;display:flex;justify-content:flex-end}
+    .caixa-detail-row .caixa-input,.caixa-detail-row .caixa-select{min-height:38px;font-size:13px;min-width:0}
+    .caixa-detail-remove .caixa-btn{width:32px;height:38px;padding:0;font-size:16px;line-height:1}
+    .caixa-detail-empty{color:#a9bccf;font-size:12px;padding:8px 2px}
+    @media(max-width:640px){
+      .caixa-proj-head{flex-direction:row;gap:8px}
+      .caixa-proj-base-btn{width:auto;min-height:38px;font-size:11px;padding:7px 9px}
+      .caixa-apostado-value{font-size:16px}
+      .caixa-detail-row{grid-template-columns:68px minmax(0,1fr) 96px 32px;grid-template-areas:"name name name remove" "moeda valor status status" "equiv equiv equiv pct";gap:6px;padding:8px}
+      .caixa-detail-row .caixa-input,.caixa-detail-row .caixa-select{font-size:16px;min-height:42px;padding:6px 7px}
+      .caixa-detail-equiv{text-align:left;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+      .caixa-detail-equiv b,.caixa-detail-equiv span{display:inline}
+      .caixa-detail-pct{align-self:center}
+      .caixa-detail-actions{width:100%}
+      .caixa-detail-actions .caixa-pill,.caixa-detail-actions .caixa-btn{min-height:36px}
+    }
+
 
     /* Detalhamento diário (Progressão de Lucro) */
     .lucro-daily-wrap { overflow: auto; max-height: 72vh; scrollbar-gutter: stable; }
@@ -7062,6 +7115,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         { id:'c17', conta:'OVERTIME', moeda:'USD', valorOriginal:589, status:'' }
       ];
       let caixaFilter = 'ALL';
+      let caixaApostadoAbertoId = '';
       function caixaLoad() {
         // Migração 26/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
         // pelos valores atuais (17 contas), para quem já abriu a aba com os defaults velhos.
@@ -7130,8 +7184,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         const base = caixaProjBaseDay();
         const snapshot = caixaProjSnapshot();
         const accounted = snapshot ? snapshot.accountedFinal : {};
-        const byId = {}; contas.forEach(c=>byId[c.id]={conta:c, finalAdj:0, exposure:0, potential:0, finalCount:0, pendingCount:0, accountedCount:0});
+        const byId = {}; contas.forEach(c=>byId[c.id]={conta:c, finalAdj:0, exposure:0, potential:0, finalCount:0, pendingCount:0, accountedCount:0, pendingBets:[]});
         const unmapped = {};
+        const unmappedPending = {};
         const seenFinalKeys = new Set();
         for (const [day, ops] of Object.entries(operationsByDay || {})) {
           if (!Array.isArray(ops)) continue;
@@ -7142,9 +7197,16 @@ const updatedSnapshot = readFormLegsSnapshot();
               const acc=caixaAccountForHouse(leg.house, contas);
               const stake=Number(leg.stake)||0, profit=Number(leg.profit)||0;
               if (!acc) {
-                // Pendente/finalizada nova sem conta no caixa: avisa. Finalizada antiga
-                // (antes da base e sem snapshot) não entra no aviso nem no ajuste.
-                if ((stake||profit) && (op.status!=='concluida' || snapshot || day>=base)) unmapped[canonicalHouseName(leg.house||'?')]=(unmapped[canonicalHouseName(leg.house||'?')]||0)+1;
+                // Sem conta no caixa: pendente ainda aparece no apostado (em US$).
+                const houseName = canonicalHouseName(leg.house||'?');
+                if (op.status!=='concluida' && stake>0) {
+                  const recU = unmappedPending[houseName] || (unmappedPending[houseName]={conta:{id:'sem-conta:'+houseName,conta:houseName,moeda:'USD'},finalAdj:0,exposure:0,potential:0,finalCount:0,pendingCount:0,accountedCount:0,pendingBets:[],semConta:true});
+                  recU.exposure += caixaConvert(stake, leg.currency, 'USD', rates);
+                  recU.pendingCount++;
+                  recU.pendingBets.push({day,op,leg});
+                } else if ((stake||profit) && (snapshot || day>=base)) {
+                  unmapped[houseName]=(unmapped[houseName]||0)+1;
+                }
                 return;
               }
               const rec=byId[acc.id];
@@ -7170,6 +7232,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                 rec.exposure += caixaConvert(stake, leg.currency, acc.moeda, rates);
                 rec.potential += caixaConvert(stake, leg.currency, acc.moeda, rates) + caixaConvert(profit, leg.profitCurrency||leg.currency, acc.moeda, rates);
                 rec.pendingCount++;
+                if (stake>0) rec.pendingBets.push({day,op,leg});
               }
             });
           }
@@ -7184,7 +7247,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           rec.finalCount++;
         }
         const touched = new Set(snapshot && Array.isArray(snapshot.accountIds) ? snapshot.accountIds : []);
-        return { base, snapshot, rows:Object.values(byId).filter(r=>r.finalCount||r.pendingCount||touched.has(r.conta.id)), unmapped };
+        return { base, snapshot, rows:Object.values(byId).filter(r=>r.finalCount||r.pendingCount||touched.has(r.conta.id)), unmapped, unmappedRows:Object.values(unmappedPending) };
       }
       function caixaConsolidateBase(contas, rates) {
         // "Usar hoje como base": grava o saldo projetado de cada casa como novo
@@ -7257,16 +7320,15 @@ const updatedSnapshot = readFormLegsSnapshot();
         const visible = contas.filter(c => caixaFilter === 'ALL' || c.moeda === caixaFilter);
         const rows = visible.map(c => {
           const brl = toBrl(c), usd = rates.USD ? brl / rates.USD : 0, pct = totalBrl ? brl / totalBrl * 100 : 0;
-          return `<tr>
-            <td><input class="caixa-input caixa-name" data-caixa-field="conta" data-caixa-id="${c.id}" value="${escapeHtml(c.conta)}"></td>
-            <td><select class="caixa-select" data-caixa-field="moeda" data-caixa-id="${c.id}">${['USD','EUR','BRL'].map(m => `<option value="${m}"${c.moeda === m ? ' selected' : ''}>${m}</option>`).join('')}</select></td>
-            <td><input class="caixa-input" type="number" step="0.01" data-caixa-field="valorOriginal" data-caixa-id="${c.id}" value="${Number(c.valorOriginal) || 0}"></td>
-            <td class="font-bold text-[#ffffff]">R$ ${formatAmount(brl)}</td>
-            <td class="text-[#a9bccf]">$${formatAmount(usd)}</td>
-            <td class="text-[#a9bccf]">${pct.toFixed(1).replace('.', ',')}%</td>
-            <td><select class="caixa-select" data-caixa-field="status" data-caixa-id="${c.id}"><option value=""${!c.status ? ' selected' : ''}>—</option><option value="aposta"${c.status === 'aposta' ? ' selected' : ''}>Aposta</option><option value="saque"${c.status === 'saque' ? ' selected' : ''}>Saque</option></select></td>
-            <td><button type="button" class="caixa-btn" data-caixa-remove="${c.id}" title="Remover conta">×</button></td>
-          </tr>`;
+          return `<div class="caixa-detail-row">
+            <div class="caixa-detail-name"><input class="caixa-input caixa-name" data-caixa-field="conta" data-caixa-id="${c.id}" value="${escapeHtml(c.conta)}" aria-label="Nome da conta"></div>
+            <div class="caixa-detail-moeda"><select class="caixa-select" data-caixa-field="moeda" data-caixa-id="${c.id}" aria-label="Moeda">${['USD','EUR','BRL'].map(m => `<option value="${m}"${c.moeda === m ? ' selected' : ''}>${m}</option>`).join('')}</select></div>
+            <div class="caixa-detail-valor"><input class="caixa-input" type="number" inputmode="decimal" step="0.01" data-caixa-field="valorOriginal" data-caixa-id="${c.id}" value="${Number(c.valorOriginal) || 0}" aria-label="Valor"></div>
+            <div class="caixa-detail-equiv"><b>R$ ${formatAmount(brl)}</b><span>$${formatAmount(usd)}</span></div>
+            <div class="caixa-detail-pct">${pct.toFixed(1).replace('.', ',')}%</div>
+            <div class="caixa-detail-status"><select class="caixa-select" data-caixa-field="status" data-caixa-id="${c.id}" aria-label="Status"><option value=""${!c.status ? ' selected' : ''}>—</option><option value="aposta"${c.status === 'aposta' ? ' selected' : ''}>Aposta</option><option value="saque"${c.status === 'saque' ? ' selected' : ''}>Saque</option></select></div>
+            <div class="caixa-detail-remove"><button type="button" class="caixa-btn" data-caixa-remove="${c.id}" title="Remover conta" aria-label="Remover conta">×</button></div>
+          </div>`;
         }).join('');
         el.innerHTML = `
           <div class="extra-card caixa-head-card">
@@ -7286,24 +7348,76 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="extra-kpi"><div class="extra-kpi-label">Contas / pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
             </div>
           </div>
-          ${(() => { const proj=caixaProjection(contas,rates); const fmtSigned=(v,cur)=>(Math.abs(v)<0.005?'':(v>0?'+':'−'))+caixaFmt(Math.abs(v),cur); const baseLabel=proj.base.split('-').reverse().join('/'); const snap=proj.snapshot; const snapLabel=snap&&snap.at?new Date(snap.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''; const rows=proj.rows.map(r=>{ const manual=Number(r.conta.valorOriginal)||0; const projected=manual+r.finalAdj; const livre=projected-r.exposure; const cur=r.conta.moeda; const metric=(label,value,cls,note)=>`<div class="caixa-proj-metric"><span class="caixa-proj-metric-label">${label}</span><span class="caixa-proj-metric-value ${cls||''}">${value}</span>${note?`<span class="caixa-proj-metric-note">${note}</span>`:''}</div>`; return `<div class="caixa-proj-row"><div class="caixa-proj-row-head"><div class="caixa-proj-house">${escapeHtml(r.conta.conta)}</div><div class="caixa-proj-total"><span class="caixa-proj-total-label">Saldo projetado</span><span class="caixa-proj-total-value">${caixaFmt(projected,cur)}</span></div></div><div class="caixa-proj-metrics">${metric('Saldo manual',caixaFmt(manual,cur))}${metric('Ajuste finalizado',fmtSigned(r.finalAdj,cur),r.finalAdj>0.004?'text-[#4ade80]':(r.finalAdj<-0.004?'text-rose-300':''))}${metric('Apostado pendente',caixaFmt(r.exposure,cur),'text-yellow-300',r.pendingCount?r.pendingCount+(r.pendingCount===1?' aposta':' apostas'):'nenhuma')}${metric('Livre',caixaFmt(livre,cur),livre<0?'text-rose-300':'','projetado − apostado')}${metric('Retorno se bater',caixaFmt(r.potential,cur),'text-[#a9bccf]','stake + lucro')}</div></div>`; }).join(''); const unmapped=Object.keys(proj.unmapped); return `<div class="extra-card caixa-proj-card"><div class="caixa-proj-head"><div class="caixa-proj-head-text"><div class="extra-title">Saldo projetado automático por casa</div><div class="extra-sub">Projetado = saldo manual + ajuste das finalizadas desde ${baseLabel}. O apostado pendente já está dentro do projetado: fica reservado em “apostado” e fora do “livre”, sem somar de novo.</div></div><button type="button" class="caixa-proj-base-btn" id="caixa-proj-base" aria-label="Usar hoje como base: consolidar o saldo projetado de cada casa no saldo manual, mantendo o apostado pendente reservado">Usar hoje como base</button></div>${snapLabel?`<div class="caixa-proj-status">Base consolidada em ${snapLabel}: o projetado virou saldo manual e o apostado pendente continua reservado. Clicar de novo não duplica.</div>`:''}<div class="caixa-proj-list">${rows||'<div class="caixa-proj-empty">Sem operações desde a base.</div>'}</div><div class="extra-sub mt-2">“Usar hoje como base” grava o projetado de cada casa como novo saldo manual, levando em conta quanto está alocado/apostado em cada uma. Quando a pendente finalizar, entra só o lucro se bater, ou sai a stake se perder. Vavada projeta em VAVADA BALEROTORRE e Pinnacle em PS3838.${unmapped.length?' Sem conta no caixa: '+escapeHtml(unmapped.join(', '))+'.':''}</div></div>`; })()}
+          ${(() => {
+            const proj = caixaProjection(contas, rates);
+            const fmtStake = (v, cur) => {
+              const c = String(cur || 'USD').toUpperCase();
+              if (c === 'USD' || c === 'EUR' || c === 'BRL') return caixaFmt(v, c);
+              return formatAmount(v) + ' ' + c;
+            };
+            const fmtWhen = (op, day) => {
+              const raw = op.gameTime || '';
+              const d = raw ? new Date(raw) : null;
+              if (d && !isNaN(d.getTime())) {
+                const when = d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', '');
+                const live = d.getTime() <= Date.now();
+                return '<span class="' + (live ? 'caixa-aposta-live' : 'caixa-aposta-pend') + '">' + (live ? 'AO VIVO' : 'PENDENTE') + '</span><span>' + when + '</span>';
+              }
+              const parts = String(day || '').split('-');
+              const when = parts.length === 3 ? parts[2] + '/' + parts[1] : '';
+              return '<span class="caixa-aposta-pend">PENDENTE</span>' + (when ? '<span>' + when + '</span>' : '');
+            };
+            const apostadoRows = [...proj.rows, ...(proj.unmappedRows || [])]
+              .filter(r => r.pendingCount > 0 && r.exposure > 0.004)
+              .sort((a, b) => caixaConvert(b.exposure, b.conta.moeda, 'USD', rates) - caixaConvert(a.exposure, a.conta.moeda, 'USD', rates));
+            const totalApostadoUsd = apostadoRows.reduce((a, r) => a + caixaConvert(r.exposure, r.conta.moeda, 'USD', rates), 0);
+            const rowsHtml = apostadoRows.map(r => {
+              const open = caixaApostadoAbertoId === r.conta.id;
+              const bets = [...(r.pendingBets || [])]
+                .sort((a, b) => String(a.op.gameTime || a.day).localeCompare(String(b.op.gameTime || b.day)))
+                .map(({ day, op, leg }) => `<div class="caixa-aposta-aberta">
+                    <div class="caixa-aposta-match">${escapeHtml(op.match || 'Operação')}</div>
+                    <div class="caixa-aposta-meta">${fmtWhen(op, day)}<span>${escapeHtml([op.market, leg.selection].filter(Boolean).join(' · '))}</span><span>odd <b>${escapeHtml(String(leg.odd ?? ''))}</b></span><span>stake <b>${fmtStake(leg.stake, leg.currency)}</b></span>${Number(leg.profit) ? `<span>lucro <b>${fmtStake(leg.profit, leg.profitCurrency || leg.currency)}</b></span>` : ''}</div>
+                  </div>`).join('');
+              return `<div class="caixa-apostado-row${open ? ' is-open' : ''}">
+                <button type="button" class="caixa-apostado-btn" data-caixa-apostado="${escapeHtml(r.conta.id)}" aria-expanded="${open ? 'true' : 'false'}">
+                  <span><span class="caixa-apostado-house">${escapeHtml(r.conta.conta)}</span><span class="caixa-apostado-hint">${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} · toque para ${open ? 'fechar' : 'ver'}</span></span>
+                  <span class="caixa-apostado-right"><span><span class="caixa-apostado-label">Apostado</span><span class="caixa-apostado-value">${caixaFmt(r.exposure, r.conta.moeda)}</span></span><span class="caixa-apostado-chevron">⌄</span></span>
+                </button>
+                ${open ? `<div class="caixa-apostas-abertas">${bets || '<div class="caixa-aposta-meta">Nenhuma aposta aberta.</div>'}</div>` : ''}
+              </div>`;
+            }).join('');
+            return `<div class="extra-card caixa-proj-card">
+              <div class="caixa-proj-head">
+                <div class="caixa-proj-head-text"><div class="extra-title">Apostado por casa</div><div class="extra-sub">Total apostado $${formatAmount(totalApostadoUsd)} · toque numa casa para ver as apostas abertas</div></div>
+                <button type="button" class="caixa-proj-base-btn" id="caixa-proj-base" aria-label="Usar hoje como base">Usar hoje como base</button>
+              </div>
+              <div class="caixa-proj-list">${rowsHtml || '<div class="caixa-proj-empty">Nenhuma aposta aberta.</div>'}</div>
+            </div>`;
+          })()}
           <div class="caixa-grid">
             <div class="extra-card"><div class="extra-title">Saldo por conta / casa (US$)</div><div class="mt-3">${bars}</div></div>
             <div class="extra-card"><div class="extra-title">Distribuição por moeda (R$)</div><div class="mt-3">${dist}</div></div>
           </div>
           <div class="extra-card">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="caixa-detail-head">
               <div><div class="extra-title">Saldos detalhados por lugar</div><div class="extra-sub">Nome, moeda, valor e status editáveis</div></div>
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="caixa-detail-actions">
                 ${['ALL','USD','EUR','BRL'].map(f => `<button type="button" class="caixa-pill${caixaFilter === f ? ' is-active' : ''}" data-caixa-filter="${f}">${f === 'ALL' ? 'TODAS' : f}</button>`).join('')}
                 <button type="button" class="caixa-btn caixa-add-btn" id="caixa-add">+ Nova conta / casa</button>
                 <button type="button" class="caixa-btn" id="caixa-reset">Restaurar valores</button>
               </div>
             </div>
-            <div class="overflow-x-auto mt-3"><table class="caixa-table"><colgroup><col style="width:21%"><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:8%"><col style="width:12%"><col style="width:5%"></colgroup><thead><tr><th>Conta / casa</th><th>Moeda</th><th>Valor original</th><th>Equivalente R$</th><th>Equivalente US$</th><th>% do caixa</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="text-[#a9bccf]">Sem contas neste filtro.</td></tr>'}</tbody></table></div>
+            <div class="caixa-detail-list">${rows || '<div class="caixa-detail-empty">Sem contas neste filtro.</div>'}</div>
+          </div>
           </div>`;
         const persist = () => caixaSave(contas, rates);
         document.getElementById('caixa-proj-base')?.addEventListener('click', () => { caixaConsolidateBase(contas, rates); renderCasasTab(); });
+        el.querySelectorAll('[data-caixa-apostado]').forEach(b => b.addEventListener('click', () => {
+          const id = b.dataset.caixaApostado;
+          caixaApostadoAbertoId = caixaApostadoAbertoId === id ? '' : id;
+          renderCasasTab();
+        }));
         el.querySelectorAll('[data-caixa-field]').forEach(inp => inp.addEventListener('change', () => {
           const c = contas.find(x => x.id === inp.dataset.caixaId); if (!c) return;
           const f = inp.dataset.caixaField;
