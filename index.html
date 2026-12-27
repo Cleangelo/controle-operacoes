@@ -1571,10 +1571,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-cashout-vavada', match:'Vavada — cashout', sport:'Cashout', market:'Lucro de cashout', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
             { id:'l1', house:'Vavada', selection:'Lucro do cashout', odd:1.00, stake:0, currency:'USD', profit:4.00, profitCurrency:'USD' } ] },
           { id:'op-20261226-adelaide-canberra-handicap', match:'Adelaide Lightning – Canberra Capitals', sport:'Basquete / Austrália WNBL', market:'Handicap 8.5 (incl. prorrogação)', gameTime:'27/12 01:00', gamePhase:'auto', surebetPct:6.24, status:'pendente', legs:[
-            { id:'l1', house:'Pinnacle', selection:'Adelaide Lightning -8.5', odd:2.150, stake:319.40, currency:'EUR', profit:40.31, profitCurrency:'EUR' },
-            { id:'l2', house:'Vavada', selection:'Canberra Capitals +8.5', odd:2.100, stake:327.00, currency:'EUR', profit:40.30, profitCurrency:'EUR' } ] },
-          { id:'op-20261226-planilha', match:'Planilha', sport:'Planilha', market:'Lucro planilha', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Planilha', winnerLegIndex:0, legs:[
-            { id:'l1', house:'Planilha', selection:'Lucro planilha', odd:1.00, stake:0, currency:'USD', profit:42.87, profitCurrency:'USD' } ] },
+            { id:'l1', house:'Pinnacle', selection:'Adelaide Lightning -8.5', odd:2.150, stake:319.40, currency:'EUR', profit:42.87, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Canberra Capitals +8.5', odd:2.100, stake:327.00, currency:'EUR', profit:42.87, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -2107,26 +2105,40 @@ Check your Browserslist config to be sure that your targets are set up correctly
           try { localStorage.setItem('surebets_adelaide_canberra_20261226_v1', '1'); } catch (e) {}
         }
 
-        // Planilha lucro 42,87 USD (26/12): perna única stake 0, soma no
-        // lucro do dia sem entrar no movimentado. Migração versionada
-        // garante a operação no localStorage existente sem duplicar.
-        let planilhaApplied = false;
-        try { planilhaApplied = localStorage.getItem('surebets_planilha_20261226_v1') === '1'; } catch (e) {}
-        if (!planilhaApplied) {
-          const planilhaId = 'op-20261226-planilha';
+        // Correção 26/12: os 42,87 USD são o lucro da operação Adelaide x
+        // Canberra (não uma operação "Planilha" separada). Remove a
+        // duplicada do localStorage e grava o lucro em USD nas duas pernas
+        // da Adelaide, mantendo os stakes em EUR.
+        let adelaideProfitFixApplied = false;
+        try { adelaideProfitFixApplied = localStorage.getItem('surebets_adelaide_profit_4287_20261226_v1') === '1'; } catch (e) {}
+        if (!adelaideProfitFixApplied) {
           if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
-          let keptPlanilha = false;
-          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
-            if (!o || o.id !== planilhaId) return true;
-            if (keptPlanilha) return false;
-            keptPlanilha = true;
-            return true;
-          });
-          if (!keptPlanilha) {
-            const planilhaSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === planilhaId);
-            if (planilhaSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(planilhaSeed)));
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter(
+            (o) => !o || o.id !== 'op-20261226-planilha'
+          );
+          if (Array.isArray(trashOperations)) {
+            trashOperations = trashOperations.filter(
+              (item) => !item || (item.id !== 'op-20261226-planilha' && (!item.operation || item.operation.id !== 'op-20261226-planilha'))
+            );
           }
-          try { localStorage.setItem('surebets_planilha_20261226_v1', '1'); } catch (e) {}
+          let adelaideOp = operationsByDay[SEED_DATE_KEY_26].find(
+            (o) => o && o.id === 'op-20261226-adelaide-canberra-handicap'
+          );
+          if (!adelaideOp) {
+            const adelaideSeed = SEED_OPERATIONS_2026_12_26.find(
+              (o) => o && o.id === 'op-20261226-adelaide-canberra-handicap'
+            );
+            if (adelaideSeed) {
+              adelaideOp = JSON.parse(JSON.stringify(adelaideSeed));
+              operationsByDay[SEED_DATE_KEY_26].push(adelaideOp);
+            }
+          }
+          if (adelaideOp && Array.isArray(adelaideOp.legs)) {
+            adelaideOp.legs.forEach((leg) => {
+              if (leg) { leg.profit = 42.87; leg.profitCurrency = 'USD'; }
+            });
+          }
+          try { localStorage.setItem('surebets_adelaide_profit_4287_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
