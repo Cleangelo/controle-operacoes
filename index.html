@@ -1559,10 +1559,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261226-kevin-huerter-pts-ast', match:'Chicago Bulls – Detroit Pistons', sport:'Basquete / NBA', market:'Kevin Huerter pontos + assistências 14.5 (incl. prorrogação)', gameTime:'26/12 22:00', gamePhase:'auto', surebetPct:10.47, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Kevin Huerter acima 14.5 pontos + assistências', odd:2.272, stake:51.10, currency:'USD', profit:11.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Kevin Huerter abaixo 14.5 pontos + assistências', odd:2.150, stake:54.00, currency:'USD', profit:11.00, profitCurrency:'USD' } ] },
-          { id:'op-20261226-jaren-jackson-rebotes', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Jaren Jackson Jr. rebotes 4.5 (incl. prorrogação)', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:3.43, status:'pendente', legs:[
+          { id:'op-20261226-jaren-jackson-rebotes', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Jaren Jackson Jr. rebotes 4.5 (incl. prorrogação) — 4 rebotes, bateu under na Vavada', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:3.43, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jaren Jackson Jr. acima 4.5 rebotes', odd:2.20, stake:124.00, currency:'USD', profit:9.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jaren Jackson Jr. abaixo 4.5 rebotes', odd:1.952, stake:139.75, currency:'USD', profit:9.00, profitCurrency:'USD' } ] },
-          { id:'op-20261226-brice-sensabaugh-ast-reb', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Brice Sensabaugh assistências + rebotes 7.5 (incl. prorrogação)', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:6.47, status:'pendente', legs:[
+          { id:'op-20261226-brice-sensabaugh-ast-reb', match:'Utah Jazz – Indiana Pacers', sport:'Basquete / NBA', market:'Brice Sensabaugh assistências + rebotes 7.5 (incl. prorrogação) — 3 ast + 1 reb = 4, bateu under na Vavada', gameTime:'26/12 19:00', gamePhase:'auto', surebetPct:6.47, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'BC.Game', selection:'Brice Sensabaugh total ≥8 assistências + rebotes (acima 7.5)', odd:2.540, stake:142.17, currency:'USD', profit:21.94, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Brice Sensabaugh abaixo 7.5 assistências + rebotes', odd:1.833, stake:197.00, currency:'USD', profit:21.93, profitCurrency:'USD' } ] },
           { id:'op-20261226-cashout-vavada', match:'Vavada — cashout', sport:'Cashout', market:'Lucro de cashout', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
@@ -1689,9 +1689,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261226-hongkong-jiangsu': { house: 'Pinnacle', legIndex: 0 },
           'op-20261226-zajicek-medek-handicap-sets': { house: 'Vavada', legIndex: 1 },
           'op-20261226-dennis-schroder-assistencias-rebotes': { house: 'Overtime Markets', legIndex: 1 },
+          'op-20261226-jaren-jackson-rebotes': { house: 'Vavada', legIndex: 1 },
+          'op-20261226-brice-sensabaugh-ast-reb': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226g') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261226h') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1702,7 +1704,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226g', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261226h', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
