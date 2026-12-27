@@ -1603,7 +1603,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261227-daniss-jenkins-assistencias', match:'Detroit Pistons – Portland Trail Blazers', sport:'Basquete / NBA', market:'Daniss Jenkins assistências 5.5 (incl. prorrogação)', gameTime:'27/12 21:00', gamePhase:'auto', surebetPct:5.00, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Daniss Jenkins acima 5.5 assistências', odd:2.520, stake:65.00, currency:'USD', profit:7.80, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Daniss Jenkins abaixo 5.5 assistências', odd:1.800, stake:84.82, currency:'EUR', profit:7.27, profitCurrency:'EUR' } ] },
-          { id:'op-20261227-taichman-smetka', match:'Taichman, Ivo – Smetka, Pavel', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor — Smetka venceu 3-1, bateu na Vavada', gameTime:'27/12 10:30', gamePhase:'auto', surebetPct:3.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
+          { id:'op-20261227-taichman-smetka', match:'Taichman, Ivo – Smetka, Pavel', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor — Smetka venceu 3-1, bateu na Vavada', gameTime:'27/12 10:30', gamePhase:'auto', surebetPct:3.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Taichman 1 x 3 Smetka · final · 4 sets: S1 Taichman 11-5 · S2 Smetka 9-11 · S3 Smetka 13-15 · S4 Smetka 8-11', legs:[
             { id:'l1', house:'BetOnline', selection:'Taichman, Ivo vence', odd:1.620, stake:155.72, currency:'USD', profit:7.50, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Smetka, Pavel vence', odd:2.833, stake:83.00, currency:'EUR', profit:6.99, profitCurrency:'EUR' } ] },
         ];
@@ -2205,6 +2205,22 @@ Check your Browserslist config to be sure that your targets are set up correctly
             ...operationsByDay[SEED_DATE_KEY_27].filter((o) => !o || !moveIds.includes(o.id)),
           ];
           try { localStorage.setItem('surebets_cassino_cashout_move_20261227_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado final Taichman x Smetka (Smetka 3-1, sets da Codere):
+        // grava finalScore na operação já salva no navegador.
+        let taichmanFinalApplied = false;
+        try { taichmanFinalApplied = localStorage.getItem('surebets_finalscore_taichman_20261227_v1') === '1'; } catch (e) {}
+        if (!taichmanFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261227-taichman-smetka') {
+                op.finalScore = 'Taichman 1 x 3 Smetka · final · 4 sets: S1 Taichman 11-5 · S2 Smetka 9-11 · S3 Smetka 13-15 · S4 Smetka 8-11';
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_taichman_20261227_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
@@ -4487,7 +4503,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             const missedAt = liveScoreMissedAtByMatch[key] || 0;
             // Nunca "buscando" infinito: apos 1 ciclo completo sem achar
             // (ou 20s), mostra fallback e o botao destrava nova tentativa.
-            label.textContent = text || ((missedAt || (triedAt && Date.now() - triedAt > 20000)) ? 'placar indisponível na fonte · toque Recarregar' : 'buscando placar…');
+            const isFinalTarget = el.getAttribute('data-final-score') === '1';
+            label.textContent = text || ((missedAt || (triedAt && Date.now() - triedAt > 20000))
+              ? (isFinalTarget ? 'resultado final indisponível na fonte · toque Recarregar' : 'placar indisponível na fonte · toque Recarregar')
+              : (isFinalTarget ? 'buscando resultado final…' : 'buscando placar…'));
           }
           el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
@@ -4527,6 +4546,20 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (prev && (prev.priority || 0) > priority && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
           liveScoreByMatch[k] = parsedScore.text;
           liveScoreInfoByMatch[k] = { ...parsedScore, fetchedAt: Date.now(), priority };
+          // Placar final: persiste na(s) operação(ões) do dia (campo
+          // finalScore), pra continuar aparecendo ao reabrir sem depender
+          // da fonte. Vale p/ duplicadas do mesmo jogo no mesmo dia.
+          if (parsedScore.periodLabel === 'final' || /· final(?: ·|$)/.test(parsedScore.text)) {
+            let changedFinal = false;
+            const dayOps = (w.dayKey && Array.isArray(operationsByDay[w.dayKey])) ? operationsByDay[w.dayKey] : [];
+            for (const op of dayOps) {
+              if (op && normalizeTeamText(op.match) === k && op.finalScore !== parsedScore.text) {
+                op.finalScore = parsedScore.text;
+                changedFinal = true;
+              }
+            }
+            if (changedFinal) { try { saveAllState(); } catch {} }
+          }
           delete liveScoreMissedAtByMatch[k];
           persistLiveScoreCache();
           foundAny = true;
@@ -4589,7 +4622,12 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       async function refreshLiveScores(force) {
-        const targets = document.querySelectorAll('[data-live-score-match]');
+        const targets = [...document.querySelectorAll('[data-live-score-match]')].filter((el) => {
+          // Finalizado ja com placar final em cache: nao busca de novo.
+          if (el.getAttribute('data-final-score') !== '1') return true;
+          const cached = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
+          return !/· final(?: ·|$)/.test(cached);
+        });
         if (!targets.length) return false;
         const now = Date.now();
         // Watchdog: busca travada ha >10s nao bloqueia os proximos ciclos.
@@ -4628,7 +4666,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             kinds.add(kind);
             const key = normalizeTeamText(match);
             if (!liveScoreTriedAtByMatch[key]) liveScoreTriedAtByMatch[key] = Date.now();
-            wanted.push({ match, sport, kind, teams: splitMatchTeams(match), abbrs: kind === 'basketball' ? nbaMatchAbbrs(match) : null });
+            wanted.push({ match, sport, kind, teams: splitMatchTeams(match), abbrs: kind === 'basketball' ? nbaMatchAbbrs(match) : null, dayKey: el.getAttribute('data-live-score-day') || '', gameTime: el.getAttribute('data-live-score-game-time') || '', isFinal: el.getAttribute('data-final-score') === '1' });
           });
           if (!wanted.length) return false;
           // ESPN por esporte (CORS *). Datas hoje+ontem: jogo da madrugada
@@ -4657,10 +4695,17 @@ const updatedSnapshot = readFormLegsSnapshot();
               const isNba = rel.some((w)=>w.abbrs);
               paths = isWnbl && !isNba ? [] : isNba ? ['basketball/nba'] : ['basketball/nba','basketball/wnba','basketball/mens-college-basketball','basketball/nbl'];
             }
+            const espnDates = new Set([fmt(today), fmt(yesterday)]);
+            // Finalizado de dia anterior: busca tambem a data do jogo.
+            for (const w of wanted) {
+              if (w.kind !== kind) continue;
+              const dm = String(w.gameTime || '').match(/(\d{1,2})\/(\d{1,2})/);
+              const year = parseInt(String(w.dayKey || '').slice(0, 4), 10) || today.getFullYear();
+              if (dm) espnDates.add(String(year) + dm[2].padStart(2, '0') + dm[1].padStart(2, '0'));
+            }
             for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
-              sources.push({ url: base + fmt(today), type: 'espn', kind, priority: 3 });
-              sources.push({ url: base + fmt(yesterday), type: 'espn', kind, priority: 3 });
+              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 3 });
             }
             // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
@@ -4853,8 +4898,12 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
                     const liveScore = sched.state === 'ao_vivo'
-                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
-                      : '';
+                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                      : (op.status === 'concluida' && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)
+                        ? (op.finalScore
+                          ? `<div class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
+                          : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`)
+                        : '');
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
