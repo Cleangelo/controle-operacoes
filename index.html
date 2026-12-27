@@ -213,9 +213,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .op-state-ao_vivo { color: #f87171; animation: live-pulse-text 1.1s ease-in-out infinite; }
     .op-state-void { color: #fbbf24; }
     @keyframes live-pulse-text { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
-    .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out 6; }
+    .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out infinite; will-change:transform,filter; }
     .op-decided-badge.is-on { display:block; }
-    @keyframes decided-pulse { 0%,100% { transform:scale(1); filter:brightness(1); } 50% { transform:scale(1.015); filter:brightness(1.25); } }
+    @keyframes decided-pulse { 0%,100% { opacity:1; transform:scale(1); filter:brightness(1); } 50% { opacity:.86; transform:scale(1.015); filter:brightness(1.28); } }
     /* Saldo projetado: cards por casa, sem rolagem lateral no celular */
     .caixa-proj-card{padding:11px 12px}
     .caixa-proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -4968,6 +4968,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       const playerStatsCache = {}; // eventId -> {fetchedAt, players:{nomeNormalizado:{...stats,displayName,didNotPlay,ejected}}}
       const playerStatsInFlight = new Set();
       const decidedAlerted = new Set();
+      const decidedLatch = new Map(); // opId -> {legIndex,detail,text}: uma vez decidido, fica visivel piscando ate finalizar
       let decidedAudioCtx = null;
       document.addEventListener('pointerdown', () => { try { decidedAudioCtx = decidedAudioCtx || new (window.AudioContext || window.webkitAudioContext)(); decidedAudioCtx.resume(); } catch {} }, { passive:true });
       function beepDecided() {
@@ -5102,10 +5103,19 @@ const updatedSnapshot = readFormLegsSnapshot();
           const dayOps = (dayKey && Array.isArray(operationsByDay[dayKey])) ? operationsByDay[dayKey] : operations;
           const op = dayOps.find(o=>o && o.id===opId);
           const info = op ? liveScoreInfoByMatch[normalizeTeamText(op.match)] : null;
-          const res = op ? evaluateDecided(op, info) : null;
+          let res = op ? evaluateDecided(op, info) : null;
           if (res) {
             const house = canonicalHouseName(op.legs[res.legIndex]?.house || '');
-            el.textContent = 'DECIDIDO · bateu na ' + house + ' · ' + res.detail;
+            res = { ...res, text:'DECIDIDO · bateu na ' + house + ' · ' + res.detail };
+            decidedLatch.set(opId, res);
+          } else if (op && op.status !== 'concluida' && op.status !== 'empate' && decidedLatch.has(opId)) {
+            // Fonte oscilou/sem stat num ciclo: nao apaga o alerta ja decidido.
+            res = decidedLatch.get(opId);
+          } else {
+            decidedLatch.delete(opId);
+          }
+          if (res) {
+            if (el.textContent !== res.text) el.textContent = res.text;
             el.classList.add('is-on');
             const alertKey = opId + ':' + res.legIndex;
             if (!decidedAlerted.has(alertKey)) { decidedAlerted.add(alertKey); beepDecided(); }
