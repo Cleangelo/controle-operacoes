@@ -693,6 +693,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tab-undo-btn svg{flex:none}
     .tab-undo-count{font-variant-numeric:tabular-nums;color:#8fa3b8;font-weight:800}
     .tab-undo-btn:disabled .tab-undo-count{display:none}
+    .caixa-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto}
     #ops-undo-row{display:flex;justify-content:flex-end;margin-bottom:-6px}
     #ops-undo-row.hidden{display:none !important}
     /* ===== CASAS: quadrado do controle de caixa suspenso (sticky) ao rolar =====
@@ -1596,13 +1597,24 @@ Check your Browserslist config to be sure that your targets are set up correctly
         casas: (k) => k.startsWith('surebets_caixa_'),
       };
       const undoStackKey = (tab) => 'surebets_undo_' + tab + '_v1';
+      const redoStackKey = (tab) => 'surebets_redo_' + tab + '_v1';
       function undoStack(tab) {
         try { const v = JSON.parse(sessionStorage.getItem(undoStackKey(tab)) || '[]'); return Array.isArray(v) ? v : []; }
+        catch (e) { return []; }
+      }
+      function redoStack(tab) {
+        try { const v = JSON.parse(sessionStorage.getItem(redoStackKey(tab)) || '[]'); return Array.isArray(v) ? v : []; }
         catch (e) { return []; }
       }
       function refreshUndoButtons() {
         document.querySelectorAll('[data-undo-tab]').forEach((btn) => {
           const n = undoStack(btn.getAttribute('data-undo-tab')).length;
+          btn.disabled = n === 0;
+          const c = btn.querySelector('.tab-undo-count');
+          if (c) c.textContent = n > 1 ? '(' + n + ')' : '';
+        });
+        document.querySelectorAll('[data-redo-tab]').forEach((btn) => {
+          const n = redoStack(btn.getAttribute('data-redo-tab')).length;
           btn.disabled = n === 0;
           const c = btn.querySelector('.tab-undo-count');
           if (c) c.textContent = n > 1 ? '(' + n + ')' : '';
@@ -1624,35 +1636,58 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return JSON.stringify(data);
       }
       // Chamar ANTES de gravar a alteração (o estado salvo ainda é o anterior).
-      function pushUndoSnapshot(tab) {
+      function pushUndoSnapshot(tab, keepRedo) {
         if (!UNDO_SCOPES[tab]) return;
         try {
           const snap = snapshotTabState(tab);
           const stack = undoStack(tab);
-          if (stack[stack.length - 1] === snap) return;
-          stack.push(snap);
-          while (stack.length > 50) stack.shift();
-          sessionStorage.setItem(undoStackKey(tab), JSON.stringify(stack));
+          if (stack[stack.length - 1] !== snap) {
+            stack.push(snap);
+            while (stack.length > 50) stack.shift();
+            sessionStorage.setItem(undoStackKey(tab), JSON.stringify(stack));
+          }
+          // Alteração nova invalida o refazer daquela aba (histórico independente).
+          if (!keepRedo) sessionStorage.removeItem(redoStackKey(tab));
           refreshUndoButtons();
         } catch (e) {}
+      }
+      function restoreTabSnapshot(scope, snap) {
+        const inScope = UNDO_SCOPES[scope];
+        const toRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && inScope(k) && !(k in snap)) toRemove.push(k);
+        }
+        toRemove.forEach((k) => localStorage.removeItem(k));
+        Object.entries(snap).forEach(([k, v]) => localStorage.setItem(k, v));
       }
       function undoLastChange(tab) {
         const scope = UNDO_SCOPES[tab] ? tab : ((typeof uiState === 'object' && uiState && UNDO_SCOPES[uiState.tab]) ? uiState.tab : 'operacoes');
         try {
           const stack = undoStack(scope);
           if (!stack.length) { showToast('Nada para desfazer nesta aba.'); return; }
+          const current = snapshotTabState(scope);
           const snap = JSON.parse(stack.pop());
           sessionStorage.setItem(undoStackKey(scope), JSON.stringify(stack));
-          const inScope = UNDO_SCOPES[scope];
-          const toRemove = [];
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && inScope(k) && !(k in snap)) toRemove.push(k);
-          }
-          toRemove.forEach((k) => localStorage.removeItem(k));
-          Object.entries(snap).forEach(([k, v]) => localStorage.setItem(k, v));
+          const redo = redoStack(scope);
+          if (redo[redo.length - 1] !== current) redo.push(current);
+          while (redo.length > 50) redo.shift();
+          sessionStorage.setItem(redoStackKey(scope), JSON.stringify(redo));
+          restoreTabSnapshot(scope, snap);
           location.reload();
         } catch (e) { alert('Não consegui desfazer.'); }
+      }
+      function redoLastChange(tab) {
+        const scope = UNDO_SCOPES[tab] ? tab : ((typeof uiState === 'object' && uiState && UNDO_SCOPES[uiState.tab]) ? uiState.tab : 'operacoes');
+        try {
+          const stack = redoStack(scope);
+          if (!stack.length) { showToast('Nada para refazer nesta aba.'); return; }
+          pushUndoSnapshot(scope, true);
+          const snap = JSON.parse(stack.pop());
+          sessionStorage.setItem(redoStackKey(scope), JSON.stringify(stack));
+          restoreTabSnapshot(scope, snap);
+          location.reload();
+        } catch (e) { alert('Não consegui refazer.'); }
       }
 
       function saveToStorage() {
@@ -5797,11 +5832,15 @@ const updatedSnapshot = readFormLegsSnapshot();
       document.querySelectorAll('[data-undo-tab]').forEach((btn) => {
         btn.addEventListener('click', () => undoLastChange(btn.getAttribute('data-undo-tab')));
       });
+      document.querySelectorAll('[data-redo-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => redoLastChange(btn.getAttribute('data-redo-tab')));
+      });
       refreshUndoButtons();
       document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea, select')) {
-          e.preventDefault();
-          undoLastChange();
+        if ((e.ctrlKey || e.metaKey) && !e.target.closest('input, textarea, select')) {
+          const key = e.key.toLowerCase();
+          if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoLastChange(); }
+          else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redoLastChange(); }
         }
       });
 
@@ -7548,16 +7587,15 @@ const updatedSnapshot = readFormLegsSnapshot();
           <div class="extra-card caixa-head-card" id="caixa-head-card">
             <div class="caixa-head">
               <div class="caixa-head-text"><div class="extra-title caixa-head-title">Controle de Caixa</div></div>
-              <button type="button" class="tab-undo-btn" data-undo-tab="casas" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
-              <div class="caixa-rates">
-                <label>USD R$ <input id="caixa-rate-usd" class="caixa-input" type="number" step="0.01" value="${rates.USD}"></label>
-                <label>EUR R$ <input id="caixa-rate-eur" class="caixa-input" type="number" step="0.01" value="${rates.EUR}"></label>
+              <div class="caixa-head-actions">
+                <button type="button" class="tab-undo-btn" data-undo-tab="casas" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
+                <button type="button" class="tab-undo-btn" data-redo-tab="casas" title="Refazer alteração desfeita nesta aba (Ctrl+Y)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Refazer<span class="tab-undo-count"></span></button>
               </div>
             </div>
             <div class="extra-sub caixa-head-sub">Casas e contas · US$ € R$ · edite na tabela, salva no aparelho</div>
             <div class="caixa-kpis caixa-head-kpis">
               <div class="extra-kpi"><div class="extra-kpi-label">Saldo total R$</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub caixa-kpi-rate-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
-              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total US$</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">pela cotação acima</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total US$</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">pela cotação ao lado</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Maior saldo${maior ? ': ' + escapeHtml(maior.conta) : ''}</div><div class="extra-kpi-value">R$ ${formatAmount(maior ? toBrl(maior) : 0)}</div><div class="extra-kpi-sub">${maior ? caixaFmt(maior.valorOriginal, maior.moeda) + ' · ' + (totalBrl ? (toBrl(maior) / totalBrl * 100).toFixed(1).replace('.', ',') : '0') + '% do caixa' : ''}</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Exposição USD+EUR</div><div class="extra-kpi-value">$${formatAmount(exposicaoUsd)}</div><div class="extra-kpi-sub">USD $${formatAmount(somaMoeda('USD'))} · EUR ${formatAmount(somaMoeda('EUR'))} € · BRL R$ ${formatAmount(somaMoeda('BRL'))}</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Contas / pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
@@ -7631,6 +7669,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>
           </div>`;
         el.querySelector('[data-undo-tab="casas"]')?.addEventListener('click', () => undoLastChange('casas'));
+        el.querySelector('[data-redo-tab="casas"]')?.addEventListener('click', () => redoLastChange('casas'));
         refreshUndoButtons();
         // Quadrado suspenso: compacta quando gruda no topo ao rolar a pagina
         const caixaHeadCard = document.getElementById('caixa-head-card');
@@ -7660,8 +7699,6 @@ const updatedSnapshot = readFormLegsSnapshot();
           persist(); renderCasasTab();
         }));
         el.querySelectorAll('[data-caixa-filter]').forEach(b => b.addEventListener('click', () => { caixaFilter = b.dataset.caixaFilter; renderCasasTab(); }));
-        document.getElementById('caixa-rate-usd')?.addEventListener('change', e => { rates.USD = Number(e.target.value) || rates.USD; persist(); renderCasasTab(); });
-        document.getElementById('caixa-rate-eur')?.addEventListener('change', e => { rates.EUR = Number(e.target.value) || rates.EUR; persist(); renderCasasTab(); });
         document.getElementById('caixa-add')?.addEventListener('click', () => {
           const nova = { id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' };
           contas.push(nova);
