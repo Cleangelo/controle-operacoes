@@ -1603,7 +1603,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261227-daniss-jenkins-assistencias', match:'Detroit Pistons – Portland Trail Blazers', sport:'Basquete / NBA', market:'Daniss Jenkins assistências 5.5 (incl. prorrogação)', gameTime:'27/12 21:00', gamePhase:'auto', surebetPct:5.00, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Daniss Jenkins acima 5.5 assistências', odd:2.520, stake:65.00, currency:'USD', profit:7.80, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Daniss Jenkins abaixo 5.5 assistências', odd:1.800, stake:84.82, currency:'EUR', profit:7.27, profitCurrency:'EUR' } ] },
-          { id:'op-20261227-taichman-smetka', match:'Taichman, Ivo – Smetka, Pavel', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor', gameTime:'27/12 10:30', gamePhase:'auto', surebetPct:3.06, status:'pendente', legs:[
+          { id:'op-20261227-taichman-smetka', match:'Taichman, Ivo – Smetka, Pavel', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor — Smetka venceu 3-1, bateu na Vavada', gameTime:'27/12 10:30', gamePhase:'auto', surebetPct:3.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, legs:[
             { id:'l1', house:'BetOnline', selection:'Taichman, Ivo vence', odd:1.620, stake:155.72, currency:'USD', profit:7.50, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Smetka, Pavel vence', odd:2.833, stake:83.00, currency:'EUR', profit:6.99, profitCurrency:'EUR' } ] },
         ];
@@ -1735,9 +1735,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261226-kevin-huerter-pts-ast': { house: 'Vavada', legIndex: 1 },
           'op-20261226-kris-murray-pra': { house: 'Overtime Markets', legIndex: 1 },
           'op-20261226-adelaide-canberra-handicap': { house: 'Pinnacle', legIndex: 0 },
+          'op-20261227-taichman-smetka': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
-        try { winnersApplied = localStorage.getItem('surebets_winners_20261226k') === '1'; } catch (e) {}
+        try { winnersApplied = localStorage.getItem('surebets_winners_20261227a') === '1'; } catch (e) {}
         for (const dayOps of Object.values(operationsByDay)) {
           if (!Array.isArray(dayOps)) continue;
           for (const op of dayOps) {
@@ -1748,7 +1749,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
         }
-        try { localStorage.setItem('surebets_winners_20261226k', '1'); } catch (e) {}
+        try { localStorage.setItem('surebets_winners_20261227a', '1'); } catch (e) {}
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
