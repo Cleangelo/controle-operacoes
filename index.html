@@ -1570,6 +1570,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
             { id:'l2', house:'Vavada', selection:'Brice Sensabaugh abaixo 7.5 assistências + rebotes', odd:1.833, stake:197.00, currency:'USD', profit:21.93, profitCurrency:'USD' } ] },
           { id:'op-20261226-cashout-vavada', match:'Vavada — cashout', sport:'Cashout', market:'Lucro de cashout', gameTime:'', gamePhase:'auto', surebetPct:0, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, legs:[
             { id:'l1', house:'Vavada', selection:'Lucro do cashout', odd:1.00, stake:0, currency:'USD', profit:4.00, profitCurrency:'USD' } ] },
+          { id:'op-20261226-adelaide-canberra-handicap', match:'Adelaide Lightning – Canberra Capitals', sport:'Basquete / Austrália WNBL', market:'Handicap 8.5 (incl. prorrogação)', gameTime:'27/12 01:00', gamePhase:'auto', surebetPct:6.24, status:'pendente', legs:[
+            { id:'l1', house:'Pinnacle', selection:'Adelaide Lightning -8.5', odd:2.150, stake:319.40, currency:'EUR', profit:40.31, profitCurrency:'EUR' },
+            { id:'l2', house:'Vavada', selection:'Canberra Capitals +8.5', odd:2.100, stake:327.00, currency:'EUR', profit:40.30, profitCurrency:'EUR' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_26) {
@@ -2078,6 +2081,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (cashoutVavadaSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(cashoutVavadaSeed)));
           }
           try { localStorage.setItem('surebets_cashout_vavada_20261226_v1', '1'); } catch (e) {}
+        }
+
+        // Adelaide Lightning x Canberra Capitals handicap 8.5 (jogo
+        // 27/12 01:00, operação de 26/12): migração versionada garante a
+        // operação no localStorage existente sem duplicar.
+        let adelaideCanberraApplied = false;
+        try { adelaideCanberraApplied = localStorage.getItem('surebets_adelaide_canberra_20261226_v1') === '1'; } catch (e) {}
+        if (!adelaideCanberraApplied) {
+          const adelaideCanberraId = 'op-20261226-adelaide-canberra-handicap';
+          if (!Array.isArray(operationsByDay[SEED_DATE_KEY_26])) operationsByDay[SEED_DATE_KEY_26] = [];
+          let keptAdelaideCanberra = false;
+          operationsByDay[SEED_DATE_KEY_26] = operationsByDay[SEED_DATE_KEY_26].filter((o) => {
+            if (!o || o.id !== adelaideCanberraId) return true;
+            if (keptAdelaideCanberra) return false;
+            keptAdelaideCanberra = true;
+            return true;
+          });
+          if (!keptAdelaideCanberra) {
+            const adelaideCanberraSeed = SEED_OPERATIONS_2026_12_26.find((o) => o && o.id === adelaideCanberraId);
+            if (adelaideCanberraSeed) operationsByDay[SEED_DATE_KEY_26].push(JSON.parse(JSON.stringify(adelaideCanberraSeed)));
+          }
+          try { localStorage.setItem('surebets_adelaide_canberra_20261226_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
