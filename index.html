@@ -693,19 +693,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     html,body{overflow-x:clip !important}
     .caixa-sticky-sentinel{height:1px;margin:0 !important;padding:0}
     .caixa-head-card{position:sticky;top:8px;z-index:40;background:linear-gradient(160deg,#243447,#1c2938);box-shadow:0 10px 26px rgba(0,0,0,.38),0 0 0 1px rgba(82,103,126,.35)}
-    /* Ao grudar no topo, compacta pra não cobrir a tela: some o subtítulo
-       e os subtextos dos KPIs, valores um pouco menores. */
-    .caixa-head-card.is-stuck{padding:6px 9px;border-radius:12px}
-    .caixa-head-card.is-stuck .caixa-head-sub{display:none}
-    .caixa-head-card.is-stuck .caixa-head-kpis{margin-top:5px}
-    .caixa-head-card.is-stuck .extra-kpi{padding:5px 7px}
-    .caixa-head-card.is-stuck .extra-kpi-sub{display:none}
-    .caixa-head-card.is-stuck .extra-kpi-value{font-size:13px}
-    .caixa-head-card.is-stuck .extra-kpi-label{font-size:8px}
+    /* Ao grudar no topo, mantém EXATAMENTE o tamanho original:
+       nada de compactar, esconder subtítulo/subtextos ou reduzir fontes.
+       (A classe .is-stuck continua sendo alternada pelo JS, mas sem
+       nenhum efeito visual de encolhimento.) */
     @media(max-width:640px){
       .caixa-head-card{top:6px}
-      .caixa-head-card.is-stuck .extra-kpi-value{font-size:12px}
-      #casas-content .extra-card,#casas-content .caixa-detail-row{scroll-margin-top:150px}
+      #casas-content .extra-card,#casas-content .caixa-detail-row{scroll-margin-top:240px}
     }
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
@@ -4456,7 +4450,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         // (15s), entao desconta o tempo desde a busca a cada segundo pra
         // o cronometro nao ficar parado entre uma busca e outra.
         if (info && info.running && typeof info.clockSec === 'number') {
-          const remaining = Math.max(0, info.clockSec - (Date.now() - info.fetchedAt) / 1000);
+          // clockAnchorAt: instante em que o relogio da fonte valia
+          // clockSec (Sofascore hockey atualiza em lote com atraso;
+          // ancorar na busca faria o cronometro voltar a cada ciclo).
+          const anchorAt = typeof info.clockAnchorAt === 'number' ? info.clockAnchorAt : info.fetchedAt;
+          const remaining = Math.max(0, info.clockSec - (Date.now() - anchorAt) / 1000);
           const m = Math.floor(remaining / 60);
           const sec = Math.floor(remaining % 60);
           const clockText = m + ':' + String(sec).padStart(2, '0');
@@ -4552,8 +4550,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         let clockSec = null;
         const cm = clock.match(/^(\d+):(\d{1,2})(?:\.\d+)?$/);
         if (cm) clockSec = parseInt(cm[1], 10) * 60 + parseInt(cm[2], 10);
-        const running = wanted.kind === 'basketball' && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], state, eventId:String(ev?.id||''), periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period, clockSec, running };
+        const running = (wanted.kind === 'basketball' || wanted.kind === 'hockey') && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
+        const periodLabel = wanted.kind === 'hockey'
+          ? (period > 3 ? 'prorrogação' : 'P' + period)
+          : (period > 4 ? 'OT' + (period - 4) : 'Q' + period);
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], state, eventId:String(ev?.id||''), periodLabel, clockSec, running };
       }
 
       // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
@@ -4640,6 +4641,44 @@ const updatedSnapshot = readFormLegsSnapshot();
         const scorePart = labelA + ' ' + scoreA + ' x ' + scoreB + ' ' + labelB;
         // Tenis de mesa/tenis: anexa sets jogados e vencedor de cada set.
         const setsText = isSetSport ? sofascoreSetsText(ev, direct, wanted, when === 'final', wanted.kind) : '';
+        // Hockey: cronometro do periodo. ev.time.played = segundos de
+        // jogo decorridos (todos os periodos) no instante
+        // playedLastUpdatedTimestamp; a fonte atualiza em lote com
+        // ~1min de atraso (testado Sweden x Slovakia U20 27/12/2026:
+        // played 1669 -> 1784 com timestamp +119s). Restante do
+        // periodo = periodLength - (played - periodos anteriores),
+        // ancorado nesse timestamp e tickando local a cada segundo
+        // (paintLiveScores roda no tick de 1s), recalibra na busca.
+        if (wanted.kind === 'hockey' && when !== 'final') {
+          if (/pause|break/i.test(desc)) when = 'intervalo';
+          const perNum = Number((desc.match(/(\d)(?:st|nd|rd|th) period/i) || [])[1])
+            || Number(String(ev.lastPeriod || '').match(/period(\d)/)?.[1]) || 0;
+          const t = ev.time || {};
+          const played = typeof t.played === 'number' ? t.played : null;
+          const periodLength = typeof t.periodLength === 'number' && t.periodLength > 0 ? t.periodLength : 1200;
+          const totalPeriods = typeof t.totalPeriodCount === 'number' && t.totalPeriodCount > 0 ? t.totalPeriodCount : 3;
+          const overtimeLength = typeof t.overtimeLength === 'number' && t.overtimeLength > 0 ? t.overtimeLength : 300;
+          const isOvertime = /overtime/i.test(desc) || perNum > totalPeriods;
+          if (when !== 'intervalo' && when !== 'pênaltis' && played !== null && (perNum > 0 || isOvertime)) {
+            const len = isOvertime ? overtimeLength : periodLength;
+            const elapsedInPeriod = isOvertime
+              ? played - totalPeriods * periodLength
+              : played - (perNum - 1) * periodLength;
+            const remaining = Math.min(len, Math.max(0, len - elapsedInPeriod));
+            const anchorMs = typeof t.playedLastUpdatedTimestamp === 'number' ? t.playedLastUpdatedTimestamp * 1000 : NaN;
+            const anchorAt = Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
+              ? anchorMs : Date.now();
+            const liveRemaining = Math.max(0, remaining - (Date.now() - anchorAt) / 1000);
+            const mm = Math.floor(liveRemaining / 60);
+            const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
+            const periodLabel = (isOvertime ? 'prorrogação' : 'P' + perNum) + ' · faltam';
+            const detail = periodLabel + ' ' + mm + ':' + ss;
+            return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+          }
+          // Sem relogio na fonte (ex.: intervalo): periodo + aviso honesto.
+          const detail = [when, when === 'intervalo' ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
+          return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+        }
         const detail = [when, setsText].filter(Boolean).join(' · ');
         return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
       }
@@ -4725,7 +4764,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           const perText = sets.map((st) => 'P' + st.n + ' ' + st.pa + '-' + st.pb).join(' · ');
           const curPer = parseInt(ev.CR, 10);
           const hWhen = finished ? 'final' : (Number.isFinite(curPer) && curPer > 0 ? 'P' + curPer : (sets.length ? 'P' + sets.length : ''));
-          const hDetail = [hWhen, perText].filter(Boolean).join(' · ');
+          // Feed Flashscore de hockey nao traz relogio do periodo
+          // (so CR=periodo e gols por periodo): fallback honesto.
+          const hDetail = [hWhen, perText, finished ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
           return { text: hScorePart + (hDetail ? ' · ' + hDetail : ''), scorePart: hScorePart, scores: [setsA, setsB], state: finished ? 'post' : 'in', periodLabel: hWhen, clockSec: null, running: false };
         }
         const nameA = playerShortLabel(wanted.teams[0]);
