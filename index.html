@@ -249,6 +249,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .lucro-op-houses { margin-top: 2px; font-size: 11.5px; color: #cbd5e1; line-height: 1.35; overflow-wrap: anywhere; }
     .lucro-op-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(58,74,92,.6); font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
     .lucro-op-meta b { color: #fff; font-weight: 700; }
+    /* Ranking de dias (card Melhor dia): mesma tabela do detalhamento */
+    .lucro-ranking-wrap { overflow: auto; max-height: 62vh; border: 1px solid #3a4a5c; border-radius: 12px; scrollbar-gutter: stable; }
+    .lucro-ranking-table tbody tr { cursor: default; }
+    .lucro-ranking-table tbody tr[data-ranking-day] { cursor: pointer; }
+    .lucro-ranking-table tbody tr.lucro-ranking-first { background: rgba(74,222,128,.10); box-shadow: inset 3px 0 0 #4ade80; }
+    .lucro-ranking-pos { color: #8fa3b8 !important; font-weight: 700; }
+    .lucro-ranking-first .lucro-ranking-pos { color: #4ade80 !important; }
+    .lucro-ranking-empty { color: #8fa3b8 !important; font-size: 11.5px; }
     @media (max-width: 640px) {
       #lucro-ops-modal { padding: 8px !important; }
       #lucro-ops-modal > div { max-height: 92vh !important; border-radius: 16px !important; }
@@ -5440,11 +5448,11 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div id="lucro-kpi-acum-usd" title="Clique no saldo para ${lucroHiddenAcum ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value cursor-pointer">${lucroMaskAcum(lucroFmtUsd(data.acumuladoBrl / rate))}${eyeAcum}</div>
               <div class="${kpiSub} tabular-nums">Cotação USD/BRL (${lucroRateSource}): R$ ${rate.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</div>
             </div>
-            <div id="lucro-kpi-melhor-card" class="${kpiCard} cursor-pointer" title="Clique para ver as operações do melhor dia">
+            <div id="lucro-kpi-melhor-card" class="${kpiCard} cursor-pointer" title="Clique para ver o ranking de todos os dias do mês, do maior para o menor lucro">
               <span class="${kpiLabel}">Melhor dia</span>
               <div class="lucro-kpi-value">${lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd((best?.lucroBrl || 0) / rate) : lucroFmtBrl(best?.lucroBrl || 0))}</div>
               <div class="${kpiSub}">Data: ${dayLabel(best)} · ${best?.operacoes || 0} ops</div>
-              <div class="lucro-kpi-action">Ver operações do melhor dia</div>
+              <div class="lucro-kpi-action">Ver ranking de todos os dias</div>
             </div>
             <div id="lucro-kpi-ops-card" class="${kpiCard} cursor-pointer" title="Clique para ver todas as operações do mês até o momento">
               <span class="${kpiLabel}">Total de operações</span>
@@ -5545,7 +5553,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (selectedEntry) lucroOpenOpsModal(data, selectedEntry);
         });
         document.getElementById('lucro-kpi-melhor-card')?.addEventListener('click', () => {
-          if (best) lucroOpenOpsModal(data, best);
+          lucroOpenRankingModal(data);
         });
         document.getElementById('lucro-kpi-ops-card')?.addEventListener('click', () => lucroOpenAllOpsModal(data));
         host.querySelectorAll('[data-lucro-day]').forEach((row) => {
@@ -5641,6 +5649,71 @@ const updatedSnapshot = readFormLegsSnapshot();
            ['Qtd. de operações', String(ops.length || entry.operacoes || 0), '']],
           lucroOpsTableHtml(ops, false, empty)
         );
+      }
+
+      function lucroOpenRankingModal(data) {
+        const rate = lucroRate();
+        const mm = String(data.month).padStart(2, '0');
+        const labelOf = (d) => d.label || `${String(d.dayNum).padStart(2, '0')}/${mm}`;
+        const conv = (brl) => lucroMaskAcum(lucroViewCurrency === 'USD' ? lucroFmtUsd(brl / rate) : lucroFmtBrl(brl));
+        // Todos os dias do mês: dia sem registro entra com R$ 0 e dia futuro
+        // entra marcado como "ainda não chegou" (sem valor inventado). A base
+        // agregada (fallback sem planilha) não tem quebra por dia, então entra
+        // como uma linha só, sem fabricar zeros para os dias que ela cobre.
+        const aggregate = data.dias.find((d) => d.agregado || d.source === 'base') || null;
+        const byDay = new Map(data.dias.filter((d) => d !== aggregate).map((d) => [d.dayNum, d]));
+        const ranking = [];
+        if (aggregate) ranking.push({ ...aggregate, agregado: true });
+        for (let dayNum = 1; dayNum <= data.daysInMonth; dayNum++) {
+          if (aggregate && dayNum <= aggregate.dayNum) continue;
+          const entry = byDay.get(dayNum);
+          if (entry) ranking.push(entry);
+          else ranking.push({
+            dayNum, lucroBrl: 0, operacoes: 0,
+            futuro: Boolean(data.isCurrent && dayNum > data.todayNum),
+            semRegistro: true,
+          });
+        }
+        ranking.sort((a, b) => (b.lucroBrl - a.lucroBrl) || (a.dayNum - b.dayNum));
+        const best = ranking.find((d) => !d.agregado && !d.futuro) || null;
+        const worst = [...ranking].reverse().find((d) => !d.agregado && !d.futuro) || null;
+        const rows = ranking.map((d, idx) => {
+          const isToday = data.isCurrent && !d.agregado && d.dayNum === data.todayNum;
+          const clickable = byDay.has(d.dayNum) && !d.agregado;
+          const valueCls = d.futuro || d.semRegistro ? 'lucro-ranking-empty'
+            : d.lucroBrl < 0 ? 'text-rose-400'
+            : idx === 0 ? 'text-[#4ade80]' : 'text-[#ffffff]';
+          const opsText = d.futuro ? 'ainda não chegou'
+            : d.semRegistro ? 'sem operações'
+            : `${d.operacoes || 0} ops`;
+          return `<tr${clickable ? ` data-ranking-day="${d.dayNum}" title="Clique para ver as operações de ${labelOf(d)}"` : ''} class="${idx === 0 ? 'lucro-ranking-first' : ''} ${isToday ? 'lucro-day-today' : ''}">
+            <td class="lucro-ranking-pos">${idx + 1}º</td>
+            <td>${labelOf(d)}${isToday ? '<span class="lucro-today-tag">hoje</span>' : ''}</td>
+            <td class="${d.semRegistro || d.futuro ? 'lucro-ranking-empty' : ''}">${opsText}</td>
+            <td class="font-semibold ${valueCls}">${d.futuro ? '—' : conv(d.lucroBrl)}</td>
+          </tr>`;
+        }).join('');
+        const body = `<div class="lucro-ranking-wrap">
+          <table class="lucro-daily-table lucro-ranking-table">
+            <colgroup><col style="width:14%"><col style="width:24%"><col style="width:28%"><col style="width:34%"></colgroup>
+            <thead><tr><th>#</th><th>Data</th><th>Operações</th><th>Lucro (${lucroViewCurrency === 'USD' ? 'US$' : 'R$'})</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+        lucroShowModal(
+          `Ranking de dias — ${LUCRO_MONTH_NAMES[data.month - 1]} de ${data.year}`,
+          `Todos os ${data.daysInMonth} dias do mês, do maior para o menor lucro • Aba ${data.sheetName}${aggregate ? ' • base agregada sem quebra por dia' : ''} • toque num dia para ver as operações`,
+          [['Melhor dia', best ? `${labelOf(best)} · ${conv(best.lucroBrl)}` : '—', 'text-[#4ade80]'],
+           ['Pior dia', worst ? `${labelOf(worst)} · ${conv(worst.lucroBrl)}` : '—', worst && worst.lucroBrl < 0 ? 'text-rose-400' : ''],
+           ['Acumulado do mês', conv(data.acumuladoBrl), data.acumuladoBrl >= 0 ? 'text-[#4ade80]' : 'text-rose-400']],
+          body
+        );
+        document.getElementById('lucro-ops-modal-body')?.querySelectorAll('[data-ranking-day]').forEach((row) => {
+          row.addEventListener('click', () => {
+            const entry = byDay.get(Number(row.getAttribute('data-ranking-day')));
+            if (entry) lucroOpenOpsModal(data, entry);
+          });
+        });
       }
 
       function lucroOpenAllOpsModal(data) {
