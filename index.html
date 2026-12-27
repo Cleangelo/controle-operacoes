@@ -4625,7 +4625,11 @@ const updatedSnapshot = readFormLegsSnapshot();
           const q = desc.match(/(\d)(?:st|nd|rd|th) quarter/i);
           const h = desc.match(/(\d)(?:st|nd) half/i);
           const set = desc.match(/(\d)(?:st|nd|rd|th|th) set/i);
+          const per = desc.match(/(\d)(?:st|nd|rd|th) period/i);
           if (q) when = 'Q' + q[1];
+          else if (per) when = 'P' + per[1]; // hockey: 1st/2nd/3rd period
+          else if (/overtime/i.test(desc)) when = 'prorrogação';
+          else if (/penalt/i.test(desc)) when = 'pênaltis';
           else if (h) when = h[1] + 'º tempo';
           else if (set) when = 'set ' + set[1];
           else if (desc && !/inprogress|live/i.test(desc)) when = desc;
@@ -4711,6 +4715,19 @@ const updatedSnapshot = readFormLegsSnapshot();
           const vb = parseInt(direct ? ev[kb] : ev[ka], 10);
           if (Number.isFinite(va) && Number.isFinite(vb)) sets.push({ n: idx + 1, pa: va, pb: vb });
         });
+        // Hockey (feed f_4): AG/AH = gols totais, BA/BB.. = gols por
+        // periodo, CR = periodo atual. Nomes sao de selecao/time
+        // ("Sweden U20"), nao sobrenome de jogador.
+        if (wanted.kind === 'hockey') {
+          const hNameA = shortTeamLabel(wanted.teams[0]);
+          const hNameB = shortTeamLabel(wanted.teams[1]);
+          const hScorePart = hNameA + ' ' + setsA + ' x ' + setsB + ' ' + hNameB;
+          const perText = sets.map((st) => 'P' + st.n + ' ' + st.pa + '-' + st.pb).join(' · ');
+          const curPer = parseInt(ev.CR, 10);
+          const hWhen = finished ? 'final' : (Number.isFinite(curPer) && curPer > 0 ? 'P' + curPer : (sets.length ? 'P' + sets.length : ''));
+          const hDetail = [hWhen, perText].filter(Boolean).join(' · ');
+          return { text: hScorePart + (hDetail ? ' · ' + hDetail : ''), scorePart: hScorePart, scores: [setsA, setsB], state: finished ? 'post' : 'in', periodLabel: hWhen, clockSec: null, running: false };
+        }
         const nameA = playerShortLabel(wanted.teams[0]);
         const nameB = playerShortLabel(wanted.teams[1]);
         const scorePart = nameA + ' ' + setsA + ' x ' + setsB + ' ' + nameB;
@@ -4991,7 +5008,11 @@ const updatedSnapshot = readFormLegsSnapshot();
           // Cache-bust: CDN nao pode devolver placar velho entre ciclos.
           const isProxy = /corsproxy\.link|allorigins/.test(url);
           const bust = isProxy ? '' : (url.includes('?') ? '&' : '?') + '_=' + Date.now();
-          const resp = await fetch(url + bust, { cache: 'no-store', signal: ctrl.signal, headers: headers || undefined });
+          // referrerPolicy no-referrer: o Sofascore responde 403 anti-bot
+          // quando o navegador manda Referer de fora (github.io) — era o
+          // erro do placar Sweden U20 x Slovakia U20 em 27/12/2026
+          // (testado: com Referer github 403, sem Referer 200 CORS *).
+          const resp = await fetch(url + bust, { cache: 'no-store', signal: ctrl.signal, headers: headers || undefined, referrerPolicy: 'no-referrer' });
           if (!resp.ok) throw new Error('http ' + resp.status);
           return asText ? await resp.text() : await resp.json();
         } finally {
@@ -5190,10 +5211,12 @@ const updatedSnapshot = readFormLegsSnapshot();
               sources.push({ url: 'https://www.sofascore.ro/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 2 });
             }
             // Flashscore feed via proxy (x-fsign; preflight direto sem
-            // ACAO). Sport 25=tenis de mesa, 2=tenis. Complementar: em
+            // ACAO). Sport 25=tenis de mesa, 2=tenis, 4=hockey (cobre
+            // World Junior U20, fora da ESPN NHL; testado 27/12/2026
+            // Slovakia U20 x Sweden U20 no f_4). Complementar: em
             // 27/12/2026 f_25 veio vazio, Sofascore/Codere cobrem.
-            if (kind === 'tabletennis' || kind === 'tennis') {
-              const fsSport = kind === 'tabletennis' ? 25 : 2;
+            if (kind === 'tabletennis' || kind === 'tennis' || kind === 'hockey') {
+              const fsSport = kind === 'tabletennis' ? 25 : kind === 'hockey' ? 4 : 2;
               const fsUrl = 'https://global.flashscore.ninja/2/x/feed/f_' + fsSport + '_0_3_en_1';
               sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(fsUrl), type: 'flashscore', kind, timeout: 8000, priority: 2 });
             }
