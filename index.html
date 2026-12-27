@@ -197,6 +197,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
     #status-filter button[data-status-filter="a_comecar"] { background: linear-gradient(180deg,#fde047,#eab308); color: #422006; }
     #status-filter button.filter-active { opacity: 1; filter: brightness(1.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.95), 0 0 0 2px rgba(255,255,255,.28); }
     .filter-label { display: inline-flex; align-items: center; gap: 3px; }
+    /* Botao RECARREGAR: forca placar/entradas ao vivo sem recarregar a pagina */
+    #reload-live-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 14px; border-radius:8px; border:1px solid #ffffff; background:#ffffff; color:#16202b; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; cursor:pointer; white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.30); transition:background .15s ease,opacity .15s ease; }
+    #reload-live-btn:hover { background:#dbe6f0; }
+    #reload-live-btn:active { transform:translateY(1px); }
+    #reload-live-btn:disabled { opacity:.75; cursor:wait; }
+    #reload-live-btn svg { flex:none; }
+    #reload-live-btn.is-busy svg { animation: reload-spin .8s linear infinite; }
+    @keyframes reload-spin { to { transform:rotate(360deg); } }
+    @media (max-width:640px) { #reload-live-btn { flex:1 1 100%; width:100%; } }
     /* Selo de status no card: só ícone + nome na cor, sem caixa/fundo */
     .op-state-label { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; line-height: 1; vertical-align: middle; white-space: nowrap; background: none; border: none; padding: 0; }
     .op-state-finalizada { color: #4ade80; }
@@ -1035,6 +1044,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           <button type="button" data-status-filter="ao_vivo" class="px-2 py-1 rounded-full border text-[11px] font-medium cursor-pointer transition whitespace-nowrap"><span class="filter-label"><span class="live-play"><svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true"><path d="M1 0.8 L6.4 4 L1 7.2 Z" fill="#e62117"/></svg></span>AO VIVO</span></button>
           <button type="button" data-status-filter="a_comecar" class="px-2 py-1 rounded-full border text-[11px] font-medium cursor-pointer transition whitespace-nowrap"><span class="filter-label"><span class="status-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#eab308" stroke="#ffffff" stroke-width="1.6"/><path d="M8 4.9 L8 8 L10.3 9.5" fill="none" stroke="#422006" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>PENDENTE</span></button>
         </div>
+        <button id="reload-live-btn" type="button" title="Recarregar placar e entradas ao vivo sem atualizar a página"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="reload-live-label">Recarregar placar</span></button>
         <div id="operations-count" class="text-xs text-[#ffffff] tabular-nums"></div>
       </div>
     </div>
@@ -4262,11 +4272,11 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       async function refreshLiveScores(force) {
         const targets = document.querySelectorAll('[data-live-score-match]');
-        if (!targets.length) return;
+        if (!targets.length) return false;
         const now = Date.now();
         // Watchdog: busca travada ha >14s nao bloqueia os proximos ciclos.
-        if (liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 14000) return;
-        if (!force && now - liveScoreLastFetchAt < 5000) return;
+        if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 14000) return false;
+        if (!force && now - liveScoreLastFetchAt < 5000) return false;
         const generation = ++liveScoreGeneration;
         liveScoreFetchInFlight = true;
         liveScoreFetchStartedAt = now;
@@ -4294,7 +4304,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (!liveScoreTriedAtByMatch[key]) liveScoreTriedAtByMatch[key] = Date.now();
             wanted.push({ match, sport, kind, teams: splitMatchTeams(match), abbrs: kind === 'basketball' ? nbaMatchAbbrs(match) : null });
           });
-          if (!wanted.length) return;
+          if (!wanted.length) return false;
           // ESPN por esporte (CORS *). Datas hoje+ontem: jogo da madrugada
           // ainda conta como ontem no fuso ET da ESPN. Data unica por
           // chamada (intervalo retorna HTTP 400, testado 26/12/2026).
@@ -4333,9 +4343,10 @@ const updatedSnapshot = readFormLegsSnapshot();
               sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'scorebeat', kind });
             }
           }
-          if (!sources.length) return;
-          await fetchLiveScoreBatch(sources, wanted, generation);
+          if (!sources.length) return false;
+          return await fetchLiveScoreBatch(sources, wanted, generation);
         } catch {
+          return false;
           // Mantem ultimo placar; proximo ciclo tenta de novo.
         } finally {
           if (generation === liveScoreGeneration) {
@@ -4899,6 +4910,35 @@ const updatedSnapshot = readFormLegsSnapshot();
           renderTable();
         });
         paintStatusFilter();
+      }
+      const reloadLiveBtn = document.getElementById('reload-live-btn');
+      if (reloadLiveBtn) {
+        reloadLiveBtn.addEventListener('click', async () => {
+          if (reloadLiveBtn.disabled) return;
+          const label = document.getElementById('reload-live-label');
+          reloadLiveBtn.disabled = true;
+          reloadLiveBtn.classList.add('is-busy');
+          if (label) label.textContent = 'Recarregando…';
+          try {
+            // Re-renderiza as entradas (recalcula quem esta ao vivo pelo
+            // horario) e forca busca nova de placar, tudo sem reload.
+            renderTable();
+            renderCurrencySummary();
+            renderHouseSummary();
+            const liveCount = operations.filter((op) => opVisualState(op) === 'ao_vivo').length;
+            const found = liveCount ? await refreshLiveScores(true) : false;
+            paintLiveScores();
+            if (label) label.textContent = !liveCount ? 'Sem jogo ao vivo' : (found ? 'Placar atualizado' : 'Fonte sem placar');
+          } catch {
+            if (label) label.textContent = 'Tentar de novo';
+          } finally {
+            reloadLiveBtn.classList.remove('is-busy');
+            setTimeout(() => {
+              reloadLiveBtn.disabled = false;
+              if (label) label.textContent = 'Recarregar placar';
+            }, 1400);
+          }
+        });
       }
       }
 
