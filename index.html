@@ -4526,7 +4526,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (state === 'pre') return ''; // ainda nao comecou na fonte
         const detail = String(status?.type?.shortDetail || status?.type?.detail || '');
         const period = Number(status?.period) || 0;
-        const clock = String(status?.displayClock || '').trim();
+        const clock = String(status?.displayClock || '').trim() || (typeof status?.clock === 'number' && status.clock > 0 ? Math.floor(status.clock / 60) + ':' + String(Math.floor(status.clock % 60)).padStart(2, '0') : '');
         let when = '';
         if (state === 'post' || /final/i.test(detail)) {
           when = 'final';
@@ -4581,7 +4581,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (state === 'pre') return '';
         const detail = String(status?.type?.shortDetail || status?.type?.detail || '');
         const period = Number(status?.period) || 0;
-        const clock = String(status?.displayClock || '').trim();
+        const clock = String(status?.displayClock || '').trim() || (typeof status?.clock === 'number' && status.clock > 0 ? Math.floor(status.clock / 60) + ':' + String(Math.floor(status.clock % 60)).padStart(2, '0') : '');
         let when = '';
         if (state === 'post' || /final/i.test(detail)) when = 'final';
         else if (/halftime/i.test(detail)) when = 'intervalo';
@@ -4723,6 +4723,56 @@ const updatedSnapshot = readFormLegsSnapshot();
           // Sem relogio na fonte (ex.: intervalo): periodo + aviso honesto.
           const detail = [when, when === 'intervalo' ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
           return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+        }
+        // Basquete: quarto + cronometro. Mesmo ev.time do hockey:
+        // played = segundos de jogo decorridos no instante
+        // playedLastUpdatedTimestamp (atualiza em lote, ~20-60s de
+        // atraso; testado HOU x OKC 27/12/2026: played 2163 no Q4 ->
+        // faltam ~11:36 ancorado no timestamp, ESPN dizia 11:41).
+        // Sem isso o Sofascore (mesma prioridade da ESPN) sobrescrevia
+        // o placar com so "Q3", sem relogio.
+        if (wanted.kind === 'basketball' && when !== 'final') {
+          if (/pause|break/i.test(desc)) when = 'intervalo';
+          const t = ev.time || {};
+          const totalPeriods = typeof t.totalPeriodCount === 'number' && t.totalPeriodCount > 0 ? t.totalPeriodCount : 4;
+          const perNum = Number((desc.match(/(\d)(?:st|nd|rd|th) (?:quarter|half)/i) || [])[1])
+            || Number(String(ev.lastPeriod || '').match(/period(\d)/)?.[1]) || 0;
+          const isOvertime = /overtime/i.test(desc) || perNum > totalPeriods;
+          const periodLabel = isOvertime ? 'OT' : (totalPeriods === 2 ? perNum + 'º tempo' : 'Q' + perNum);
+          if (when === 'intervalo') {
+            return { text: scorePart + ' · intervalo', scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: 'intervalo', clockSec: null, running: false };
+          }
+          const played = typeof t.played === 'number' ? t.played : null;
+          const periodLength = typeof t.periodLength === 'number' && t.periodLength > 0 ? t.periodLength : null;
+          const overtimeLength = typeof t.overtimeLength === 'number' && t.overtimeLength > 0 ? t.overtimeLength : 300;
+          if (played !== null && periodLength && (perNum > 0 || isOvertime)) {
+            const len = isOvertime ? overtimeLength : periodLength;
+            const elapsedInPeriod = isOvertime
+              ? played - totalPeriods * periodLength - Math.max(0, perNum - totalPeriods - 1) * overtimeLength
+              : played - (perNum - 1) * periodLength;
+            // played travado no inicio do quarto mas ja ha pontos no
+            // quarto = lote velho da fonte, relogio nao confiavel.
+            const periodPts = (Number(ev.homeScore?.['period' + perNum]) || 0) + (Number(ev.awayScore?.['period' + perNum]) || 0);
+            if (elapsedInPeriod > 0 || periodPts === 0) {
+              const remaining = Math.min(len, Math.max(0, len - elapsedInPeriod));
+              if (remaining <= 0) {
+                const endLabel = (!isOvertime && perNum === totalPeriods / 2) ? 'intervalo' : 'fim do ' + periodLabel;
+                return { text: scorePart + ' · ' + endLabel, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: endLabel, clockSec: null, running: false };
+              }
+              const anchorMs = typeof t.playedLastUpdatedTimestamp === 'number' ? t.playedLastUpdatedTimestamp * 1000 : NaN;
+              const anchorAt = Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
+                ? anchorMs : Date.now();
+              // Tica sempre (igual ESPN): em timeout o relogio local
+              // adianta uns segundos e recalibra na busca de 15s.
+              const liveRemaining = Math.max(0, remaining - (Date.now() - anchorAt) / 1000);
+              const mm = Math.floor(liveRemaining / 60);
+              const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
+              const detail = periodLabel + ' ' + mm + ':' + ss;
+              return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+            }
+          }
+          const detail = [when || periodLabel, 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
+          return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when || periodLabel, clockSec: null, running: false };
         }
         const detail = [when, setsText].filter(Boolean).join(' · ');
         return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
@@ -5121,6 +5171,11 @@ const updatedSnapshot = readFormLegsSnapshot();
           // Fonte de menor prioridade nao sobrescreve placar fresco de
           // fonte melhor (Sofascore/ESPN > Flashscore > Codere).
           if (prev && (prev.priority || 0) > priority && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
+          // Fonte sem cronometro nao apaga quarto+relogio fresco de outra
+          // fonte (era o basquete so com placar: Sofascore sem relogio
+          // sobrescrevia a ESPN com Q+clock, mesma prioridade).
+          if (prev && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec !== 'number'
+              && parsedScore.periodLabel !== 'final' && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
           liveScoreByMatch[k] = parsedScore.text;
           liveScoreInfoByMatch[k] = { ...parsedScore, fetchedAt: Date.now(), priority };
           // Placar final: persiste na(s) operação(ões) do dia (campo
