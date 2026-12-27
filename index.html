@@ -213,6 +213,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .op-state-ao_vivo { color: #f87171; animation: live-pulse-text 1.1s ease-in-out infinite; }
     .op-state-void { color: #fbbf24; }
     @keyframes live-pulse-text { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out 6; }
+    .op-decided-badge.is-on { display:block; }
+    @keyframes decided-pulse { 0%,100% { transform:scale(1); filter:brightness(1); } 50% { transform:scale(1.015); filter:brightness(1.25); } }
+    .caixa-proj-table{width:100%;min-width:760px;border-collapse:collapse;font-size:12px}
+    .caixa-proj-table th,.caixa-proj-table td{padding:7px 8px;border-top:1px solid #334354;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .caixa-proj-table th{border-top:0;color:#8fa3b8;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+    .caixa-proj-table th:first-child,.caixa-proj-table td:first-child{text-align:left}
 
 
     /* Detalhamento diário (Progressão de Lucro) */
@@ -4190,7 +4197,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const running = state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
         return {
           text: scorePart + (when ? ' · ' + when : ''),
-          scorePart,
+          scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state, eventId:String(ev?.id||''),
           periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period,
           clockSec,
           running,
@@ -4236,7 +4243,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const cm = clock.match(/^(\d+):(\d{1,2})(?:\.\d+)?$/);
         if (cm) clockSec = parseInt(cm[1], 10) * 60 + parseInt(cm[2], 10);
         const running = wanted.kind === 'basketball' && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period, clockSec, running };
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], state, eventId:String(ev?.id||''), periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period, clockSec, running };
       }
 
       // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
@@ -4320,7 +4327,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Tenis de mesa/tenis: anexa sets jogados e vencedor de cada set.
         const setsText = isSetSport ? sofascoreSetsText(ev, direct, wanted, when === 'final', wanted.kind) : '';
         const detail = [when, setsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, periodLabel: when, clockSec: null, running: false };
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
       }
 
       // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
@@ -4360,7 +4367,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
         }
         const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + scoreA + ' x ' + scoreB + ' ' + shortTeamLabel(wanted.teams[1]);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: period, clockSec, running };
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:m.status==='finished'?'post':'in', periodLabel: period, clockSec, running };
       }
 
 
@@ -4493,6 +4500,158 @@ const updatedSnapshot = readFormLegsSnapshot();
         return '';
       }
 
+
+      // ===== Alerta DECIDIDO: mercado já bateu antes do fim =====
+      const playerStatsCache = {}; // eventId -> {fetchedAt, players:{nomeNormalizado:{...stats,displayName,didNotPlay,ejected}}}
+      const playerStatsInFlight = new Set();
+      const decidedAlerted = new Set();
+      let decidedAudioCtx = null;
+      document.addEventListener('pointerdown', () => { try { decidedAudioCtx = decidedAudioCtx || new (window.AudioContext || window.webkitAudioContext)(); decidedAudioCtx.resume(); } catch {} }, { passive:true });
+      function beepDecided() {
+        try { if (navigator.vibrate) navigator.vibrate([120,60,120]); } catch {}
+        try {
+          if (!decidedAudioCtx) return;
+          [880,1174].forEach((f,i)=>{ const o=decidedAudioCtx.createOscillator(), g=decidedAudioCtx.createGain(); o.frequency.value=f; o.type='sine'; g.gain.setValueAtTime(.0001,decidedAudioCtx.currentTime+i*.16); g.gain.exponentialRampToValueAtTime(.12,decidedAudioCtx.currentTime+i*.16+.02); g.gain.exponentialRampToValueAtTime(.0001,decidedAudioCtx.currentTime+i*.16+.14); o.connect(g).connect(decidedAudioCtx.destination); o.start(decidedAudioCtx.currentTime+i*.16); o.stop(decidedAudioCtx.currentTime+i*.16+.15); });
+        } catch {}
+      }
+      const PROP_STATS = [
+        [/pontos\s*\+\s*rebotes\s*\+\s*assistencias|pts\s*\+\s*reb\s*\+\s*ast|\bpra\b/, ['PTS','REB','AST'], 'pontos+rebotes+assistências'],
+        [/pontos\s*\+\s*rebotes/, ['PTS','REB'], 'pontos+rebotes'],
+        [/pontos\s*\+\s*assistencias/, ['PTS','AST'], 'pontos+assistências'],
+        [/rebotes\s*\+\s*assistencias|assistencias\s*\+\s*rebotes/, ['REB','AST'], 'rebotes+assistências'],
+        [/cestas de 3|bolas de 3|3 pontos|tres pontos|3pt/, ['3PT'], 'cestas de 3'],
+        [/assistencias/, ['AST'], 'assistências'],
+        [/rebotes|ressaltos/, ['REB'], 'rebotes'],
+        [/bloqueios|tocos/, ['BLK'], 'bloqueios'],
+        [/roubos/, ['STL'], 'roubos'],
+        [/turnovers|perdas de bola/, ['TO'], 'turnovers'],
+        [/pontos/, ['PTS'], 'pontos'],
+      ];
+      function parsePlayerProp(op) {
+        const market = String(op?.market || '');
+        const norm = normalizeTeamText(market);
+        for (const [re, keys, label] of PROP_STATS) {
+          const m = norm.match(re); if (!m) continue;
+          const lineMatch = norm.slice(m.index).match(/(\d+(?:[.,]\d+)?)/) || norm.match(/(\d+(?:[.,]\d+)?)/);
+          if (!lineMatch) return null;
+          // Nome = texto antes da estatística no mercado (preserva grafia)
+          const statWords = ['pontos','rebotes','assistências','assistencias','cestas de 3','bloqueios','roubos','turnovers'];
+          let cut = market.length;
+          for (const w of statWords) { const i = market.toLowerCase().indexOf(w); if (i > 0) cut = Math.min(cut, i); }
+          let player = market.slice(0, cut).replace(/[-–—:]+$/,'').trim();
+          if (!player || player.split(/\s+/).length < 2) {
+            const sel = String(op.legs?.[0]?.selection || '');
+            player = sel.replace(/\b(acima|abaixo|mais de|menos de|over|under)\b.*$/i,'').trim();
+          }
+          if (!player) return null;
+          return { player, keys, label, line: parseFloat(lineMatch[1].replace(',','.')) };
+        }
+        return null;
+      }
+      function legDirection(leg) {
+        const t = normalizeTeamText(leg?.selection || '');
+        if (/\b(acima|mais|over|acima de)\b|>=/.test(t)) return 'over';
+        if (/\b(abaixo|menos|under|abaixo de)\b|<=/.test(t)) return 'under';
+        return '';
+      }
+      async function fetchEspnPlayerStats(info) {
+        if (!info?.eventId || !info?.espnPath) return;
+        const id = info.eventId;
+        if (playerStatsInFlight.has(id)) return;
+        if (playerStatsCache[id] && Date.now() - playerStatsCache[id].fetchedAt < 12000) return;
+        playerStatsInFlight.add(id);
+        try {
+          const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(id), 6000);
+          const players = {};
+          for (const team of (data?.boxscore?.players || [])) {
+            for (const group of (team.statistics || [])) {
+              const labels = group.labels || group.names || [];
+              for (const a of (group.athletes || [])) {
+                const name = a?.athlete?.displayName || ''; if (!name) continue;
+                const rec = players[normalizeTeamText(name)] || { displayName:name };
+                rec.didNotPlay = !!a.didNotPlay; rec.ejected = !!a.ejected;
+                (a.stats || []).forEach((v,i)=>{ const lab=labels[i]; if (!lab) return; rec[lab] = lab==='3PT' ? (parseFloat(String(v).split('-')[0])||0) : (parseFloat(v)||0); });
+                players[normalizeTeamText(name)] = rec;
+              }
+            }
+          }
+          playerStatsCache[id] = { fetchedAt: Date.now(), players };
+          paintDecidedBadges();
+        } catch {} finally { playerStatsInFlight.delete(id); }
+      }
+      function findPlayerStats(info, player) {
+        const cache = info?.eventId ? playerStatsCache[info.eventId] : null;
+        if (!cache) return null;
+        const key = normalizeTeamText(player);
+        if (cache.players[key]) return cache.players[key];
+        const last = key.split(' ').pop();
+        const hits = Object.entries(cache.players).filter(([k]) => k.split(' ').pop() === last);
+        return hits.length === 1 ? hits[0][1] : null;
+      }
+      function evaluateDecided(op, info) {
+        if (!op || !info || op.status === 'concluida' || op.status === 'empate') return null;
+        const legs = op.legs || []; if (legs.length < 2) return null;
+        const final = info.state === 'post' || info.periodLabel === 'final' || /· final(?: ·|$)/.test(info.text || '');
+        const scores = Array.isArray(info.scores) ? info.scores : (()=>{ const m=String(info.scorePart||'').match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/); return m?[parseFloat(m[1]),parseFloat(m[2])]:null; })();
+        const prop = parsePlayerProp(op);
+        if (prop) {
+          fetchEspnPlayerStats(info);
+          const rec = findPlayerStats(info, prop.player);
+          if (rec) {
+            const value = prop.keys.reduce((a,k)=>a+(Number(rec[k])||0),0);
+            const overIdx = legs.findIndex(l=>legDirection(l)==='over');
+            const underIdx = legs.findIndex(l=>legDirection(l)==='under');
+            if (value > prop.line && overIdx >= 0) return { legIndex:overIdx, detail: prop.player + ' já tem ' + value + ' ' + prop.label + ' (linha ' + String(prop.line).replace('.',',') + ')' };
+            if ((final || rec.ejected || (rec.didNotPlay && final)) && value < prop.line && underIdx >= 0) return { legIndex:underIdx, detail: prop.player + ' fechou com ' + value + ' ' + prop.label + ' (linha ' + String(prop.line).replace('.',',') + ')' };
+          }
+          return null;
+        }
+        if (scores) {
+          const norm = normalizeTeamText(op.market || '');
+          const lineM = norm.match(/(\d+(?:[.,]\d+)?)/);
+          if (/total/.test(norm) && lineM) {
+            const line = parseFloat(lineM[1].replace(',','.')); const total = scores[0]+scores[1];
+            const overIdx = legs.findIndex(l=>legDirection(l)==='over' || /\bmais\b/.test(normalizeTeamText(l.selection)));
+            const underIdx = legs.findIndex(l=>legDirection(l)==='under' || /\bmenos\b/.test(normalizeTeamText(l.selection)));
+            if (total > line && overIdx >= 0) return { legIndex:overIdx, detail:'total já é ' + total + ' (linha ' + String(line).replace('.',',') + ')' };
+            if (final && total < line && underIdx >= 0) return { legIndex:underIdx, detail:'total fechou ' + total + ' (linha ' + String(line).replace('.',',') + ')' };
+          }
+          // Tênis de mesa: 3 sets fecha o jogo (melhor de 5)
+          if (liveScoreKind(op.sport) === 'tabletennis' && Math.max(scores[0],scores[1]) >= 3) {
+            const winnerSide = scores[0] > scores[1] ? 0 : 1;
+            const teams = splitMatchTeams(op.match) || [];
+            const idx = legs.findIndex(l => teamNameScore(teams[winnerSide] || '', [l.selection]) >= 0.5);
+            if (idx >= 0) return { legIndex:idx, detail:'sets ' + scores[0] + ' x ' + scores[1] };
+          }
+          if (final && /vencedor|moneyline/.test(norm) && scores[0] !== scores[1]) {
+            const winnerSide = scores[0] > scores[1] ? 0 : 1;
+            const teams = splitMatchTeams(op.match) || [];
+            const idx = legs.findIndex(l => teamNameScore(teams[winnerSide] || '', [l.selection]) >= 0.5);
+            if (idx >= 0) return { legIndex:idx, detail:'placar ' + scores[0] + ' x ' + scores[1] };
+          }
+        }
+        return null;
+      }
+      function paintDecidedBadges() {
+        document.querySelectorAll('[data-decided-op-id]').forEach((el) => {
+          const opId = el.getAttribute('data-decided-op-id');
+          const dayKey = el.getAttribute('data-decided-day') || selectedDateKey;
+          const dayOps = (dayKey && Array.isArray(operationsByDay[dayKey])) ? operationsByDay[dayKey] : operations;
+          const op = dayOps.find(o=>o && o.id===opId);
+          const info = op ? liveScoreInfoByMatch[normalizeTeamText(op.match)] : null;
+          const res = op ? evaluateDecided(op, info) : null;
+          if (res) {
+            const house = canonicalHouseName(op.legs[res.legIndex]?.house || '');
+            el.textContent = 'DECIDIDO · bateu na ' + house + ' · ' + res.detail;
+            el.classList.add('is-on');
+            const alertKey = opId + ':' + res.legIndex;
+            if (!decidedAlerted.has(alertKey)) { decidedAlerted.add(alertKey); beepDecided(); }
+          } else {
+            el.textContent = ''; el.classList.remove('is-on');
+          }
+        });
+      }
+
       function paintLiveScores() {
         document.querySelectorAll('[data-live-score-match]').forEach((el) => {
           const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
@@ -4510,6 +4669,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
           el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
+        paintDecidedBadges();
       }
 
 
@@ -4606,6 +4766,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               else if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
+              if (parsedScore && src.espnPath) parsedScore.espnPath = src.espnPath;
               if (applyScore(w, parsedScore, priority)) break;
             }
           }
@@ -4705,7 +4866,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
             for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
-              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 3 });
+              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 3, espnPath: path });
             }
             // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
@@ -4898,13 +5059,13 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const schedTextCls = String(sched.cls || '').split(' ').filter((c) => c.startsWith('text-') || c === 'font-bold').join(' ');
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
                     const liveScore = sched.state === 'ao_vivo'
-                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-live-op-id="${escapeHtml(op.id || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
                       : (op.status === 'concluida' && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)
                         ? (op.finalScore
                           ? `<div class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
                           : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`)
                         : '');
-                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}`;
+                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}${sched.state === 'ao_vivo' ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>` : ''}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
                   ${op.market ? `<div class="op-market text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
@@ -6774,6 +6935,57 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (cur === 'EUR') return formatAmount(n) + ' €';
         return '$' + formatAmount(n);
       }
+
+      const CAIXA_PROJ_BASE_KEY = 'surebets_caixa_proj_base_v1';
+      function caixaProjBaseDay() {
+        try { return localStorage.getItem(CAIXA_PROJ_BASE_KEY) || '2026-12-27'; } catch { return '2026-12-27'; }
+      }
+      function caixaAccountForHouse(house, contas) {
+        const h = normalizeTeamText(canonicalHouseName(house || ''));
+        const aliases = { 'vavada':'vavada balerotorre', 'bc game':'bcgames', 'bcgame':'bcgames', 'overtime markets':'overtime', 'pinnacle':'ps3838', 'betonline':'betonline', 'goated':'goated', 'winna':'winna', 'gamdom':'gamdom', 'cloudbet':'cloudbet' };
+        const want = aliases[h] || h;
+        return contas.find(c => { const n=normalizeTeamText(c.conta); return n===want || n.startsWith(want+' ') || n.includes(want); }) || null;
+      }
+      function caixaConvert(amount, fromCur, toCur, rates) {
+        const from=String(fromCur||'USD').toUpperCase(), to=String(toCur||'USD').toUpperCase();
+        let usd;
+        if (from==='USD') usd=amount;
+        else if (from==='EUR') usd=amount*(rates.EUR/rates.USD);
+        else if (from==='BRL') usd=amount/rates.USD;
+        else usd=amount*getCurrencyRateInUsd(from);
+        if (to==='USD') return usd;
+        if (to==='EUR') return usd/(rates.EUR/rates.USD);
+        if (to==='BRL') return usd*rates.USD;
+        return usd;
+      }
+      function caixaProjection(contas, rates) {
+        const base = caixaProjBaseDay();
+        const byId = {}; contas.forEach(c=>byId[c.id]={conta:c, finalAdj:0, exposure:0, potential:0, finalCount:0, pendingCount:0});
+        const unmapped = {};
+        for (const [day, ops] of Object.entries(operationsByDay || {})) {
+          if (day < base || !Array.isArray(ops)) continue;
+          for (const op of ops) {
+            if (!op || op.simulated || op.status==='empate') continue;
+            const legs=op.legs||[];
+            legs.forEach((leg,idx)=>{
+              const acc=caixaAccountForHouse(leg.house, contas);
+              const stake=Number(leg.stake)||0, profit=Number(leg.profit)||0;
+              if (!acc) { if (stake||profit) unmapped[canonicalHouseName(leg.house||'?')]=(unmapped[canonicalHouseName(leg.house||'?')]||0)+1; return; }
+              const rec=byId[acc.id];
+              if (op.status==='concluida') {
+                const winner = typeof op.winnerLegIndex==='number' ? idx===op.winnerLegIndex : (op.winnerHouse && canonicalHouseName(leg.house)===canonicalHouseName(op.winnerHouse));
+                rec.finalAdj += winner ? caixaConvert(profit, leg.profitCurrency||leg.currency, acc.moeda, rates) : -caixaConvert(stake, leg.currency, acc.moeda, rates);
+                rec.finalCount++;
+              } else {
+                rec.exposure += caixaConvert(stake, leg.currency, acc.moeda, rates);
+                rec.potential += caixaConvert(stake, leg.currency, acc.moeda, rates) + caixaConvert(profit, leg.profitCurrency||leg.currency, acc.moeda, rates);
+                rec.pendingCount++;
+              }
+            });
+          }
+        }
+        return { base, rows:Object.values(byId).filter(r=>r.finalCount||r.pendingCount), unmapped };
+      }
       function renderCasasTab() {
         const el = document.getElementById('casas-content');
         if (!el) return;
@@ -6826,6 +7038,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="extra-kpi"><div class="extra-kpi-label">Contas ativas e pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
             </div>
           </div>
+          ${(() => { const proj=caixaProjection(contas,rates); const fmtSigned=(v,cur)=>(v>=0?'+':'−')+caixaFmt(Math.abs(v),cur); const rows=proj.rows.map(r=>{ const manual=Number(r.conta.valorOriginal)||0; const projected=manual+r.finalAdj; return `<tr><td class="font-bold text-[#ffffff]">${escapeHtml(r.conta.conta)}</td><td>${caixaFmt(manual,r.conta.moeda)}</td><td class="${r.finalAdj>=0?'text-[#4ade80]':'text-rose-300'} font-bold">${fmtSigned(r.finalAdj,r.conta.moeda)}</td><td class="text-yellow-300">${caixaFmt(r.exposure,r.conta.moeda)}<span class="text-[#8fa3b8]"> (${r.pendingCount})</span></td><td class="text-[#a9bccf]">${caixaFmt(r.potential,r.conta.moeda)}</td><td class="font-bold text-[#ffffff]">${caixaFmt(projected,r.conta.moeda)}</td></tr>`; }).join(''); const unmapped=Object.keys(proj.unmapped); return `<div class="extra-card"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="extra-title">Saldo projetado automático por casa</div><div class="extra-sub">Base manual + ajuste das finalizadas desde ${proj.base.split('-').reverse().join('/')} · pendente não soma no projetado, aparece como exposição · edição manual nunca é sobrescrita</div></div><button type="button" class="caixa-btn" id="caixa-proj-base">Usar hoje como base</button></div><div class="overflow-x-auto mt-3"><table class="caixa-proj-table"><thead><tr><th>Conta / casa</th><th>Saldo manual</th><th>Ajuste finalizado</th><th>Exposição pendente</th><th>Retorno se bater</th><th>Saldo projetado</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="text-[#a9bccf]">Sem operações desde a base.</td></tr>'}</tbody></table></div><div class="extra-sub mt-2">Ajuste finalizado = lucro da perna vencedora − stake da perdedora. Vavada projeta em VAVADA BALEROTORRE e Pinnacle em PS3838.${unmapped.length?' Sem conta no caixa: '+escapeHtml(unmapped.join(', '))+'.':''} Se tu atualizar o saldo manual já contando um resultado, toca em “Usar hoje como base” pra não somar duas vezes.</div></div>`; })()}
           <div class="caixa-grid">
             <div class="extra-card"><div class="extra-title">Saldo por conta / casa (US$)</div><div class="mt-3">${bars}</div></div>
             <div class="extra-card"><div class="extra-title">Distribuição por moeda (R$)</div><div class="mt-3">${dist}</div></div>
@@ -6842,6 +7055,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div class="overflow-x-auto mt-3"><table class="caixa-table"><colgroup><col style="width:21%"><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:8%"><col style="width:12%"><col style="width:5%"></colgroup><thead><tr><th>Conta / casa</th><th>Moeda</th><th>Valor original</th><th>Equivalente R$</th><th>Equivalente US$</th><th>% do caixa</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="text-[#a9bccf]">Sem contas neste filtro.</td></tr>'}</tbody></table></div>
           </div>`;
         const persist = () => caixaSave(contas, rates);
+        document.getElementById('caixa-proj-base')?.addEventListener('click', () => { const d=new Date(); const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); try{localStorage.setItem(CAIXA_PROJ_BASE_KEY,key);}catch{} renderCasasTab(); });
         el.querySelectorAll('[data-caixa-field]').forEach(inp => inp.addEventListener('change', () => {
           const c = contas.find(x => x.id === inp.dataset.caixaId); if (!c) return;
           const f = inp.dataset.caixaField;
