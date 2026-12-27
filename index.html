@@ -4181,6 +4181,49 @@ const updatedSnapshot = readFormLegsSnapshot();
         return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period, clockSec, running };
       }
 
+      // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
+      // nos dois casos o sobrenome e o rotulo util no placar de sets.
+      function playerShortLabel(team) {
+        const raw = String(team || '').trim();
+        if (raw.includes(',')) return raw.split(',')[0].trim();
+        const words = raw.split(/\s+/).filter(Boolean);
+        return words.length > 1 ? words[words.length - 1] : raw;
+      }
+
+      // Sets do Sofascore: homeScore/awayScore trazem current = sets
+      // vencidos e period1..period7 = pontos de cada set (o set em
+      // andamento ja vem com os pontos parciais). Devolve texto com
+      // quantos sets ja foram jogados e quem ganhou cada um, na ordem
+      // do card; set em andamento marcado com *.
+      function sofascoreSetsText(ev, direct, wanted, finished, kind) {
+        const aScore = direct ? ev.homeScore : ev.awayScore;
+        const bScore = direct ? ev.awayScore : ev.homeScore;
+        if (!aScore || !bScore) return '';
+        const sets = [];
+        for (let i = 1; i <= 7; i++) {
+          const pa = aScore['period' + i];
+          const pb = bScore['period' + i];
+          if (typeof pa !== 'number' || typeof pb !== 'number') continue;
+          sets.push({ n: i, pa, pb });
+        }
+        if (!sets.length) return '';
+        const nameA = playerShortLabel(wanted.teams[0]);
+        const nameB = playerShortLabel(wanted.teams[1]);
+        const parts = sets.map((s, idx) => {
+          const isLast = idx === sets.length - 1;
+          // Set fechado: alguem chegou a 11+ com 2 de diferenca (tenis de
+          // mesa) ou o jogo acabou. Senao e o set em andamento.
+          const closed = finished || !isLast || (kind === 'tennis'
+            ? (Math.max(s.pa, s.pb) >= 6 && Math.abs(s.pa - s.pb) >= 2) || Math.max(s.pa, s.pb) === 7
+            : Math.max(s.pa, s.pb) >= 11 && Math.abs(s.pa - s.pb) >= 2);
+          if (!closed) return 'S' + s.n + ' ' + s.pa + '-' + s.pb + '*';
+          const winner = s.pa > s.pb ? nameA : nameB;
+          return 'S' + s.n + ' ' + winner + ' ' + s.pa + '-' + s.pb;
+        });
+        const played = sets.length;
+        return played + (played === 1 ? ' set' : ' sets') + ': ' + parts.join(' · ');
+      }
+
       // Sofascore events/live: cobre ligas fora da ESPN (WNBL, VHL, tenis
       // de mesa...). Estrutura: homeTeam/awayTeam + homeScore.current.
       function formatSofascoreLiveScore(ev, wanted) {
@@ -4209,8 +4252,14 @@ const updatedSnapshot = readFormLegsSnapshot();
           else if (set) when = 'set ' + set[1];
           else if (desc && !/inprogress|live/i.test(desc)) when = desc;
         }
-        const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + scoreA + ' x ' + scoreB + ' ' + shortTeamLabel(wanted.teams[1]);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, periodLabel: when, clockSec: null, running: false };
+        const isSetSport = wanted.kind === 'tabletennis' || wanted.kind === 'tennis';
+        const labelA = isSetSport ? playerShortLabel(wanted.teams[0]) : shortTeamLabel(wanted.teams[0]);
+        const labelB = isSetSport ? playerShortLabel(wanted.teams[1]) : shortTeamLabel(wanted.teams[1]);
+        const scorePart = labelA + ' ' + scoreA + ' x ' + scoreB + ' ' + labelB;
+        // Tenis de mesa/tenis: anexa sets jogados e vencedor de cada set.
+        const setsText = isSetSport ? sofascoreSetsText(ev, direct, wanted, when === 'final', wanted.kind) : '';
+        const detail = [when, setsText].filter(Boolean).join(' · ');
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, periodLabel: when, clockSec: null, running: false };
       }
 
       // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
@@ -4293,7 +4342,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       async function fetchLiveScoreBatch(sources, wanted, generation) {
         let foundAny = false;
         const all = Promise.allSettled(sources.map(async (src) => {
-          const data = await fetchJsonTimeout(src.url, src.type === 'scorebeat' ? 16000 : 4000);
+          const data = await fetchJsonTimeout(src.url, src.timeout || (src.type === 'scorebeat' ? 16000 : 4000));
           // Resultado de ciclo antigo ainda vale se for o mais novo p/ o jogo
           // (descartar era parte do "buscando infinito" em rede lenta).
           const items = src.type === 'scorebeat'
@@ -4409,7 +4458,17 @@ const updatedSnapshot = readFormLegsSnapshot();
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
             // redes (a falha e silenciosa e o ESPN segue valendo).
             const slug = SOFA_SLUGS[kind];
-            if (slug) sources.push({ url: 'https://api.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind });
+            if (slug) {
+              const sofaUrl = 'https://api.sofascore.com/api/v1/sport/' + slug + '/events/live';
+              sources.push({ url: sofaUrl, type: 'sofa', kind });
+              // Tenis de mesa so tem Sofascore como fonte gratuita com sets
+              // (period1..7). Direto do celular pode passar; se o anti-bot
+              // barrar, tenta os mesmos proxies do ScoreBeat em paralelo.
+              if (kind === 'tabletennis') {
+                sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(sofaUrl), type: 'sofa', kind, timeout: 8000 });
+                sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(sofaUrl), type: 'sofa', kind, timeout: 8000 });
+              }
+            }
             // ScoreBeat WNBL (liga 4025) via proxy: a API direta nao
             // libera CORS fora do scorebeat.net. Janela ontem..amanha pra
             // payload pequeno; tz = offset em minutos (Fortaleza -180).
