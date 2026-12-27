@@ -636,10 +636,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .caixa-head-card{padding:8px 10px;border-radius:13px}
     .caixa-head{gap:8px}
     .caixa-head-kpis{margin-top:7px;gap:6px}
-    .caixa-head-card .extra-kpi{padding:6px 8px;border-radius:9px}
+    .caixa-head-card .extra-kpi{padding:7px 9px;border-radius:9px}
     .caixa-head-card .extra-kpi-label{font-size:8.5px;letter-spacing:.04em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .caixa-head-card .extra-kpi-value{font-size:14px;line-height:1.15;margin-top:1px;white-space:nowrap}
-    .caixa-head-card .extra-kpi-sub{font-size:9px;line-height:1.2;margin-top:1px}
+    .caixa-head-card .extra-kpi-value{font-size:17px;line-height:1.15;margin-top:2px;white-space:nowrap;letter-spacing:-.01em}
+    .caixa-head-card .extra-kpi-sub{font-size:10px;line-height:1.25;margin-top:2px}
+    /* Cotação USD/EUR discreta: menor e apagada, valores dos KPIs em destaque */
+    .caixa-rates{font-size:9.5px;color:#7d92a8;gap:6px}
+    .caixa-rates label{gap:3px}
+    .caixa-rates .caixa-input{width:44px;padding:1px 4px;font-size:10.5px;color:#b7c7d8;background:rgba(10,18,28,.35);border-color:#2c3c4e;border-radius:6px}
+    .caixa-kpi-rate-sub{font-size:8.5px;color:#7d92a8}
     @media(max-width:900px){
       .caixa-head-card .caixa-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
       .caixa-head-card .extra-kpi:nth-child(-n+3){grid-column:span 2}
@@ -649,13 +654,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .caixa-head-card{padding:7px 8px}
       .caixa-head-title{font-size:11px}
       .caixa-head-sub{font-size:9px;line-height:1.2}
-      .caixa-rates{flex-direction:row;align-items:center;gap:5px;font-size:9px}
+      .caixa-rates{flex-direction:row;align-items:center;gap:4px;font-size:8.5px}
       .caixa-rates label{gap:2px}
-      .caixa-rates .caixa-input{width:46px;padding:2px 4px;border-radius:6px}
+      .caixa-rates .caixa-input{width:38px;padding:1px 3px;border-radius:5px;font-size:10px}
       .caixa-head-kpis{margin-top:6px;gap:5px}
-      .caixa-head-card .extra-kpi{padding:5px 6px}
-      .caixa-head-card .extra-kpi-value{font-size:12.5px}
-      .caixa-head-card .extra-kpi-sub{font-size:8.5px}
+      .caixa-head-card .extra-kpi{padding:6px 7px}
+      .caixa-head-card .extra-kpi-value{font-size:14.5px;letter-spacing:-.02em}
+      .caixa-head-card .extra-kpi-sub{font-size:9.5px}
+      .caixa-head-card .caixa-kpi-rate-sub{font-size:8px}
     }
 
     /* ===== Detalhamento diário compacto, total alinhado e fixo ===== */
@@ -7341,7 +7347,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             </div>
             <div class="extra-sub caixa-head-sub">Casas e contas · US$ € R$ · edite na tabela, salva no aparelho</div>
             <div class="caixa-kpis caixa-head-kpis">
-              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total R$</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
+              <div class="extra-kpi"><div class="extra-kpi-label">Saldo total R$</div><div class="extra-kpi-value text-[#4ade80]">R$ ${formatAmount(totalBrl)}</div><div class="extra-kpi-sub caixa-kpi-rate-sub">USD R$ ${formatAmount(rates.USD)} · EUR R$ ${formatAmount(rates.EUR)}</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Saldo total US$</div><div class="extra-kpi-value">$${formatAmount(totalUsd)}</div><div class="extra-kpi-sub">pela cotação acima</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Maior saldo${maior ? ': ' + escapeHtml(maior.conta) : ''}</div><div class="extra-kpi-value">R$ ${formatAmount(maior ? toBrl(maior) : 0)}</div><div class="extra-kpi-sub">${maior ? caixaFmt(maior.valorOriginal, maior.moeda) + ' · ' + (totalBrl ? (toBrl(maior) / totalBrl * 100).toFixed(1).replace('.', ',') : '0') + '% do caixa' : ''}</div></div>
               <div class="extra-kpi"><div class="extra-kpi-label">Exposição USD+EUR</div><div class="extra-kpi-value">$${formatAmount(exposicaoUsd)}</div><div class="extra-kpi-sub">USD $${formatAmount(somaMoeda('USD'))} · EUR ${formatAmount(somaMoeda('EUR'))} € · BRL R$ ${formatAmount(somaMoeda('BRL'))}</div></div>
