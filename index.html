@@ -1986,7 +1986,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         const SEED_DATE_KEY_28 = '2026-12-28';
         const SEED_OPERATIONS_2026_12_28 = [
-          { id:'op-20261228-al-orthodoxi-al-nasr', match:'AL Orthodoxi (W) – Al Nasr (W)', sport:'Futebol / Jordânia - Liga Feminina', market:'AL Orthodoxi vence x Al Nasr +0.5 (empate bate na Pinnacle)', gameTime:'28/12 11:30', gamePhase:'auto', surebetPct:3.65, status:'pendente', winnerHouse:'', legs:[
+          { id:'op-20261228-al-orthodoxi-al-nasr', match:'AL Orthodoxi (W) – Al Nasr (W)', sport:'Futebol / Jordânia - Liga Feminina', market:'AL Orthodoxi vence x Al Nasr +0.5 (empate bate na Pinnacle) — final 4-1, bateu na Vavada', gameTime:'28/12 11:30', gamePhase:'auto', surebetPct:3.65, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'AL Orthodoxi (W) 4 x 1 Al Nasr (W) · final · HT 3-0', legs:[
             { id:'l1', house:'Vavada', selection:'AL Orthodoxi (W) vence', odd:1.818, stake:200.00, currency:'USD', profit:12.81, profitCurrency:'USD' },
             { id:'l2', house:'Pinnacle', selection:'Al Nasr (W) +0.5', odd:2.4112, stake:141.13, currency:'EUR', profit:11.98, profitCurrency:'EUR' } ] },
         ];
@@ -2702,6 +2702,27 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_daniss_yanic_20261227_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 28/12: AL Orthodoxi (W) 4-1 Al Nasr (W) final
+        // (HT 3-0), bateu na Vavada. Grava market/finalScore na
+        // operação já salva no navegador.
+        let orthodoxiFinalApplied = false;
+        try { orthodoxiFinalApplied = localStorage.getItem('surebets_finalscore_orthodoxi_20261228_v1') === '1'; } catch (e) {}
+        if (!orthodoxiFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261228-al-orthodoxi-al-nasr') {
+                op.market = 'AL Orthodoxi vence x Al Nasr +0.5 (empate bate na Pinnacle) — final 4-1, bateu na Vavada';
+                op.finalScore = 'AL Orthodoxi (W) 4 x 1 Al Nasr (W) · final · HT 3-0';
+                op.status = 'concluida';
+                op.winnerHouse = 'Vavada';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_orthodoxi_20261228_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
