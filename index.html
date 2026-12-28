@@ -5853,7 +5853,6 @@ const updatedSnapshot = readFormLegsSnapshot();
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}${(sched.state === 'ao_vivo' || awaitingFinal) ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>` : ''}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
-                  ${op.market ? `<div class="op-market text-[11px] text-[#ffffff]/90 mt-0.5 truncate" title="${escapeHtml(op.market)}"><span class="text-[#ffffff]">Mercados:</span> ${escapeHtml(op.market)}</div>` : ''}
                   ${refBrlSubtext}
                 </td>
 
