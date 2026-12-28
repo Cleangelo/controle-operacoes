@@ -977,12 +977,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <section id="calendar-section" aria-label="Navegação por mês e dia" class="glass-card border border-[#3a4a5c] rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 transition-all">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span class="relative flex w-full items-center gap-1.5 min-w-0 rounded-full border border-[#5b7a94] bg-[#2b3d50] px-3 py-1 shadow-sm cursor-pointer active:bg-[#354d63]" title="Toque para alterar a data">
+          <span id="active-day-pill" role="button" tabindex="0" aria-label="Alterar data" class="relative flex w-full items-center gap-1.5 min-w-0 rounded-full border border-[#5b7a94] bg-[#2b3d50] px-3 py-1 shadow-sm cursor-pointer hover:bg-[#31465c] active:bg-[#354d63] focus:outline-none focus:ring-2 focus:ring-[#9fd8c9]/70" title="Clique ou toque para alterar a data">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 text-[#9fd8c9]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             <h2 id="active-day-heading" class="text-xs sm:text-sm font-semibold text-[#ffffff] truncate min-w-0 leading-none">13 de dezembro de 2026</h2>
-            <span class="text-[9px] font-medium uppercase tracking-wide text-[#b9c9d6] whitespace-nowrap leading-none">· Toque para alterar</span>
+            <span class="text-[9px] font-medium uppercase tracking-wide text-[#b9c9d6] whitespace-nowrap leading-none">· Alterar data</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 text-[#b9c9d6]" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style="font-size:16px">
+            <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" tabindex="-1" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none" style="font-size:16px">
           </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -2806,6 +2806,43 @@ Check your Browserslist config to be sure that your targets are set up correctly
           selectCalendarDay(event.target.value);
         }
       });
+
+      // Desktop: clicar num input[type=date] invisivel so foca o campo (nao abre
+      // o calendario; so o icone nativo abre). Abrir explicitamente via
+      // showPicker() no clique/toque da pilula inteira.
+      function openActiveDayPicker() {
+        const pickerEl = document.getElementById('active-day-picker');
+        if (!pickerEl) return;
+        if (pickerEl.value !== selectedDateKey) pickerEl.value = selectedDateKey;
+        try {
+          if (typeof pickerEl.showPicker === 'function') {
+            pickerEl.showPicker();
+            return;
+          }
+          throw new Error('showPicker indisponivel');
+        } catch (err) {
+          // Navegador antigo: mostrar o campo nativo para clicar no icone dele.
+          pickerEl.classList.remove('absolute', 'inset-0', 'w-full', 'h-full', 'opacity-0', 'pointer-events-none');
+          pickerEl.classList.add('relative', 'shrink-0', 'rounded-md', 'bg-[#212e3c]', 'text-white', 'border', 'border-[#5b7a94]', 'px-1', 'py-0.5');
+          pickerEl.removeAttribute('tabindex');
+          pickerEl.focus();
+          try { pickerEl.click(); } catch (e) {}
+        }
+      }
+      const activeDayPill = document.getElementById('active-day-pill');
+      if (activeDayPill) {
+        activeDayPill.addEventListener('click', (event) => {
+          event.stopPropagation();
+          openActiveDayPicker();
+        });
+        activeDayPill.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopPropagation();
+            openActiveDayPicker();
+          }
+        });
+      }
 
       function loadFromStorage() {
         try {
