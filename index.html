@@ -4021,7 +4021,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           (op.legs || []).forEach((leg, legIdx) => {
             const house = canonicalHouseName(leg.house) || 'Sem casa';
             if (!byHouse.has(house)) {
-              byHouse.set(house, { house, entries: 0, byCurrency: {}, profitByCurrency: {}, stakedUsd: 0, stakedBrl: 0, profitUsd: 0, greens: 0, reds: 0 });
+              byHouse.set(house, { house, entries: 0, byCurrency: {}, profitByCurrency: {}, stakedUsd: 0, stakedBrl: 0, profitUsd: 0, greens: 0, reds: 0, pendings: 0 });
             }
             const h = byHouse.get(house);
             const cur = (leg.currency || 'USD').toUpperCase();
@@ -4036,6 +4036,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               h.profitByCurrency[pCur] = (h.profitByCurrency[pCur] || 0) + profit;
               h.profitUsd += convertBetweenCurrencies(profit, pCur, 'USD');
             }
+            if (op.status !== 'concluida') h.pendings += 1;
             if (op.status === 'concluida' && hasWinner) {
               const isWinner = typeof op.winnerLegIndex === 'number'
                 ? legIdx === op.winnerLegIndex
@@ -4092,7 +4093,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             </div>
             <div class="flex items-center justify-between gap-3 mt-1.5 text-[11px] tabular-nums">
               <span class="text-[#ffffff]/85">Lucro travado <span class="font-semibold ${profitCls}">${profitSign}${formatAmount(h.profitUsd)} USD</span> <span class="text-[#ffffff]/70">(≈ R$ ${formatAmount(profitBrl)}${profitOriginal ? ` · ${profitOriginal}` : ''})</span></span>
-              <span class="shrink-0"><span class="font-semibold text-[#4ade80]">GREEN ${h.greens}</span> <span class="text-[#ffffff]/60">·</span> <span class="font-semibold text-[#f87171]">RED ${h.reds}</span></span>
+              <span class="shrink-0"><span class="font-semibold text-[#4ade80]">GREEN ${h.greens}</span> <span class="text-[#ffffff]/60">·</span> <span class="font-semibold text-[#f87171]">RED ${h.reds}</span> <span class="text-[#ffffff]/60">·</span> <span class="font-semibold text-[#facc15]">PENDENTE ${h.pendings}</span></span>
             </div>
           </div>`;
         }).join('');
