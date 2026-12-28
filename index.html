@@ -4366,7 +4366,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] tabular-nums">Operação ${opIdx + 1}</span>
                   ${opStateBadgeHtml(state)}${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#273646] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
-                  ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-medium text-[#ffffff]/85 tabular-nums">${formatAmount(op.surebetPct)}%</span>` : ''}
+                  ${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="text-[10px] font-bold text-[#22c55e] tabular-nums">${formatAmount(op.surebetPct)}%</span>` : ''}
                 </div>
                 <div class="text-sm font-semibold text-[#ffffff] leading-snug mt-1.5 break-words">${escapeHtml(op.match || 'Jogo não informado')}</div>
                 ${meta ? `<div class="text-[11px] text-[#ffffff]/85 leading-snug mt-0.5 break-words">${escapeHtml(meta)}</div>` : ''}
