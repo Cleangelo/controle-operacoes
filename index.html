@@ -4144,8 +4144,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!body) return;
 
         const byHouse = new Map();
+        // Entradas do dia = operações (oportunidades de surebet) únicas, não pernas:
+        // uma surebet tem 2+ pernas/casas, mas conta como 1 entrada no cabeçalho.
+        let totalEntries = 0;
         for (const op of operations) {
           if (op.status === 'empate') continue; // VOID fora do movimentado/lucro
+          if ((op.legs || []).length) totalEntries += 1;
           const hasWinner = operationWinnerState(op).hasWinner;
           (op.legs || []).forEach((leg, legIdx) => {
             const house = canonicalHouseName(leg.house) || 'Sem casa';
@@ -4174,7 +4178,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
 
         const houses = [...byHouse.values()].sort((a, b) => b.stakedUsd - a.stakedUsd);
-        const totalEntries = houses.reduce((sum, h) => sum + h.entries, 0);
         if (subtitle) {
           subtitle.textContent = houses.length
             ? `${houses.length} casa${houses.length === 1 ? '' : 's'} · ${totalEntries} entrada${totalEntries === 1 ? '' : 's'} no dia`
