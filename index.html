@@ -982,7 +982,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             <h2 id="active-day-heading" class="text-xs sm:text-sm font-semibold text-[#ffffff] truncate min-w-0 leading-none">13 de dezembro de 2026</h2>
             <span class="text-[9px] font-medium uppercase tracking-wide text-[#b9c9d6] whitespace-nowrap leading-none">· Alterar data</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0 text-[#b9c9d6]" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" tabindex="-1" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none" style="font-size:16px">
+            <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" tabindex="-1" class="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer" style="font-size:16px">
           </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -2852,13 +2852,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
       });
 
-      // Desktop: clicar num input[type=date] invisivel so foca o campo (nao abre
-      // o calendario; so o icone nativo abre). Abrir explicitamente via
-      // showPicker() no clique/toque da pilula inteira.
-      function openActiveDayPicker() {
+      // O input invisivel cobre a pilula inteira e recebe o toque/clique direto.
+      // Celular/tablet (iPhone incluso): o toque direto no input nativo e o que
+      // abre o seletor de data do sistema; showPicker() + pointer-events-none
+      // (correcao do desktop) quebrava isso no iOS, entao no toque nao mexer.
+      // Desktop com mouse: clicar no input invisivel so foca o campo, entao
+      // abrir explicitamente via showPicker(). Teclado (Enter/espaco) idem.
+      function openActiveDayPicker(event) {
         const pickerEl = document.getElementById('active-day-picker');
         if (!pickerEl) return;
         if (pickerEl.value !== selectedDateKey) pickerEl.value = selectedDateKey;
+        const coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const touchClick = !!(event && event.pointerType === 'touch');
+        if (event && event.target === pickerEl && (coarsePointer || touchClick)) return;
         try {
           if (typeof pickerEl.showPicker === 'function') {
             pickerEl.showPicker();
@@ -2867,7 +2873,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           throw new Error('showPicker indisponivel');
         } catch (err) {
           // Navegador antigo: mostrar o campo nativo para clicar no icone dele.
-          pickerEl.classList.remove('absolute', 'inset-0', 'w-full', 'h-full', 'opacity-0', 'pointer-events-none');
+          pickerEl.classList.remove('absolute', 'inset-0', 'z-10', 'w-full', 'h-full', 'opacity-0', 'cursor-pointer');
           pickerEl.classList.add('relative', 'shrink-0', 'rounded-md', 'bg-[#212e3c]', 'text-white', 'border', 'border-[#5b7a94]', 'px-1', 'py-0.5');
           pickerEl.removeAttribute('tabindex');
           pickerEl.focus();
@@ -2878,7 +2884,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       if (activeDayPill) {
         activeDayPill.addEventListener('click', (event) => {
           event.stopPropagation();
-          openActiveDayPicker();
+          openActiveDayPicker(event);
         });
         activeDayPill.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ') {
