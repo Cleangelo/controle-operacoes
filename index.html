@@ -343,13 +343,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
        z-index acima de Por casa (70) e "ver todas" (80); seta do topo (45)
        fica abaixo. Centralizada no PC e no celular. */
     #operations-tbody tr[data-op-row-id] { cursor: pointer; }
-    /* Leve 3D nas caixas de operacao: sombra discreta embaixo de cada
-       caixa, so pra sinalizar que ela e clicavel e se sobrepoe ao clicar.
+    /* 3D nas caixas de operacao: sombra BEM visivel embaixo de cada caixa
+       (a versao leve anterior sumia: preto .38 sobre o fundo #1a2531, quase
+       igual ao card #212e3c, e so 8px de respiro entre caixas no celular).
+       Agora sao duas camadas escuras fortes + fio de luz no topo e borda
+       inferior grossa escura, tipo caixa elevada clicavel que se sobrepoe.
        drop-shadow (nao box-shadow) pra nao apagar a sombra inline de
        status (contorno verde finalizado / branco VOID). */
-    #operations-tbody tr[data-op-row-id] { filter: drop-shadow(0 4px 5px rgba(0,0,0,.38)); transition: filter .15s ease, transform .15s ease; }
-    #operations-tbody tr[data-op-row-id]:hover { filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
-    #operations-tbody tr[data-op-row-id]:active { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transform: translateY(1px); }
+    #operations-tbody tr[data-op-row-id] { filter: drop-shadow(0 14px 18px rgba(0,0,0,.88)) drop-shadow(0 5px 3px rgba(0,0,0,.72)) drop-shadow(0 -1px 0 rgba(255,255,255,.22)); border-bottom: 3px solid rgba(5,9,14,.78); transition: filter .15s ease, transform .15s ease; }
+    #operations-tbody tr[data-op-row-id]:hover { filter: drop-shadow(0 18px 24px rgba(0,0,0,.92)) drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 -1px 0 rgba(255,255,255,.28)); transform: translateY(-1px); }
+    #operations-tbody tr[data-op-row-id]:active { filter: drop-shadow(0 6px 8px rgba(0,0,0,.80)) drop-shadow(0 2px 2px rgba(0,0,0,.65)) drop-shadow(0 -1px 0 rgba(255,255,255,.16)); transform: translateY(2px); }
     #op-detail-modal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(0,0,0,.72); }
     #op-detail-modal.hidden { display: none !important; }
     .op-detail-panel { width: min(560px, 100%); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #52677e; border-radius: 16px; animation: next-op-rise .18s ease-out; }
