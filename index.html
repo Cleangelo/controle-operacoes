@@ -912,7 +912,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     <!-- Próxima operação: pendente futura mais próxima ou ao vivo agora -->
     <section id="next-op-section" aria-label="Próxima operação" class="hidden">
-      <button id="next-op-card" type="button" title="Toque para ir até esta operação na lista" class="glass-card border border-[#3a4a5c] rounded-xl w-full text-left px-3.5 py-2.5 sm:px-4 cursor-pointer hover:bg-[#273646]/60 transition"></button>
+      <div id="next-op-card" title="Toque numa operação para ir até ela na lista" class="glass-card border border-[#3a4a5c] rounded-xl w-full text-left px-3.5 py-2.5 sm:px-4 transition"></div>
     </section>
 
     <!-- Resumo por Moeda -->
@@ -5788,6 +5788,18 @@ const updatedSnapshot = readFormLegsSnapshot();
         future.sort((a, b) => a.startTs - b.startTs);
         return { live, future };
       }
+
+      // Agrupa: ao vivo lista TODAS as ao vivo; pendente lista TODAS do
+      // horario de inicio mais proximo (mesmo startTs). "Depois" e o
+      // proximo horario futuro, com quantas operacoes tem nele.
+      function selectNextOpGroups(live, future) {
+        const nextGroup = future.length
+          ? future.filter((x) => x.startTs === future[0].startTs)
+          : [];
+        if (live.length) return { isLive: true, items: live, nextGroup };
+        if (nextGroup.length) return { isLive: false, items: nextGroup, nextGroup: [] };
+        return { isLive: false, items: [], nextGroup: [] };
+      }
       // NEXT-OP-END
 
       function nextOpProfitText(op) {
@@ -5822,6 +5834,33 @@ const updatedSnapshot = readFormLegsSnapshot();
         return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hhmm;
       }
 
+      function nextOpTimeLabel(startTs) {
+        const d = new Date(startTs);
+        const pad = (n) => String(n).padStart(2, '0');
+        const hhmm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        const today = new Date();
+        const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        if (toDateKey(d) === toDateKey(today)) return hhmm;
+        if (toDateKey(d) === toDateKey(tomorrow)) return 'amanhã ' + hhmm;
+        return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hhmm;
+      }
+
+      function nextOpRowHtml(item, isLive) {
+        const op = item.op;
+        const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
+        const profit = nextOpProfitText(op);
+        const pct = typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct)
+          ? ' · ' + formatAmount(op.surebetPct) + '%' : '';
+        const scoreText = isLive ? (liveScoreTextForMatch(op.match) || 'buscando placar…') : '';
+        const meta = [op.market, houses].filter(Boolean).join(' · ');
+        return `
+          <div data-next-op-row data-next-op-id="${escapeHtml(op.id || '')}" data-next-op-day="${escapeHtml(item.dayKey || '')}" title="Toque para ir até esta operação na lista" class="cursor-pointer rounded-md px-1 -mx-1 py-1 hover:bg-[#273646]/60 active:bg-[#2c3f52]/70">
+            <div class="font-semibold text-[12.5px] text-[#ffffff] leading-snug truncate" title="${escapeHtml(op.match)}">${escapeHtml(op.match)}</div>
+            ${isLive ? `<div class="text-[11px] font-bold text-white tabular-nums truncate"><span data-next-op-score data-next-op-match="${escapeHtml(op.match)}">${escapeHtml(scoreText)}</span></div>` : ''}
+            <div class="text-[10.5px] text-[#ffffff]/80 truncate" title="${escapeHtml(meta)}">${escapeHtml(meta)}${profit ? ` · lucro travado <span class="font-bold text-[#4ade80] tabular-nums">${escapeHtml(profit)}</span>` : ''}${escapeHtml(pct)}</div>
+          </div>`;
+      }
+
       function renderNextOpCard() {
         const section = document.getElementById('next-op-section');
         const card = document.getElementById('next-op-card');
@@ -5831,50 +5870,51 @@ const updatedSnapshot = readFormLegsSnapshot();
           return;
         }
         const { live, future } = collectNextOpCandidates(Date.now());
-        const main = live[0] || future[0] || null;
-        if (!main) {
+        const { isLive, items, nextGroup } = selectNextOpGroups(live, future);
+        if (!items.length) {
           nextOpCurrent = null;
           section.classList.add('hidden');
           card.innerHTML = '';
           return;
         }
-        const isLive = live.length > 0;
-        nextOpCurrent = { id: main.op.id || '', dayKey: main.dayKey, startTs: main.startTs, liveUntil: main.liveUntil, isLive };
+        nextOpCurrent = {
+          isLive,
+          startTs: items[0].startTs,
+          items: items.map((x) => ({ id: x.op.id || '', dayKey: x.dayKey, startTs: x.startTs, liveUntil: x.liveUntil })),
+        };
         section.classList.remove('hidden');
-        const op = main.op;
-        const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
-        const profit = nextOpProfitText(op);
-        const pct = typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct)
-          ? ' · ' + formatAmount(op.surebetPct) + '%' : '';
-        const scoreText = isLive ? (liveScoreTextForMatch(op.match) || 'buscando placar…') : '';
-        const after = isLive && future[0]
-          ? `<div class="mt-1 text-[10px] text-[#ffffff]/70 truncate">Depois: ${escapeHtml(future[0].op.match)} · ${escapeHtml(nextOpStartLabel(future[0].startTs))} · começa em <span data-countdown="${future[0].startTs}" class="font-bold text-yellow-300 tabular-nums">${formatCountdownText(future[0].startTs)}</span></div>`
+        const n = items.length;
+        const header = isLive
+          ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span>AO VIVO AGORA · ' + n + ' ao vivo'
+          : (n === 1
+            ? 'PRÓXIMA OPERAÇÃO · ' + escapeHtml(nextOpTimeLabel(items[0].startTs))
+            : 'PRÓXIMAS OPERAÇÕES · ' + n + ' às ' + escapeHtml(nextOpTimeLabel(items[0].startTs)));
+        const rows = items
+          .map((item, i) => (i ? '<div class="border-t border-white/10"></div>' : '') + nextOpRowHtml(item, isLive))
+          .join('');
+        const after = isLive && nextGroup.length
+          ? `<div class="mt-1 pt-1 border-t border-white/10 text-[10px] text-[#ffffff]/70 truncate">Depois: ${nextGroup.length === 1 ? escapeHtml(nextGroup[0].op.match) : nextGroup.length + ' operações'} · ${escapeHtml(nextOpStartLabel(nextGroup[0].startTs))} · começa em <span data-countdown="${nextGroup[0].startTs}" class="font-bold text-yellow-300 tabular-nums">${formatCountdownText(nextGroup[0].startTs)}</span></div>`
           : '';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'text-rose-300' : 'text-[#9fd8c9]'} inline-flex items-center gap-1.5">${isLive ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span>AO VIVO AGORA' + (live.length > 1 ? ' · ' + live.length + ' ao vivo' : '') : 'PRÓXIMA OPERAÇÃO'}</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'text-rose-300' : 'text-[#9fd8c9]'} inline-flex items-center gap-1.5">${header}</span>
             ${isLive
-              ? `<span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">começou ${escapeHtml(nextOpStartLabel(main.startTs))}</span>`
-              : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><span class="text-[10px] font-bold text-yellow-300">começa em</span><span data-countdown="${main.startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums leading-none">${formatCountdownText(main.startTs)}</span></span>`}
+              ? `<span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">começou ${escapeHtml(nextOpStartLabel(items[0].startTs))}</span>`
+              : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><span class="text-[10px] font-bold text-yellow-300">começa em</span><span data-countdown="${items[0].startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums leading-none">${formatCountdownText(items[0].startTs)}</span></span>`}
           </div>
-          <div class="mt-0.5 font-semibold text-[13px] text-[#ffffff] leading-snug truncate" title="${escapeHtml(op.match)}">${escapeHtml(op.match)}</div>
-          ${op.market ? `<div class="text-[11px] text-[#ffffff]/85 truncate" title="${escapeHtml(op.market)}">${escapeHtml(op.market)}</div>` : ''}
-          ${isLive ? `<div class="mt-0.5 text-[11px] font-bold text-white tabular-nums truncate"><span id="next-op-score-text">${escapeHtml(scoreText)}</span></div>` : ''}
-          <div class="mt-0.5 text-[11px] text-[#ffffff]/85 truncate">${escapeHtml(houses)} · ${escapeHtml(nextOpStartLabel(main.startTs))}${profit ? ` · lucro travado <span class="font-bold text-[#4ade80] tabular-nums">${escapeHtml(profit)}</span>` : ''}${escapeHtml(pct)}</div>
+          <div class="mt-0.5">${rows}</div>
           ${after}`;
       }
 
       function checkNextOpExpiry() {
         if (!nextOpCurrent) return false;
         const now = Date.now();
-        if (nextOpCurrent.isLive && now > nextOpCurrent.liveUntil) return true;
-        if (!nextOpCurrent.isLive && now >= nextOpCurrent.startTs) return true;
-        return false;
+        if (nextOpCurrent.isLive) return nextOpCurrent.items.some((x) => now > x.liveUntil);
+        return now >= nextOpCurrent.startTs;
       }
 
-      function goToNextOpOperation() {
-        if (!nextOpCurrent || !nextOpCurrent.id) return;
-        const { id, dayKey } = nextOpCurrent;
+      function goToNextOpOperation(id, dayKey) {
+        if (!id) return;
         if (dayKey && dayKey !== selectedDateKey) selectCalendarDay(dayKey);
         let row = document.querySelector('[data-op-row-id="' + CSS.escape(id) + '"]');
         if (!row && searchTerm) {
@@ -5891,9 +5931,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       document.addEventListener('click', (event) => {
-        if (event.target && event.target.closest && event.target.closest('#next-op-card')) {
-          goToNextOpOperation();
-        }
+        const rowEl = event.target && event.target.closest && event.target.closest('[data-next-op-row]');
+        if (rowEl) goToNextOpOperation(rowEl.getAttribute('data-next-op-id'), rowEl.getAttribute('data-next-op-day'));
       });
 
       function renderTable() {
@@ -6599,15 +6638,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (pct >= 100) needRender = true;
         });
         if (checkNextOpExpiry()) needRender = true;
-        const nextScoreEl = document.getElementById('next-op-score-text');
-        if (nextScoreEl && nextOpCurrent && nextOpCurrent.isLive) {
-          const mainOp = (operationsByDay[nextOpCurrent.dayKey] || []).find((o) => o && o.id === nextOpCurrent.id)
-            || operations.find((o) => o && o.id === nextOpCurrent.id);
-          if (mainOp) {
-            const t = liveScoreTextForMatch(mainOp.match);
-            if (t && nextScoreEl.textContent !== t) nextScoreEl.textContent = t;
-          }
-        }
+        document.querySelectorAll('[data-next-op-score]').forEach((el) => {
+          const t = liveScoreTextForMatch(el.getAttribute('data-next-op-match') || '');
+          if (t && el.textContent !== t) el.textContent = t;
+        });
         // Cronometro do quarto (ESPN) avanca a cada segundo entre buscas.
         if (document.querySelector('[data-live-score-match]')) paintLiveScores();
         if (needRender && !document.hidden) renderTable();
