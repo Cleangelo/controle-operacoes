@@ -2072,10 +2072,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, finalScore:'Denver Nuggets 30 x 29 Minnesota Timberwolves · fim do 1º quarto · Jamal Murray 3 assistências no Q1', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jamal Murray acima 1.5 assistências no 1º quarto', odd:2.85, stake:21.15, currency:'USD', profit:5.65, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jamal Murray abaixo 1.5 assistências no 1º quarto', odd:1.769, stake:31.33, currency:'EUR', profit:4.30, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Oso Ighodaro 3 rebotes, 17:43 min', legs:[
+          { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Q1 21-26 · Q2 39-21 · Q3 31-33 · Q4 19-27 · Oso Ighodaro 3 rebotes, 17:43 min', boardCols:[['Q1',21,26],['Q2',39,21],['Q3',31,33],['Q4',19,27]], legs:[
             { id:'l1', house:'BC.Game', selection:'Oso Ighodaro total 6+ rebotes (acima 5.5, incl. prorrogação)', odd:2.200, stake:137.46, currency:'USD', profit:10.02, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Oso Ighodaro abaixo 5.5 rebotes (incl. prorrogação)', odd:1.952, stake:145.00, currency:'EUR', profit:9.39, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-oso-ighodaro-rebotes-2', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — entrada 2 — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:4.76, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Oso Ighodaro 3 rebotes, 17:43 min', legs:[
+          { id:'op-20261228-oso-ighodaro-rebotes-2', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — entrada 2 — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:4.76, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Q1 21-26 · Q2 39-21 · Q3 31-33 · Q4 19-27 · Oso Ighodaro 3 rebotes, 17:43 min', boardCols:[['Q1',21,26],['Q2',39,21],['Q3',31,33],['Q4',19,27]], legs:[
             { id:'l1', house:'BC.Game', selection:'Oso Ighodaro total 6+ rebotes (acima 5.5, incl. prorrogação)', odd:2.200, stake:181.82, currency:'USD', profit:18.18, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Oso Ighodaro abaixo 5.5 rebotes (incl. prorrogação)', odd:2.000, stake:200.00, currency:'USD', profit:18.18, profitCurrency:'USD' } ] },
         ];
@@ -3033,6 +3033,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_scoreboard_cols_20261229_v2', '1'); } catch (e) {}
+        }
+
+        // Backfill basquete 29/12 v3: Suns x Warriors 28/12 sem
+        // parciais no aparelho; Q1-Q4 reais da ESPN (evento
+        // 401910209, linescores PHX 21/39/31/19 x GS 26/21/33/27).
+        let bbBackfillApplied = false;
+        try { bbBackfillApplied = localStorage.getItem('surebets_bb_boardcols_20261229_v3') === '1'; } catch (e) {}
+        if (!bbBackfillApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || !/^op-20261228-oso-ighodaro-rebotes/.test(String(op.id || ''))) continue;
+              op.boardCols = [['Q1',21,26],['Q2',39,21],['Q3',31,33],['Q4',19,27]];
+              if (!/Q1 21-26/.test(String(op.finalScore || ''))) {
+                op.finalScore = 'Phoenix Suns 110 x 107 Golden State Warriors \u00b7 final \u00b7 Q1 21-26 \u00b7 Q2 39-21 \u00b7 Q3 31-33 \u00b7 Q4 19-27 \u00b7 Oso Ighodaro 3 rebotes, 17:43 min';
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_bb_boardcols_20261229_v3', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
@@ -4931,7 +4950,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       // ESPN usa algumas siglas diferentes das casas
       const NBA_ABBR_ALIASES = { GS: 'GSW', NY: 'NYK', NO: 'NOP', SA: 'SAS', UTAH: 'UTA', WSH: 'WAS', PHO: 'PHX', BK: 'BKN' };
       let liveScoreByMatch = {}; // match normalizado -> texto do placar
-      let liveScoreInfoByMatch = {}; // match normalizado -> {scorePart, periodLabel, clockSec, running, fetchedAt}
+      let liveScoreInfoByMatch = {};
+      const boardBackfillTriedAt = {}; // match -> ts da ultima tentativa de backfill Q1-Q4 // match normalizado -> {scorePart, periodLabel, clockSec, running, fetchedAt}
       let liveScoreFetchInFlight = false;
       let liveScoreFetchStartedAt = 0;
       let liveScoreGeneration = 0;
@@ -5498,7 +5518,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       function finalScoreBoardHtml(op, dayKey) {
         const board=boardFromFinalScore(op);
         if (!board) return '<div class="text-[13px] font-bold text-white tabular-nums">Resultado: '+escapeHtml(op.finalScore)+'</div>';
-        return scoreBoardHtml(op,board,dayKey);
+        const html = scoreBoardHtml(op,board,dayKey);
+        // Basquete finalizado antigo sem parciais salvas: mostra o
+        // total ja e busca Q1-Q4 historico na ESPN por data/times
+        // (refreshLiveScores); ao achar, persiste boardCols no
+        // aparelho (autoFinalizeOperation) e a tabela completa.
+        // Sem fonte, fica so o total, sem inventar parcial.
+        if (board.kind === 'basketball' && !board.cols.length && op.status === 'concluida') {
+          return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-backfill="1">'+html+'</div>';
+        }
+        return html;
       }
 
       function formatEspnLiveScore(ev, abbrs) {
@@ -6733,7 +6762,14 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (Array.isArray(info.boardCols) && info.boardCols.length && !/\b[SPQ]\d+\s+(?:[^·]*?\s)?\d+\s*-\s*\d+/.test(finalText)) {
             finalText += ' · ' + info.boardCols.map((c)=>c[0]+' '+c[1]+'-'+c[2]).join(' · ');
           }
-          if (op.finalScore !== finalText) { op.finalScore = finalText; changed = true; }
+          if (op.status === 'concluida' && op.finalScore) {
+            // Backfill: operacao ja fechada com detalhe (prop etc.):
+            // nao sobrescreve o texto, so anexa as parciais que faltam.
+            if (Array.isArray(info.boardCols) && info.boardCols.length && !/\b[SPQ]\d+\s+(?:[^·]*?\s)?\d+\s*-\s*\d+/.test(op.finalScore)) {
+              op.finalScore += ' · ' + info.boardCols.map((c)=>c[0]+' '+c[1]+'-'+c[2]).join(' · ');
+              changed = true;
+            }
+          } else if (op.finalScore !== finalText) { op.finalScore = finalText; changed = true; }
           if (Array.isArray(info.boardCols) && info.boardCols.length) {
             const bc = info.boardCols.map((c)=>[String(c[0]),Number(c[1]),Number(c[2])]);
             if (JSON.stringify(op.boardCols||null) !== JSON.stringify(bc)) { op.boardCols = bc; changed = true; }
@@ -6993,6 +7029,15 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       async function refreshLiveScores(force) {
         const targets = [...document.querySelectorAll('[data-live-score-match]')].filter((el) => {
+          // Backfill de parciais (basquete finalizado sem Q1-Q4):
+          // busca na ESPN por data mesmo com final salvo; se a fonte
+          // nao tiver, tenta de novo so apos 5 min (sem loop).
+          if (el.getAttribute('data-board-backfill') === '1') {
+            const info = liveScoreInfoByMatch[normalizeTeamText(el.getAttribute('data-live-score-match'))];
+            if (info && Array.isArray(info.boardCols) && info.boardCols.length) return false;
+            const tried = boardBackfillTriedAt[normalizeTeamText(el.getAttribute('data-live-score-match'))] || 0;
+            return force || Date.now() - tried > 5 * 60 * 1000;
+          }
           // Finalizado ja com placar final em cache: nao busca de novo.
           if (el.getAttribute('data-final-score') !== '1') return true;
           const cached = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
@@ -7036,6 +7081,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             kinds.add(kind);
             const key = normalizeTeamText(match);
             if (!liveScoreTriedAtByMatch[key]) liveScoreTriedAtByMatch[key] = Date.now();
+            if (el.getAttribute('data-board-backfill') === '1') boardBackfillTriedAt[key] = Date.now();
             wanted.push({ match, sport, kind, teams: splitMatchTeams(match), abbrs: kind === 'basketball' ? nbaMatchAbbrs(match) : null, dayKey: el.getAttribute('data-live-score-day') || '', gameTime: el.getAttribute('data-live-score-game-time') || '', isFinal: el.getAttribute('data-final-score') === '1' });
           });
           if (!wanted.length) return false;
