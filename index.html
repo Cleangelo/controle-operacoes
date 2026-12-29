@@ -346,6 +346,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #currency-summary-grid > div > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
       #currency-summary-grid .summary-badge { font-size: 11px !important; padding: 1px 7px !important; line-height: 1.5 !important; flex: none; }
       #currency-summary-grid .summary-main { font-size: 15.5px !important; line-height: 1.3 !important; margin-top: 0 !important; min-width: 0; }
+      #currency-summary-grid > div:nth-child(3) .summary-main { font-size: 14px !important; }
       #currency-summary-grid .summary-side { display: flex !important; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; text-align: left !important; }
       #currency-summary-grid .summary-side-label { display: inline !important; font-size: 11.5px !important; }
       #currency-summary-grid .summary-side-value { font-size: 15px !important; line-height: 1.3 !important; }
@@ -4180,7 +4181,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div>
               <span class="summary-badge inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-[#22c55e]/10 text-[#4ade80] border-[#4ade80]/30">MÉDIA</span>
               <div class="summary-main text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
-                ${data.stakedUsd ? (data.profitUsd / data.stakedUsd * 100).toFixed(2).replace('.', ',') : '0,00'}%<span class="summary-hide-mobile"> sobre o movimentado</span>
+                ${data.stakedUsd ? (data.profitUsd / data.stakedUsd * 100).toFixed(2).replace('.', ',') : '0,00'}%<span class="summary-hide-mobile"> sobre o movimentado hoje</span>
               </div>
             </div>
             <div class="summary-side text-right">
