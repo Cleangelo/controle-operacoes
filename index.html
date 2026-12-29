@@ -1011,11 +1011,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
       </div>
     </section>
 
-    <!-- Resumo por Casa (dia selecionado) -->
+    <!-- Resumo por Casa (apostas em aberto de hoje) -->
     <section id="ops-house-section" aria-label="Resumo por casa" class="glass-card border border-[#3a4a5c] rounded-2xl overflow-hidden">
       <button id="house-panel-toggle" type="button" aria-expanded="false" class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 cursor-pointer text-left hover:bg-[#273646]/60 transition">
         <span class="flex items-baseline gap-2 min-w-0">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ffffff]">Por casa</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ffffff]">Por casa · hoje</span>
           <span id="house-panel-subtitle" class="text-[11px] text-[#ffffff]/80 tabular-nums truncate"></span>
         </span>
         <span id="house-panel-chevron" class="shrink-0 transition-transform duration-200" style="transform: rotate(-90deg)" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 6 L8 10 L12 6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -4270,8 +4270,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>`;
       }
 
-      // Painel "Por casa": entradas, movimentado e lucro travado por casa no dia selecionado.
-      // VOID (empate) fica fora do movimentado e do lucro, igual ao resumo do dia.
+      // Painel "Por casa": apostas EM ABERTO de HOJE (dia atual do aparelho) por casa,
+      // independente do dia selecionado no calendário. Valor principal = total em
+      // aberto hoje; finalizadas/VOID de hoje não entram no valor (GREEN/RED do dia
+      // aparecem só como contagem). Mesmo critério do "Apostado por casa" em Casas.
       // Sempre minimizado ao abrir/recarregar; só maximiza tocando no cabeçalho.
       // Não persiste o estado aberto entre reloads (ignora qualquer estado salvo antigo).
       let housePanelCollapsed = true;
@@ -4284,15 +4286,20 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!body) return;
 
         const byHouse = new Map();
-        // Entradas do dia = operações (oportunidades de surebet) únicas, não pernas:
+        // Só hoje (data local do aparelho), mesmo com outro dia selecionado no calendário.
+        const todayKey = toDateKey(new Date());
+        const todayOps = selectedDateKey === todayKey ? operations : (operationsByDay[todayKey] || []);
+        const isOpenToday = (op) => op && !op.simulated && op.status !== 'concluida' && op.status !== 'empate';
+        // Entradas em aberto = operações (oportunidades de surebet) únicas, não pernas:
         // uma surebet tem 2+ pernas/casas, mas conta como 1 entrada no cabeçalho.
         let totalEntries = 0;
-        for (const op of operations) {
-          if (op.status === 'empate') continue; // VOID fora do movimentado/lucro
-          if ((op.legs || []).length) totalEntries += 1;
-          const hasWinner = operationWinnerState(op).hasWinner;
+        for (const op of todayOps) {
+          if (!op || op.simulated || op.status === 'empate') continue; // VOID/simulada fora
+          const open = isOpenToday(op);
+          if (open && (op.legs || []).length) totalEntries += 1;
           (op.legs || []).forEach((leg, legIdx) => {
             const house = canonicalHouseName(leg.house) || 'Sem casa';
+            if (!open) return; // finalizada hoje não entra no valor em aberto
             if (!byHouse.has(house)) {
               byHouse.set(house, { house, entries: 0, byCurrency: {}, profitByCurrency: {}, stakedUsd: 0, stakedBrl: 0, profitUsd: 0, greens: 0, reds: 0, pendings: 0 });
             }
@@ -4309,18 +4316,24 @@ const updatedSnapshot = readFormLegsSnapshot();
               h.profitByCurrency[pCur] = (h.profitByCurrency[pCur] || 0) + profit;
               h.profitUsd += convertBetweenCurrencies(profit, pCur, 'USD');
             }
-            if (op.status !== 'concluida') h.pendings += 1;
-            if (hasWinner) {
-              const isWinner = isWinningLeg(op, legIdx);
-              if (isWinner) h.greens += 1; else h.reds += 1;
-            }
+            h.pendings += 1;
+          });
+        }
+        // GREEN/RED de hoje (finalizadas) como contagem nas casas com aberto hoje.
+        for (const op of todayOps) {
+          if (!op || op.simulated || op.status !== 'concluida') continue;
+          if (!operationWinnerState(op).hasWinner) continue;
+          (op.legs || []).forEach((leg, legIdx) => {
+            const h = byHouse.get(canonicalHouseName(leg.house) || 'Sem casa');
+            if (!h) return;
+            if (isWinningLeg(op, legIdx)) h.greens += 1; else h.reds += 1;
           });
         }
 
         const houses = [...byHouse.values()].sort((a, b) => b.stakedUsd - a.stakedUsd);
         if (subtitle) {
           subtitle.textContent = houses.length
-            ? `${houses.length} casa${houses.length === 1 ? '' : 's'} · ${totalEntries} entrada${totalEntries === 1 ? '' : 's'} no dia`
+            ? `hoje · ${houses.length} casa${houses.length === 1 ? '' : 's'} · ${totalEntries} entrada${totalEntries === 1 ? '' : 's'} em aberto`
             : '';
         }
         if (toggle) toggle.setAttribute('aria-expanded', housePanelCollapsed ? 'false' : 'true');
@@ -4329,7 +4342,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (housePanelCollapsed) return;
 
         if (!houses.length) {
-          body.innerHTML = '<p class="text-xs text-[#ffffff] py-1">Sem entradas neste dia.</p>';
+          body.innerHTML = '<p class="text-xs text-[#ffffff] py-1">Sem apostas em aberto hoje.</p>';
           return;
         }
 
@@ -4351,7 +4364,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-sm font-semibold text-[#ffffff]">${escapeHtml(h.house)}</span>
-                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} entrada${h.entries === 1 ? '' : 's'}</span>
+                  <span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[10px] font-medium text-[#ffffff] tabular-nums">${h.entries} em aberto</span>
                   <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#ffffff]/80">ver entradas<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                 </div>
                 <div class="text-[11px] text-[#ffffff]/85 tabular-nums mt-1 break-words">${original}</div>
@@ -4377,7 +4390,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         });
       }
 
-      // Modal "Por casa": entradas da casa clicada no dia selecionado + cobertura de cada operação.
+      // Modal "Por casa": entradas EM ABERTO de HOJE da casa clicada + cobertura de cada operação.
       let houseDetailReturnFocus = null;
 
       function houseDetailLegResult(op, legIdx) {
@@ -4433,8 +4446,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         const body = document.getElementById('house-detail-body');
         if (!modal || !title || !subtitle || !body) return;
 
+        const todayKey = toDateKey(new Date());
+        const todayOps = selectedDateKey === todayKey ? operations : (operationsByDay[todayKey] || []);
         const entries = [];
-        operations.forEach((op, opIdx) => {
+        todayOps.forEach((op, opIdx) => {
+          if (!op || op.simulated || op.status === 'concluida' || op.status === 'empate') return;
           (op.legs || []).forEach((leg, legIdx) => {
             const legHouse = canonicalHouseName(leg.house) || 'Sem casa';
             if (legHouse === house) entries.push({ op, opIdx, leg, legIdx });
@@ -4444,15 +4460,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Mesma ordem da lista principal: operação mais recente primeiro.
         entries.sort((a, b) => (b.opIdx - a.opIdx) || (a.legIdx - b.legIdx));
 
-        const activeEntries = entries.filter(({ op }) => op.status !== 'empate').length;
-        const voidEntries = entries.length - activeEntries;
-        const dayLabel = document.getElementById('active-day-heading')?.textContent?.trim();
         title.textContent = house;
-        subtitle.textContent = [
-          `${activeEntries} entrada${activeEntries === 1 ? '' : 's'} no dia selecionado`,
-          voidEntries ? `${voidEntries} VOID fora do movimentado` : '',
-          dayLabel || '',
-        ].filter(Boolean).join(' · ');
+        subtitle.textContent = `${entries.length} entrada${entries.length === 1 ? '' : 's'} em aberto hoje`;
 
         body.innerHTML = entries.map(({ op, opIdx, leg, legIdx }) => {
           const state = opVisualState(op);
@@ -8085,7 +8094,16 @@ const updatedSnapshot = readFormLegsSnapshot();
               const when = parts.length === 3 ? parts[2] + '/' + parts[1] : '';
               return '<span class="caixa-aposta-pend">PENDENTE</span>' + (when ? '<span>' + when + '</span>' : '');
             };
+            // Exibição "em aberto hoje": filtra as pendentes da projeção só para
+            // operações do dia atual. A projeção de saldo/caixa (finalAdj, base,
+            // consolidar) continua usando todos os dias, sem alteração.
+            const todayKey = toDateKey(new Date());
             const apostadoRows = [...proj.rows, ...(proj.unmappedRows || [])]
+              .map(r => {
+                const betsToday = (r.pendingBets || []).filter(b => b.day === todayKey);
+                const exposureToday = betsToday.reduce((a, b) => a + caixaConvert(Number(b.leg.stake) || 0, b.leg.currency, r.conta.moeda, rates), 0);
+                return { ...r, pendingBets: betsToday, pendingCount: betsToday.length, exposure: exposureToday };
+              })
               .filter(r => r.pendingCount > 0 && r.exposure > 0.004)
               .sort((a, b) => caixaConvert(b.exposure, b.conta.moeda, 'USD', rates) - caixaConvert(a.exposure, a.conta.moeda, 'USD', rates));
             const totalApostadoUsd = apostadoRows.reduce((a, r) => a + caixaConvert(r.exposure, r.conta.moeda, 'USD', rates), 0);
@@ -8099,22 +8117,22 @@ const updatedSnapshot = readFormLegsSnapshot();
                   </div>`).join('');
               caixaApostadoModalData[r.conta.id] = {
                 title: r.conta.conta,
-                subtitle: `${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} · apostado ${caixaFmt(r.exposure, r.conta.moeda)}`,
-                betsHtml: bets || '<div class="caixa-aposta-meta">Nenhuma aposta aberta.</div>',
+                subtitle: `${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} hoje · em aberto ${caixaFmt(r.exposure, r.conta.moeda)}`,
+                betsHtml: bets || '<div class="caixa-aposta-meta">Nenhuma aposta aberta hoje.</div>',
               };
               return `<div class="caixa-apostado-row">
                 <button type="button" class="caixa-apostado-btn" data-caixa-apostado="${escapeHtml(r.conta.id)}" aria-haspopup="dialog">
-                  <span><span class="caixa-apostado-house">${escapeHtml(r.conta.conta)}</span><span class="caixa-apostado-hint">${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} · toque para ver</span></span>
-                  <span class="caixa-apostado-right"><span><span class="caixa-apostado-label">Apostado</span><span class="caixa-apostado-value">${caixaFmt(r.exposure, r.conta.moeda)}</span></span><span class="caixa-apostado-chevron">›</span></span>
+                  <span><span class="caixa-apostado-house">${escapeHtml(r.conta.conta)}</span><span class="caixa-apostado-hint">${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} hoje · toque para ver</span></span>
+                  <span class="caixa-apostado-right"><span><span class="caixa-apostado-label">Em aberto hoje</span><span class="caixa-apostado-value">${caixaFmt(r.exposure, r.conta.moeda)}</span></span><span class="caixa-apostado-chevron">›</span></span>
                 </button>
               </div>`;
             }).join('');
             return `<div class="extra-card caixa-proj-card">
               <div class="caixa-proj-head">
-                <div class="caixa-proj-head-text"><div class="extra-title">Apostado por casa</div><div class="extra-sub">Total apostado $${formatAmount(totalApostadoUsd)} · toque numa casa para abrir as apostas</div></div>
+                <div class="caixa-proj-head-text"><div class="extra-title">Apostado por casa · hoje</div><div class="extra-sub">Total em aberto hoje $${formatAmount(totalApostadoUsd)} · toque numa casa para abrir as apostas</div></div>
                 <button type="button" class="caixa-proj-base-btn" id="caixa-proj-base" aria-label="Usar hoje como base">Usar hoje como base</button>
               </div>
-              <div class="caixa-proj-list">${rowsHtml || '<div class="caixa-proj-empty">Nenhuma aposta aberta.</div>'}</div>
+              <div class="caixa-proj-list">${rowsHtml || '<div class="caixa-proj-empty">Nenhuma aposta aberta hoje.</div>'}</div>
             </div>`;
           })()}
           <div class="caixa-grid">
