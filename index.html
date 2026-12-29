@@ -5287,6 +5287,14 @@ const updatedSnapshot = readFormLegsSnapshot();
       // ===== Alerta DECIDIDO: mercado já bateu antes do fim =====
       const playerStatsCache = {}; // eventId -> {fetchedAt, players:{nomeNormalizado:{...stats,displayName,didNotPlay,ejected}}}
       const playerStatsInFlight = new Set();
+      const sofaEventIdByMatch = {}; // match normalizado -> eventId Sofascore resolvido p/ estatistica
+      // Cache de sucesso 12s; cache de FALHA so 3s: indisponivel nunca
+      // fica preso, o proximo refresh ja tenta as fontes reserva de novo.
+      function playerStatsCacheFresh(id) {
+        const c = playerStatsCache[id];
+        if (!c) return false;
+        return Date.now() - c.fetchedAt < (c.error ? 3000 : 12000);
+      }
       const decidedAlerted = new Set();
       const decidedLatch = new Map(); // opId -> {legIndex,detail,text}: uma vez decidido, fica visivel piscando ate finalizar
       let decidedAudioCtx = null;
@@ -5358,7 +5366,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!info?.eventId || !info?.espnPath) return;
         const id = playerStatsKey(info);
         if (playerStatsInFlight.has(id)) return;
-        if (playerStatsCache[id] && Date.now() - playerStatsCache[id].fetchedAt < 12000) return;
+        if (playerStatsCacheFresh(id)) return;
         playerStatsInFlight.add(id);
         try {
           const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.eventId), 6000);
@@ -5388,8 +5396,21 @@ const updatedSnapshot = readFormLegsSnapshot();
       // gols com assistencias (hockey: ate 2 assistencias por gol).
       // Pontos de hockey = gols + assistencias contados dos incidents.
       async function fetchSofaJson(path) {
-        try { return await fetchJsonTimeout('https://www.sofascore.com/api/v1/' + path, 6000); }
-        catch { return await fetchJsonTimeout('https://www.sofascore.ro/api/v1/' + path, 6000); }
+        // Reservas em cascata: www -> .ro -> proxies. No aparelho do
+        // usuario o www pode tomar 403 anti-bot mesmo com o placar
+        // vindo de outra fonte (Flashscore); a estatistica nao pode
+        // ficar indisponivel por isso (29/12/2026, Yliniemi).
+        const urls = [
+          'https://www.sofascore.com/api/v1/' + path,
+          'https://www.sofascore.ro/api/v1/' + path,
+          'https://corsproxy.link/?' + encodeURIComponent('https://www.sofascore.com/api/v1/' + path),
+          'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://www.sofascore.com/api/v1/' + path),
+        ];
+        let lastErr = null;
+        for (const url of urls) {
+          try { return await fetchJsonTimeout(url, 6000); } catch (e) { lastErr = e; }
+        }
+        throw lastErr || new Error('sofa indisponivel');
       }
       const SOFA_STAT_MAP = {
         points:'PTS', rebounds:'REB', assists:'AST', steals:'STL', blocks:'BLK',
@@ -5400,7 +5421,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!info?.eventId || !/^\d+$/.test(String(info.eventId))) return;
         const id = playerStatsKey(info);
         if (playerStatsInFlight.has(id)) return;
-        if (playerStatsCache[id] && Date.now() - playerStatsCache[id].fetchedAt < 12000) return;
+        if (playerStatsCacheFresh(id)) return;
         playerStatsInFlight.add(id);
         try {
           const [lineupsRes, incidentsRes] = await Promise.allSettled([
@@ -5467,11 +5488,57 @@ const updatedSnapshot = readFormLegsSnapshot();
           paintPropProgress();
         } finally { playerStatsInFlight.delete(id); }
       }
-      function fetchPlayerStats(info) {
-        if (!info?.eventId) return;
-        if (info.espnPath) { fetchEspnPlayerStats(info); return; }
-        if (info.sourceType && !['sofa',''].includes(info.sourceType)) return;
-        fetchSofaPlayerStats(info);
+      // Estatistica desacoplada da fonte do placar: se o placar veio
+      // do Flashscore/Codere (sem eventId Sofascore) ou o Sofascore
+      // bloqueou no aparelho, resolve o evento pelos times na lista
+      // ao vivo do Sofascore e busca incidents/lineups mesmo assim.
+      async function resolveSofaEventId(op) {
+        const key = normalizeTeamText(op?.match || '');
+        if (!key) return '';
+        if (sofaEventIdByMatch[key]) return sofaEventIdByMatch[key];
+        const kind = liveScoreKind(op.sport);
+        const slug = { basketball:'basketball', soccer:'football', hockey:'ice-hockey', tennis:'tennis', tabletennis:'table-tennis', mma:'mma', baseball:'baseball', football:'american-football' }[kind];
+        if (!slug) return '';
+        const teams = splitMatchTeams(op.match);
+        if (!teams || teams.length < 2) return '';
+        try {
+          const data = await fetchSofaJson('sport/' + slug + '/events/live');
+          for (const ev of (data?.events || [])) {
+            const home = [ev.homeTeam?.name, ev.homeTeam?.shortName];
+            const away = [ev.awayTeam?.name, ev.awayTeam?.shortName];
+            const direct = teamNameScore(teams[0], home) >= 0.5 && teamNameScore(teams[1], away) >= 0.5;
+            const swapped = !direct && teamNameScore(teams[0], away) >= 0.5 && teamNameScore(teams[1], home) >= 0.5;
+            if ((direct || swapped) && ev.id) {
+              sofaEventIdByMatch[key] = String(ev.id);
+              return sofaEventIdByMatch[key];
+            }
+          }
+        } catch {}
+        return '';
+      }
+      function fetchPlayerStats(info, op) {
+        if (info?.espnPath && info?.eventId) { fetchEspnPlayerStats(info); return; }
+        if (info?.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) {
+          fetchSofaPlayerStats(info); return;
+        }
+        if (!op) return;
+        const key = normalizeTeamText(op.match || '');
+        const known = sofaEventIdByMatch[key];
+        if (known) { fetchSofaPlayerStats({ ...(info || {}), eventId: known, sourceType: 'sofa' }); return; }
+        const guard = 'resolve:' + key;
+        if (playerStatsInFlight.has(guard)) return;
+        playerStatsInFlight.add(guard);
+        resolveSofaEventId(op).then((eventId) => {
+          if (eventId) fetchSofaPlayerStats({ ...(info || {}), eventId, sourceType: 'sofa' });
+        }).finally(() => playerStatsInFlight.delete(guard));
+      }
+      // info efetivo p/ ler o cache: usa o eventId resolvido quando o
+      // placar veio de outra fonte.
+      function statsInfoFor(op, info) {
+        if (info?.espnPath && info?.eventId) return info;
+        if (info?.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) return info;
+        const known = op ? sofaEventIdByMatch[normalizeTeamText(op.match || '')] : '';
+        return known ? { ...(info || {}), eventId: known, sourceType: 'sofa' } : info;
       }
       function findPlayerStats(info, player) {
         const cache = info?.eventId ? playerStatsCache[playerStatsKey(info)] : null;
@@ -5509,7 +5576,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       function propProgressText(op, info) {
         const prop = parsePlayerProp(op);
         if (!prop || !info) return null;
-        fetchPlayerStats(info);
+        fetchPlayerStats(info, op);
+        info = statsInfoFor(op, info);
         const legs = op.legs || [];
         const overLeg = legs.find((l) => legDirection(l) === 'over');
         const underLeg = legs.find((l) => legDirection(l) === 'under');
@@ -5525,7 +5593,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const value = propCurrentValue(op, info, prop);
         if (value === null) {
           if (!cache) return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · buscando estatística…', cls:'is-unavailable' };
-          return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · estatística indisponível na fonte', cls:'is-unavailable' };
+          return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · buscando estatística nas fontes reserva…', cls:'is-unavailable' };
         }
         const head = prop.player + ' ' + prop.label + ' ' + lineStr + ' · atual ' + value;
         if (value > prop.line) {
@@ -5568,7 +5636,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const scores = Array.isArray(info.scores) ? info.scores : (()=>{ const m=String(info.scorePart||'').match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/); return m?[parseFloat(m[1]),parseFloat(m[2])]:null; })();
         const prop = parsePlayerProp(op);
         if (prop) {
-          fetchPlayerStats(info);
+          fetchPlayerStats(info, op);
+          info = statsInfoFor(op, info);
           const rec = findPlayerStats(info, prop.player);
           const cache = playerStatsCache[playerStatsKey(info)];
           if (final && !rec && cache?.lineupsLoaded && Object.keys(cache.players).length >= 10) {
