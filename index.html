@@ -1995,10 +1995,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, finalScore:'Denver Nuggets 30 x 29 Minnesota Timberwolves · fim do 1º quarto · Jamal Murray 3 assistências no Q1', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jamal Murray acima 1.5 assistências no 1º quarto', odd:2.85, stake:21.15, currency:'USD', profit:5.65, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jamal Murray abaixo 1.5 assistências no 1º quarto', odd:1.769, stake:31.33, currency:'EUR', profit:4.30, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'pendente', legs:[
+          { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Oso Ighodaro 3 rebotes, 17:43 min', legs:[
             { id:'l1', house:'BC.Game', selection:'Oso Ighodaro total 6+ rebotes (acima 5.5, incl. prorrogação)', odd:2.200, stake:137.46, currency:'USD', profit:10.02, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Oso Ighodaro abaixo 5.5 rebotes (incl. prorrogação)', odd:1.952, stake:145.00, currency:'EUR', profit:9.39, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-oso-ighodaro-rebotes-2', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — entrada 2', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:4.76, status:'pendente', legs:[
+          { id:'op-20261228-oso-ighodaro-rebotes-2', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — entrada 2 — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:4.76, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Oso Ighodaro 3 rebotes, 17:43 min', legs:[
             { id:'l1', house:'BC.Game', selection:'Oso Ighodaro total 6+ rebotes (acima 5.5, incl. prorrogação)', odd:2.200, stake:181.82, currency:'USD', profit:18.18, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Oso Ighodaro abaixo 5.5 rebotes (incl. prorrogação)', odd:2.000, stake:200.00, currency:'USD', profit:18.18, profitCurrency:'USD' } ] },
         ];
@@ -2138,6 +2138,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261227-daniss-jenkins-assistencias': { house: 'Vavada', legIndex: 1 },
           'op-20261227-yanic-niederhauser-rebotes': { house: 'Vavada', legIndex: 1 },
           'op-20261228-jamal-murray-assist-q1': { house: 'Overtime Markets', legIndex: 0 },
+          'op-20261228-oso-ighodaro-rebotes': { house: 'Vavada', legIndex: 1 },
+          'op-20261228-oso-ighodaro-rebotes-2': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2779,6 +2781,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_murray_q1_20261228_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 28/12: Suns 110-107 Warriors final, Oso Ighodaro
+        // 3 rebotes em 17:43 min, under 5.5 bateu na Vavada nas duas entradas.
+        let osoFinalApplied = false;
+        try { osoFinalApplied = localStorage.getItem('surebets_finalscore_oso_20261228_v1') === '1'; } catch (e) {}
+        if (!osoFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && (op.id === 'op-20261228-oso-ighodaro-rebotes' || op.id === 'op-20261228-oso-ighodaro-rebotes-2')) {
+                op.market = op.id.endsWith('-2')
+                  ? 'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — entrada 2 — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)'
+                  : 'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)';
+                op.finalScore = 'Phoenix Suns 110 x 107 Golden State Warriors · final · Oso Ighodaro 3 rebotes, 17:43 min';
+                op.status = 'concluida';
+                op.winnerHouse = 'Vavada';
+                op.winnerLegIndex = 1;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_oso_20261228_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
