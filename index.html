@@ -215,6 +215,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
     @keyframes live-pulse-text { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
     .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out infinite; will-change:transform,filter; }
     .op-decided-badge.is-on { display:block; }
+    /* Placar estilo Sofascore dentro da operacao: tabela escura com
+       liga/data, periodo/set, siglas, parciais e coluna R. */
+    .score-board { margin-top:6px; background:#2b3540; border:1px solid #3d4a59; border-radius:8px; overflow:hidden; color:#e5edf5; font-variant-numeric:tabular-nums; max-width:100%; }
+    .score-board-head { display:flex; justify-content:space-between; gap:10px; padding:5px 9px; border-bottom:1px solid #465464; color:#aeb9c6; font-size:11px; line-height:1.25; }
+    .score-board-head .sb-league { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .score-board-head .sb-when { flex:none; }
+    .score-board table { width:100%; border-collapse:collapse; table-layout:auto; font-size:12px; }
+    .score-board th, .score-board td { padding:3px 6px; text-align:center; white-space:nowrap; border-left:1px solid #465464; }
+    .score-board th { color:#aeb9c6; font-weight:600; font-size:11px; border-bottom:1px solid #465464; }
+    .score-board td.sb-team, .score-board th.sb-period { text-align:left; border-left:none; padding-left:9px; min-width:92px; }
+    .score-board th.sb-period { color:#dbe5ef; font-size:12px; }
+    .score-board td.sb-team { font-weight:800; color:#fff; letter-spacing:.02em; }
+    .score-board td.sb-total { font-weight:900; color:#fff; background:rgba(255,255,255,.05); }
+    .score-board td.sb-win { font-weight:900; color:#fff; }
+    .score-board .sb-leader { color:#dbe5ef; font-weight:900; margin-left:6px; }
+    .score-board .sb-clock { color:#fca5a5; font-weight:800; }
+    .score-board-fallback { padding:6px 9px; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
     @keyframes decided-pulse { 0%,100% { opacity:1; transform:scale(1); filter:brightness(1); } 50% { opacity:.86; transform:scale(1.015); filter:brightness(1.28); } }
     /* Saldos detalhados: cards que cabem no celular, sem tabela estendida */
     .caixa-detail-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -4850,6 +4867,111 @@ const updatedSnapshot = readFormLegsSnapshot();
         return liveScoreByMatch[key] || '';
       }
 
+      // ===== Placar em tabela (estilo Sofascore) =====
+      function teamAbbrLabel(team, kind) {
+        const raw = String(team || '').trim();
+        if (!raw) return '—';
+        if (kind === 'basketball') { const nba = nbaTeamAbbrFromText(raw); if (nba) return nba; }
+        const stop = new Set(['vfb','tv','fc','sc','ac','as','al','de','da','do','the','club','clube','u20','u21','w']);
+        const firstWord = raw.split(/\s+/)[0];
+        if (/^[A-Z0-9]{3,4}$/.test(firstWord) && !stop.has(firstWord.toLowerCase())) return firstWord;
+        let words = normalizeTeamText(raw).split(' ').filter((w)=>w && !stop.has(w));
+        if (!words.length) words = normalizeTeamText(raw).split(' ').filter(Boolean);
+        const base = (kind==='tabletennis'||kind==='tennis') ? playerShortLabel(raw) : words[0];
+        let abbr = normalizeTeamText(base).replace(/ /g,'');
+        if (abbr.length < 3 && words.length > 1) abbr = (abbr + words.find((w)=>w!==base || '')).slice(0,3);
+        return abbr.slice(0,3).toUpperCase() || '—';
+      }
+      function scoreBoardLeague(sport) {
+        const raw = String(sport || '').trim();
+        const parts = raw.split('/').map((x)=>x.trim()).filter(Boolean);
+        return parts.length > 1 ? parts.slice(1).join(' / ') : (parts[0] || 'Ao vivo');
+      }
+      function scoreBoardWhen(gameTime, dayKey) {
+        const raw = String(gameTime || '').trim();
+        const dm = String(dayKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const tm = raw.match(/(\d{1,2})[:h](\d{2})?/);
+        const dateInRaw = raw.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+        let date = '';
+        if (dateInRaw) date = dateInRaw[1].padStart(2,'0')+'/'+dateInRaw[2].padStart(2,'0')+'/'+(dateInRaw[3] ? (dateInRaw[3].length===2?'20'+dateInRaw[3]:dateInRaw[3]) : (dm?dm[1]:new Date().getFullYear()));
+        else if (dm) date = dm[3]+'/'+dm[2]+'/'+dm[1];
+        const time = tm ? tm[1].padStart(2,'0')+':'+(tm[2]||'00') : '';
+        return [date,time].filter(Boolean).join(' ');
+      }
+      function scoreBoardPeriodText(kind, info, cols) {
+        if (!info || info.state==='post' || info.periodLabel==='final') return 'Final';
+        const pl = String(info.periodLabel || '');
+        if (/intervalo/i.test(pl)) return 'Intervalo';
+        if (kind==='volleyball'||kind==='tabletennis'||kind==='tennis') {
+          const n = cols && cols.length ? cols.length : (pl.match(/(\d+)/)||[])[1];
+          return n ? n+'º set' : 'Ao vivo';
+        }
+        if (kind==='basketball') return /^OT/.test(pl) ? pl : (/^Q\d/.test(pl) ? pl : (pl || 'Ao vivo'));
+        if (kind==='hockey') return /^P\d/.test(pl) ? pl.replace('P','')+'º período' : (pl || 'Ao vivo');
+        if (kind==='soccer') return pl || 'Ao vivo';
+        return pl || 'Ao vivo';
+      }
+      function boardFromInfo(op, info) {
+        if (!info) return null;
+        const teams = splitMatchTeams(op.match); if (!teams) return null;
+        const kind = liveScoreKind(op.sport);
+        let cols = Array.isArray(info.boardCols) ? info.boardCols.filter((c)=>c && Number.isFinite(Number(c[1])) && Number.isFinite(Number(c[2]))) : [];
+        // Fallback: extrai parciais do texto (cache antigo/fonte sem boardCols)
+        if (!cols.length && info.text) {
+          const txt = String(info.text);
+          let m; const re = /\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
+          while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2], Number(m[3]), Number(m[4])]);
+          if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
+        }
+        const total = Array.isArray(info.scores) ? [Number(info.scores[0])||0, Number(info.scores[1])||0] : null;
+        if (!total && !cols.length) return null;
+        return { teams, kind, cols, total: total || [0,0], period: scoreBoardPeriodText(kind, info, cols), info };
+      }
+      function boardFromFinalScore(op) {
+        const teams = splitMatchTeams(op.match); if (!teams || !op.finalScore) return null;
+        const txt = String(op.finalScore); const kind = liveScoreKind(op.sport);
+        const totalM = txt.match(/(\d+)\s*x\s*(\d+)/);
+        if (!totalM) return null;
+        const cols=[]; let m; const re=/\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
+        while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2],Number(m[3]),Number(m[4])]);
+        if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
+        return { teams, kind, cols, total:[Number(totalM[1]),Number(totalM[2])], period:'Final', info:{state:'post',periodLabel:'final'} };
+      }
+      function scoreBoardClockText(info) {
+        if (!info || !info.running || typeof info.clockSec !== 'number') return '';
+        const anchorAt = typeof info.clockAnchorAt==='number' ? info.clockAnchorAt : info.fetchedAt;
+        const remaining = Math.max(0, info.clockSec - (Date.now()-anchorAt)/1000);
+        return Math.floor(remaining/60)+':'+String(Math.floor(remaining%60)).padStart(2,'0');
+      }
+      function scoreBoardHtml(op, board, dayKey) {
+        if (!board) return '';
+        const [teamA,teamB]=board.teams;
+        const abbrA=teamAbbrLabel(teamA,board.kind), abbrB=teamAbbrLabel(teamB,board.kind);
+        const clock=scoreBoardClockText(board.info);
+        const periodHtml=escapeHtml(board.period)+(clock?' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'');
+        const headCols=board.cols.map((c)=>'<th>'+escapeHtml(String(c[0]).replace(/^[SP]/,''))+'</th>').join('');
+        const row=(abbr,total,idx)=>{
+          const leader = board.total[idx] > board.total[1-idx];
+          const cells=board.cols.map((c)=>'<td class="'+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</td>').join('');
+          return '<tr><td class="sb-team" title="'+escapeHtml(idx?teamB:teamA)+'">'+escapeHtml(abbr)+(leader?'<span class="sb-leader">&gt;</span>':'')+'</td>'+cells+'<td class="sb-total">'+escapeHtml(String(total))+'</td></tr>';
+        };
+        return '<div class="score-board"><div class="score-board-head"><span class="sb-league">'+escapeHtml(scoreBoardLeague(op.sport))+'</span><span class="sb-when">'+escapeHtml(scoreBoardWhen(op.gameTime,dayKey))+'</span></div>'
+          +'<table><thead><tr><th class="sb-period">'+periodHtml+'</th>'+headCols+'<th>R</th></tr></thead><tbody>'
+          +row(abbrA,board.total[0],0)+row(abbrB,board.total[1],1)+'</tbody></table></div>';
+      }
+      function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
+        const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
+        const board=boardFromInfo(op,info);
+        const inner=board ? scoreBoardHtml(op,board,dayKey)
+          : '<div class="score-board"><div class="score-board-fallback"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>'+escapeHtml(liveScoreTextForMatch(op.match)||(isFinal?'buscando resultado final…':'buscando placar…'))+'</span></div></div>';
+        return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'"'+(isFinal?' data-final-score="1"':'')+' class="'+(extraCls||'')+'">'+inner+'</div>';
+      }
+      function finalScoreBoardHtml(op, dayKey) {
+        const board=boardFromFinalScore(op);
+        if (!board) return '<div class="text-[13px] font-bold text-white tabular-nums">Resultado: '+escapeHtml(op.finalScore)+'</div>';
+        return scoreBoardHtml(op,board,dayKey);
+      }
+
       function formatEspnLiveScore(ev, abbrs) {
         const comp = ev?.competitions?.[0];
         const competitors = comp?.competitors || [];
@@ -4890,9 +5012,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (clockMatch) clockSec = parseInt(clockMatch[1], 10) * 60 + parseInt(clockMatch[2], 10);
         else if (/^\d+(\.\d+)?$/.test(clock)) clockSec = parseFloat(clock);
         const running = state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
+        const lsA = Array.isArray(cA.linescores) ? cA.linescores : [];
+        const lsB = Array.isArray(cB.linescores) ? cB.linescores : [];
+        const boardCols = [];
+        for (let i=0;i<Math.max(lsA.length,lsB.length);i++) {
+          const va=Number(lsA[i]?.value), vb=Number(lsB[i]?.value);
+          if (Number.isFinite(va)&&Number.isFinite(vb)) boardCols.push([i>3?'OT'+(i-3):'Q'+(i+1),va,vb]);
+        }
         return {
           text: scorePart + (when ? ' · ' + when : ''),
-          scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state, eventId:String(ev?.id||''),
+          scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state, eventId:String(ev?.id||''),
           periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period,
           clockSec,
           running,
@@ -4941,7 +5070,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         const periodLabel = wanted.kind === 'hockey'
           ? (period > 3 ? 'prorrogação' : 'P' + period)
           : (period > 4 ? 'OT' + (period - 4) : 'Q' + period);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], state, eventId:String(ev?.id||''), periodLabel, clockSec, running };
+        const glsA=Array.isArray(best.cA.linescores)?best.cA.linescores:[]; const glsB=Array.isArray(best.cB.linescores)?best.cB.linescores:[];
+        const boardCols=[]; for(let i=0;i<Math.max(glsA.length,glsB.length);i++){const va=Number(glsA[i]?.value),vb=Number(glsB[i]?.value); if(Number.isFinite(va)&&Number.isFinite(vb)) boardCols.push([wanted.kind==='basketball'?(i>3?'OT'+(i-3):'Q'+(i+1)):wanted.kind==='hockey'?(i>2?'OT':'P'+(i+1)):String(i+1),va,vb]);}
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], boardCols, state, eventId:String(ev?.id||''), periodLabel, clockSec, running };
       }
 
       // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
@@ -5028,6 +5159,20 @@ const updatedSnapshot = readFormLegsSnapshot();
         const labelA = isSetSport ? playerShortLabel(wanted.teams[0]) : shortTeamLabel(wanted.teams[0]);
         const labelB = isSetSport ? playerShortLabel(wanted.teams[1]) : shortTeamLabel(wanted.teams[1]);
         const scorePart = labelA + ' ' + scoreA + ' x ' + scoreB + ' ' + labelB;
+        const boardCols = (() => {
+          const aS = direct ? ev.homeScore : ev.awayScore;
+          const bS = direct ? ev.awayScore : ev.homeScore;
+          const cols=[];
+          for (let i=1;i<=7;i++) {
+            const pa=aS?.['period'+i], pb=bS?.['period'+i];
+            if (typeof pa!=='number'||typeof pb!=='number') continue;
+            const label = wanted.kind==='basketball' ? (i>4?'OT'+(i-4):'Q'+i)
+              : wanted.kind==='hockey' ? (i>3?'OT':'P'+i)
+              : String(i);
+            cols.push([label,pa,pb]);
+          }
+          return cols;
+        })();
         // Tenis de mesa/tenis: anexa sets jogados e vencedor de cada set.
         const setsText = isSetSport ? sofascoreSetsText(ev, direct, wanted, when === 'final', wanted.kind) : '';
         // Hockey: cronometro do periodo. ev.time.played = segundos de
@@ -5062,11 +5207,11 @@ const updatedSnapshot = readFormLegsSnapshot();
             const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
             const periodLabel = (isOvertime ? 'prorrogação' : 'P' + perNum) + ' · faltam';
             const detail = periodLabel + ' ' + mm + ':' + ss;
-            return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+            return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
           }
           // Sem relogio na fonte (ex.: intervalo): periodo + aviso honesto.
           const detail = [when, when === 'intervalo' ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
-          return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+          return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
         }
         // Basquete: quarto + cronometro. Mesmo ev.time do hockey:
         // played = segundos de jogo decorridos no instante
@@ -5084,7 +5229,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const isOvertime = /overtime/i.test(desc) || perNum > totalPeriods;
           const periodLabel = isOvertime ? 'OT' : (totalPeriods === 2 ? perNum + 'º tempo' : 'Q' + perNum);
           if (when === 'intervalo') {
-            return { text: scorePart + ' · intervalo', scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: 'intervalo', clockSec: null, running: false };
+            return { text: scorePart + ' · intervalo', scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: 'intervalo', clockSec: null, running: false };
           }
           const played = typeof t.played === 'number' ? t.played : null;
           const periodLength = typeof t.periodLength === 'number' && t.periodLength > 0 ? t.periodLength : null;
@@ -5101,7 +5246,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               const remaining = Math.min(len, Math.max(0, len - elapsedInPeriod));
               if (remaining <= 0) {
                 const endLabel = (!isOvertime && perNum === totalPeriods / 2) ? 'intervalo' : 'fim do ' + periodLabel;
-                return { text: scorePart + ' · ' + endLabel, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: endLabel, clockSec: null, running: false };
+                return { text: scorePart + ' · ' + endLabel, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: endLabel, clockSec: null, running: false };
               }
               const anchorMs = typeof t.playedLastUpdatedTimestamp === 'number' ? t.playedLastUpdatedTimestamp * 1000 : NaN;
               const anchorAt = Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
@@ -5112,11 +5257,11 @@ const updatedSnapshot = readFormLegsSnapshot();
               const mm = Math.floor(liveRemaining / 60);
               const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
               const detail = periodLabel + ' ' + mm + ':' + ss;
-              return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+              return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
             }
           }
           const detail = [when || periodLabel, 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
-          return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when || periodLabel, clockSec: null, running: false };
+          return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: when || periodLabel, clockSec: null, running: false };
         }
         // Voleibol: soma os pontos de todos os sets por time (mercado
         // de pontos do time, ex. Rottenburg 58.5, decide por essa soma,
@@ -5138,7 +5283,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
         }
         const detail = [when, setsText, pointsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], setPoints, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, setPoints, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
       }
 
       // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
@@ -5225,7 +5370,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           // Feed Flashscore de hockey nao traz relogio do periodo
           // (so CR=periodo e gols por periodo): fallback honesto.
           const hDetail = [hWhen, perText, finished ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
-          return { text: hScorePart + (hDetail ? ' · ' + hDetail : ''), scorePart: hScorePart, scores: [setsA, setsB], state: finished ? 'post' : 'in', periodLabel: hWhen, clockSec: null, running: false };
+          return { text: hScorePart + (hDetail ? ' · ' + hDetail : ''), scorePart: hScorePart, scores: [setsA, setsB], boardCols: sets.map((st)=>['P'+st.n,st.pa,st.pb]), state: finished ? 'post' : 'in', periodLabel: hWhen, clockSec: null, running: false };
         }
         const nameA = playerShortLabel(wanted.teams[0]);
         const nameB = playerShortLabel(wanted.teams[1]);
@@ -5244,7 +5389,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         const when = finished ? 'final' : (sets.length ? 'set ' + sets.length : '');
         const detail = [when, setsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores: [setsA, setsB], state: finished ? 'post' : 'in', periodLabel: when, clockSec: null, running: false };
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores: [setsA, setsB], boardCols: sets.map((st)=>[String(st.n),st.pa,st.pb]), state: finished ? 'post' : 'in', periodLabel: when, clockSec: null, running: false };
       }
 
       // Codere (Playtech): scoreboard SSR na pagina do evento.
@@ -5301,7 +5446,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         const when = finished ? 'final' : (/descanso/i.test(period) ? 'descanso' : (sets.length ? 'set ' + sets.length : ''));
         const detail = [when, setsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores: [rA.total, rB.total], state: finished ? 'post' : 'in', periodLabel: when, clockSec: null, running: false };
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores: [rA.total, rB.total], boardCols: sets.map((st,idx)=>[String(idx+1),st.pa,st.pb]), state: finished ? 'post' : 'in', periodLabel: when, clockSec: null, running: false };
       }
       // Acha o link do evento na lista de tenis de mesa da Codere pelo
       // sobrenome dos dois jogadores no slug.
@@ -5851,7 +5996,22 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function paintLiveScores() {
         document.querySelectorAll('[data-live-score-match]').forEach((el) => {
-          const text = liveScoreTextForMatch(el.getAttribute('data-live-score-match'));
+          const match = el.getAttribute('data-live-score-match');
+          const info = liveScoreInfoByMatch[normalizeTeamText(match)];
+          const pseudoOp = { match, sport: el.getAttribute('data-live-score-sport') || '', gameTime: el.getAttribute('data-live-score-game-time') || '' };
+          const board = boardFromInfo(pseudoOp, info);
+          if (board) {
+            const html = scoreBoardHtml(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
+            // Evita reconstruir a tabela a cada segundo: so troca se mudou
+            // (relogio ticka via span proprio).
+            const sig = html.replace(/data-board-clock>[^<]*/, 'data-board-clock>');
+            if (el.dataset.boardSig !== sig) { el.innerHTML = html; el.dataset.boardSig = sig; }
+            const clockEl = el.querySelector('[data-board-clock]');
+            if (clockEl) { const ct = scoreBoardClockText(info); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
+            el.style.display = '';
+            return;
+          }
+          const text = liveScoreTextForMatch(match);
           const label = el.querySelector('[data-live-score-text]');
           if (label) {
             const key = normalizeTeamText(el.getAttribute('data-live-score-match'));
@@ -6567,13 +6727,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
         let scoreHtml = '';
         if (sched && sched.state === 'ao_vivo') {
-          scoreHtml = `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-live-op-id="${escapeHtml(op.id || '')}" class="inline-flex items-center gap-1.5 text-[13px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span>${sched.startTs ? `<span data-live-elapsed="${sched.startTs}" class="text-[11px] font-bold text-white/85 tabular-nums">${formatElapsedText(sched.startTs)}</span>` : ''}</div>`;
+          scoreHtml = liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', false, 'op-live-score');
         } else if (op.status === 'empate') {
           scoreHtml = `<div class="text-[13px] font-bold text-amber-300">VOID · reembolsado</div>`;
         } else if ((op.status === 'concluida' || awaitingFinal) && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)) {
           scoreHtml = op.finalScore
-            ? `<div class="text-[13px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
-            : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="text-[13px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`;
+            ? finalScoreBoardHtml(op, opDetailDayKey || selectedDateKey || '')
+            : liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', true, 'op-final-score');
         }
 
         const countdownHtml = sched && sched.state === 'agendado' && sched.startTs
@@ -6848,11 +7008,11 @@ const updatedSnapshot = readFormLegsSnapshot();
                     const hideSchedText = sched.text === 'Finalizado' || sched.text === 'Reembolsado' || !!countdown;
                     const awaitingFinal = op.status !== 'concluida' && op.status !== 'empate' && sched.state === 'finalizado';
                     const liveScore = sched.state === 'ao_vivo'
-                      ? `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-live-op-id="${escapeHtml(op.id || '')}" class="op-live-score mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span></div>`
+                      ? liveScoreBoardContainerHtml(op, selectedDateKey || '', false, 'op-live-score')
                       : ((op.status === 'concluida' || awaitingFinal) && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)
                         ? (op.finalScore
-                          ? `<div class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
-                          : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`)
+                          ? '<div class="op-final-score">'+finalScoreBoardHtml(op, selectedDateKey || '')+'</div>'
+                          : liveScoreBoardContainerHtml(op, selectedDateKey || '', true, 'op-final-score'))
                         : '');
                     return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}${(sched.state === 'ao_vivo' || awaitingFinal) ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>` : ''}${(sched.state === 'ao_vivo' || awaitingFinal) && parsePlayerProp(op) ? `<div data-prop-progress-op-id="${escapeHtml(op.id || '')}" data-prop-progress-day="${escapeHtml(selectedDateKey || '')}" class="op-prop-progress"></div>` : ''}`;
                   })()}
