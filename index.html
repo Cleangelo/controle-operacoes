@@ -223,13 +223,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .sb-status .sb-live { color:#f87171; font-weight:800; }
     .sb-status .sb-clock { color:#fca5a5; font-weight:800; }
     /* Grade fixa em divs, sem wrap: nome flexivel com ellipsis +
-       colunas 34px + caixinha total 38px. */
+       colunas 32px + caixinha total 52px (3 digitos sem corte). */
     .sb-grid { display:grid; width:100%; box-sizing:border-box; font-size:13px; line-height:1.2; align-items:center; margin-top:2px; }
     .sb-cell { padding:1.5px 2px; text-align:center; white-space:nowrap; overflow:hidden; display:flex; align-items:center; justify-content:center; min-width:0; color:#fff; }
     .sb-cell.sb-head { color:#9aa3ad; font-weight:600; font-size:11.5px; padding-top:1px; padding-bottom:2px; }
     .sb-cell.sb-team { text-align:left; justify-content:flex-start; font-weight:600; color:#fff; font-size:13px; }
     .sb-cell.sb-team span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .sb-cell.sb-total { font-weight:800; color:#fff; background:#3a4149; border-radius:6px; font-size:13px; min-height:23px; margin:1px 0 1px 4px; box-sizing:border-box; }
+    .sb-cell.sb-total { font-weight:800; color:#fff; background:#3a4149; border-radius:6px; font-size:13px; min-height:23px; margin:1px 0 1px 4px; box-sizing:border-box; overflow:visible; text-overflow:clip; padding:1.5px 4px; min-width:44px; }
     .sb-cell.sb-win { font-weight:800; }
     .sb-cell.sb-num { color:#e8ecf0; }
     .score-board-fallback { padding:2px 0; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
@@ -2066,10 +2066,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261228-al-orthodoxi-al-nasr', match:'AL Orthodoxi (W) – Al Nasr (W)', sport:'Futebol / Jordânia - Liga Feminina', market:'AL Orthodoxi vence x Al Nasr +0.5 (empate bate na Pinnacle) — final 4-1, bateu na Vavada', gameTime:'28/12 11:30', gamePhase:'auto', surebetPct:3.65, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'AL Orthodoxi (W) 4 x 1 Al Nasr (W) · final · HT 3-0', legs:[
             { id:'l1', house:'Vavada', selection:'AL Orthodoxi (W) vence', odd:1.818, stake:200.00, currency:'USD', profit:12.81, profitCurrency:'USD' },
             { id:'l2', house:'Pinnacle', selection:'Al Nasr (W) +0.5', odd:2.4112, stake:141.13, currency:'EUR', profit:11.98, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-tarleton-west-florida-total', match:'Tarleton State Texans – West Florida Argonauts', sport:'Basquete / NCAA', market:'Total 132.5 pontos (incl. prorrogação) — final 77-70, total 147, bateu over na BC.Game', gameTime:'28/12 22:00', gamePhase:'auto', surebetPct:3.56, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'Tarleton State Texans 77 x 70 West Florida Argonauts · final · total 147 pontos · HT 33-38', legs:[
+          { id:'op-20261228-tarleton-west-florida-total', match:'Tarleton State Texans – West Florida Argonauts', sport:'Basquete / NCAA', market:'Total 132.5 pontos (incl. prorrogação) — final 77-70, total 147, bateu over na BC.Game', gameTime:'28/12 22:00', gamePhase:'auto', surebetPct:3.56, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'Tarleton State Texans 77 x 70 West Florida Argonauts · final · total 147 pontos · 1º tempo 33-38 · 2º tempo 44-32', boardCols:[['Q1',33,38],['Q2',44,32]], legs:[
             { id:'l1', house:'BC.Game', selection:'Acima 132.5 pontos (incl. prorrogação)', odd:1.410, stake:236.43, currency:'USD', profit:11.46, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Abaixo 132.5 pontos (incl. prorrogação)', odd:3.900, stake:80.00, currency:'EUR', profit:10.72, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, finalScore:'Denver Nuggets 30 x 29 Minnesota Timberwolves · fim do 1º quarto · Jamal Murray 3 assistências no Q1', legs:[
+          { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, finalScore:'Denver Nuggets 101 x 113 Minnesota Timberwolves · final · Q1 22-31 · Q2 27-37 · Q3 24-18 · Q4 28-27 · Jamal Murray 3 assistências no Q1', boardCols:[['Q1',22,31],['Q2',27,37],['Q3',24,18],['Q4',28,27]], legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jamal Murray acima 1.5 assistências no 1º quarto', odd:2.85, stake:21.15, currency:'USD', profit:5.65, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jamal Murray abaixo 1.5 assistências no 1º quarto', odd:1.769, stake:31.33, currency:'EUR', profit:4.30, profitCurrency:'EUR' } ] },
           { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação) — 3 rebotes em 17:43 min, bateu under na Vavada (Suns 110-107 Warriors)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'Phoenix Suns 110 x 107 Golden State Warriors · final · Q1 21-26 · Q2 39-21 · Q3 31-33 · Q4 19-27 · Oso Ighodaro 3 rebotes, 17:43 min', boardCols:[['Q1',21,26],['Q2',39,21],['Q3',31,33],['Q4',19,27]], legs:[
@@ -3052,6 +3052,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_bb_boardcols_20261229_v3', '1'); } catch (e) {}
+        }
+
+        // Backfill basquete 29/12 v4: Denver x Minnesota (total era
+        // o Q1 30-29 da prop; Q1-Q4 reais somam 101/113) e Tarleton
+        // x West Florida NCAA (tempos 33-38/44-32 somam 77/70).
+        let bbBackfillV4Applied = false;
+        try { bbBackfillV4Applied = localStorage.getItem('surebets_bb_boardcols_20261229_v4') === '1'; } catch (e) {}
+        if (!bbBackfillV4Applied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op) continue;
+              if (op.id === 'op-20261228-jamal-murray-assist-q1') {
+                op.boardCols = [['Q1',22,31],['Q2',27,37],['Q3',24,18],['Q4',28,27]];
+                op.finalScore = 'Denver Nuggets 101 x 113 Minnesota Timberwolves \u00b7 final \u00b7 Q1 22-31 \u00b7 Q2 27-37 \u00b7 Q3 24-18 \u00b7 Q4 28-27 \u00b7 Jamal Murray 3 assist\u00eancias no Q1';
+              }
+              if (op.id === 'op-20261228-tarleton-west-florida-total') {
+                op.boardCols = [['Q1',33,38],['Q2',44,32]];
+                op.finalScore = 'Tarleton State Texans 77 x 70 West Florida Argonauts \u00b7 final \u00b7 total 147 pontos \u00b7 1\u00ba tempo 33-38 \u00b7 2\u00ba tempo 44-32';
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_bb_boardcols_20261229_v4', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
@@ -5152,6 +5175,25 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (kind==='soccer') return pl || 'Ao vivo';
         return pl || 'Ao vivo';
       }
+      // Total da caixinha: com parciais completas, soma das parciais
+      // (basquete/hoquei) ou sets vencidos (volei/tenis de mesa/tenis).
+      // Corrige finalScore de prop de quarto (ex. "30 x 29" = Q1) que
+      // o backfill completou com Q1-Q4: total vira 101/113, nao 30/29.
+      function boardTotalFromCols(kind, cols, fallback) {
+        if (!Array.isArray(cols) || !cols.length) return fallback;
+        if (['volleyball','tabletennis','tennis'].includes(kind)) {
+          return [cols.filter((c)=>Number(c[1])>Number(c[2])).length,
+                  cols.filter((c)=>Number(c[2])>Number(c[1])).length];
+        }
+        if (kind === 'basketball' || kind === 'hockey') {
+          // Parcial unica de intervalo (HT) nao e o jogo todo: mantem fonte.
+          if (cols.length < 2) return fallback;
+          const sum = [cols.reduce((a,c)=>a+(Number(c[1])||0),0),
+                       cols.reduce((a,c)=>a+(Number(c[2])||0),0)];
+          return sum[0] + sum[1] > 0 ? sum : fallback;
+        }
+        return fallback;
+      }
       function boardFromInfo(op, info) {
         if (!info) return null;
         const teams = splitMatchTeams(op.match); if (!teams) return null;
@@ -5162,7 +5204,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const txt = String(info.text);
           let m; const re = /\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
           while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2], Number(m[3]), Number(m[4])]);
-          if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
+          if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['Q1',Number(ht[1]),Number(ht[2])]); }
         }
         const total = Array.isArray(info.scores) ? [Number(info.scores[0])||0, Number(info.scores[1])||0] : null;
         if (kind === 'mma') {
@@ -5175,7 +5217,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             soccerStats: null, soccerClock: null };
         }
         if (!total && !cols.length) return null;
-        return { teams, kind, cols, total: total || [0,0], period: scoreBoardPeriodText(kind, info, cols), info,
+        return { teams, kind, cols, total: boardTotalFromCols(kind, cols, total || [0,0]), period: scoreBoardPeriodText(kind, info, cols), info,
           soccerStats: info.soccerStats || null, soccerClock: info.soccerClock || null };
       }
       function boardFromFinalScore(op) {
@@ -5194,7 +5236,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           let m; const re=/\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
           while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2],Number(m[3]),Number(m[4])]);
         }
-        if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
+        if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['Q1',Number(ht[1]),Number(ht[2])]); }
         if (!cols.length && ['volleyball','tabletennis','tennis','hockey'].includes(kind)) {
           // "(1-0, 0-3, 2-2)", "25-16, 25-18" etc. depois do total.
           const rest=txt.slice(totalM.index+totalM[0].length); let sm; const sre=/\b(\d{1,2})\s*-\s*(\d{1,2})\b/g;
@@ -5215,7 +5257,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               incidentsLoaded: !!(red || yellow), cornersLoaded: !!corners };
           }
         }
-        return { teams, kind, cols, total:[Number(totalM[1]),Number(totalM[2])], period:'Final', info:{state:'post',periodLabel:'final'}, soccerStats, soccerClock:null };
+        return { teams, kind, cols, total:boardTotalFromCols(kind, cols, [Number(totalM[1]),Number(totalM[2])]), period:'Final', info:{state:'post',periodLabel:'final'}, soccerStats, soccerClock:null };
       }
 
       // ===== Placar MMA/boxe (estilo print do usuario) =====
@@ -5401,7 +5443,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           : '<div class="bb-clockline"><span class="bb-live-dot"></span>'
             + (clock ? '<span data-board-clock>'+escapeHtml(clock)+'</span> ' : '')
             + escapeHtml(periodText)+'</div>';
-        const gridCols = 'minmax(0,1fr)' + (labels.length ? ' repeat('+labels.length+',34px)' : '') + ' 46px';
+        const gridCols = 'minmax(0,1fr)' + (labels.length ? ' repeat('+labels.length+',32px)' : '') + ' 52px';
         const isFuture = (l) => {
           if (isFinal || !current) return false;
           const order = [...baseLabels, ...otLabels];
@@ -5493,7 +5535,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const cells=board.cols.map((c)=>'<div class="sb-cell sb-num '+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</div>').join('');
           return '<div class="sb-cell sb-team" title="'+escapeHtml(team)+'"><span>'+escapeHtml(team)+'</span></div>'+cells+'<div class="sb-cell sb-total">'+escapeHtml(String(total))+'</div>';
         };
-        const gridCols='minmax(0,1fr)'+(board.cols.length?' repeat('+board.cols.length+',34px)':'')+' 46px';
+        const gridCols='minmax(0,1fr)'+(board.cols.length?' repeat('+board.cols.length+',32px)':'')+' 52px';
         return '<div class="score-board"><div class="score-board-head">'+escapeHtml(scoreBoardLeague(op.sport))+'</div><div class="sb-status">'+scoreBoardStatusHtml(op,dayKey,isFinal,extra)+'</div>'
           +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-head"></div>'+headCols+'<div class="sb-cell sb-head"></div>'
           +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div></div>';
@@ -5519,12 +5561,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         const board=boardFromFinalScore(op);
         if (!board) return '<div class="text-[13px] font-bold text-white tabular-nums">Resultado: '+escapeHtml(op.finalScore)+'</div>';
         const html = scoreBoardHtml(op,board,dayKey);
-        // Basquete finalizado antigo sem parciais salvas: mostra o
+        // Basquete (NBA/NCAA) finalizado antigo sem parciais completas: mostra o
         // total ja e busca Q1-Q4 historico na ESPN por data/times
         // (refreshLiveScores); ao achar, persiste boardCols no
         // aparelho (autoFinalizeOperation) e a tabela completa.
         // Sem fonte, fica so o total, sem inventar parcial.
-        if (board.kind === 'basketball' && !board.cols.length && op.status === 'concluida') {
+        if (board.kind === 'basketball' && board.cols.length < 2 && op.status === 'concluida') {
           return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-backfill="1">'+html+'</div>';
         }
         return html;
@@ -7110,7 +7152,13 @@ const updatedSnapshot = readFormLegsSnapshot();
               const rel = wanted.filter((w)=>w.kind==='basketball');
               const isWnbl = rel.some((w)=>/wnbl|adelaide lightning|canberra capitals|uc capitals/i.test(w.match+' '+w.sport));
               const isNba = rel.some((w)=>w.abbrs);
-              paths = isWnbl && !isNba ? [] : isNba ? ['basketball/nba'] : ['basketball/nba','basketball/wnba','basketball/mens-college-basketball','basketball/nbl'];
+              const isNcaaM = rel.some((w)=>/\bncaa\b/i.test(w.sport) && !/femin|women/i.test(w.sport));
+              const isNcaaW = rel.some((w)=>/\bncaa\b/i.test(w.sport) && /femin|women/i.test(w.sport));
+              paths = isWnbl && !isNba && !isNcaaM && !isNcaaW ? []
+                : [...(isNba || (!isNcaaM && !isNcaaW) ? ['basketball/nba'] : []),
+                   ...(isNcaaM ? ['basketball/mens-college-basketball'] : []),
+                   ...(isNcaaW ? ['basketball/womens-college-basketball'] : []),
+                   ...(!isNba && !isNcaaM && !isNcaaW ? ['basketball/wnba','basketball/mens-college-basketball','basketball/nbl'] : [])];
             }
             const espnDates = new Set([fmt(today), fmt(yesterday)]);
             // Finalizado de dia anterior: busca tambem a data do jogo.
