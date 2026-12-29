@@ -343,6 +343,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
        z-index acima de Por casa (70) e "ver todas" (80); seta do topo (45)
        fica abaixo. Centralizada no PC e no celular. */
     #operations-tbody tr[data-op-row-id] { cursor: pointer; }
+    /* Leve 3D nas caixas de operacao: sombra discreta embaixo de cada
+       caixa, so pra sinalizar que ela e clicavel e se sobrepoe ao clicar.
+       drop-shadow (nao box-shadow) pra nao apagar a sombra inline de
+       status (contorno verde finalizado / branco VOID). */
+    #operations-tbody tr[data-op-row-id] { filter: drop-shadow(0 4px 5px rgba(0,0,0,.38)); transition: filter .15s ease, transform .15s ease; }
+    #operations-tbody tr[data-op-row-id]:hover { filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+    #operations-tbody tr[data-op-row-id]:active { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transform: translateY(1px); }
     #op-detail-modal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(0,0,0,.72); }
     #op-detail-modal.hidden { display: none !important; }
     .op-detail-panel { width: min(560px, 100%); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #52677e; border-radius: 16px; animation: next-op-rise .18s ease-out; }
