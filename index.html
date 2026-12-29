@@ -322,6 +322,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .house-detail-body { padding: 16px; }
     }
 
+    /* Overlay das proximas operacoes: "ver todas" sobe uma caixa sobre a
+       pagina (mesmo padrao visual do modal Por casa), sem expandir o card. */
+    #next-op-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 8px; background: rgba(0,0,0,.72); }
+    #next-op-modal.hidden { display: none !important; }
+    .next-op-panel { width: min(640px, 100%); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #52677e; border-radius: 16px; animation: next-op-rise .18s ease-out; }
+    @keyframes next-op-rise { from { transform: translateY(18px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+    .next-op-modal-body { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    #next-op-modal [data-next-op-row] { margin: 0; padding: 10px 12px; border: 1px solid #3a4a5c; border-radius: 12px; background: #1c2834; box-shadow: 0 2px 10px rgba(0,0,0,.22); }
+    #next-op-modal [data-next-op-row]:hover { background: #223140; }
+    @media (min-width: 641px) {
+      #next-op-modal { align-items: center; padding: 20px; }
+      .next-op-panel { max-height: 90dvh; border-radius: 18px; }
+      .next-op-modal-body { padding: 16px; }
+    }
+
+    /* Seta flutuante pra voltar ao topo: canto superior direito, aparece
+       quando a pagina esta rolada pra baixo. z-index abaixo dos modais/
+       overlay (50-80), acima do conteudo e do sticky das CASAS (40). */
+    #back-to-top-btn { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; z-index: 45; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; border: 1px solid #52677e; background: rgba(33,46,60,.94); color: #ffffff; box-shadow: 0 8px 22px rgba(0,0,0,.38); cursor: pointer; opacity: 0; pointer-events: none; transform: translateY(-6px); transition: opacity .18s ease, transform .18s ease, background .15s ease; touch-action: manipulation; }
+    #back-to-top-btn.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    #back-to-top-btn:hover { background: #2b3d50; }
+    #back-to-top-btn:active { background: #354d63; }
+    #back-to-top-btn:focus-visible { outline: 2px solid #9fd8c9; outline-offset: 2px; }
+
     /* Estilo mobile (igual ao card): empilha cards e operações em telas estreitas */
     @media (max-width: 640px) {
       body { font-size: 14px; }
@@ -914,6 +938,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <section id="next-op-section" aria-label="Próxima operação" class="hidden">
       <div id="next-op-card" title="Toque numa operação para ir até ela na lista" class="glass-card border border-[#3a4a5c] rounded-xl w-full text-left px-3.5 py-2.5 sm:px-4 transition"></div>
     </section>
+
+    <!-- Overlay "ver todas": próximos jogos do mesmo horário sobre a página -->
+    <div id="next-op-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="next-op-modal-title">
+      <div class="next-op-panel glass-card">
+        <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-4 border-b border-[#3a4a5c]">
+          <div class="min-w-0">
+            <div id="next-op-modal-title" class="text-base font-bold text-[#ffffff] break-words">Próximas operações</div>
+            <div id="next-op-modal-subtitle" class="text-xs text-[#ffffff]/85 mt-0.5"></div>
+          </div>
+          <button id="next-op-modal-close" type="button" title="Fechar (Esc)" aria-label="Fechar próximas operações" class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#3a4a5c] text-[#ffffff] hover:bg-[#2b3b4d] cursor-pointer">
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="next-op-modal-body" class="next-op-modal-body"></div>
+        <div id="next-op-modal-footer" class="hidden px-4 sm:px-5 py-3 border-t border-[#3a4a5c] text-[11px] text-[#ffffff]/75"></div>
+      </div>
+    </div>
+
+    <!-- Seta flutuante: voltar ao topo de uma vez -->
+    <button id="back-to-top-btn" type="button" title="Voltar ao topo" aria-label="Voltar ao topo" aria-hidden="true" tabindex="-1">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+    </button>
 
     <!-- Resumo por Moeda -->
     <section id="ops-currency-section" aria-label="Resumo por moeda">
@@ -5729,12 +5775,15 @@ const updatedSnapshot = readFormLegsSnapshot();
       // ===== Card PRÓXIMA OPERAÇÃO =====
       // NEXT-OP-START (seleção pura, testável fora do DOM)
       let nextOpCurrent = null;
-      // Dropdown do card: com 2+ no mesmo horario comeca fechado (resumo
-      // do primeiro jogo) e expande no toque. O estado aberto/fechado
-      // vive fora do DOM pra sobreviver aos ticks/re-render; so reseta
-      // quando o grupo/horario muda.
-      let nextOpExpanded = false;
-      let nextOpGroupKey = '';
+      // Overlay do card: com 2+ no mesmo horario o card fica fechado
+      // (resumo do primeiro jogo) e "ver todas" sobe uma caixa de
+      // sobreposicao com todas. O estado aberto vive fora do DOM pra
+      // sobreviver aos ticks/re-render; fecha quando o grupo some,
+      // cai pra 1 operacao ou troca de aba.
+      let nextOpOverlayOpen = false;
+      let nextOpOverlayKeys = new Set();
+      let nextOpPrevBodyOverflow = null;
+      let nextOpPrevHtmlOverflow = null;
 
       function parseNextOpStart(op, dayKey) {
         const raw = String(op?.gameTime ?? '').trim();
@@ -5851,14 +5900,14 @@ const updatedSnapshot = readFormLegsSnapshot();
         return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hhmm;
       }
 
-      function nextOpRowHtml(item, isLive) {
+      function nextOpRowHtml(item, isLive, showStart) {
         const op = item.op;
         const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
         const profit = nextOpProfitText(op);
         const pct = typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct)
           ? ' · ' + formatAmount(op.surebetPct) + '%' : '';
         const scoreText = isLive ? (liveScoreTextForMatch(op.match) || 'buscando placar…') : '';
-        const meta = [op.market, houses].filter(Boolean).join(' · ');
+        const meta = [showStart ? nextOpStartLabel(item.startTs) : '', op.market, houses].filter(Boolean).join(' · ');
         return `
           <div data-next-op-row data-next-op-id="${escapeHtml(op.id || '')}" data-next-op-day="${escapeHtml(item.dayKey || '')}" title="Toque para ir até esta operação na lista" class="cursor-pointer rounded-md px-1 -mx-1 py-1 hover:bg-[#273646]/60 active:bg-[#2c3f52]/70">
             <div class="font-semibold text-[12.5px] text-[#ffffff] leading-snug truncate" title="${escapeHtml(op.match)}">${escapeHtml(op.match)}</div>
@@ -5867,7 +5916,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>`;
       }
 
-      // Linha resumida do primeiro jogo, mostrada com o dropdown fechado.
+      // Linha resumida do primeiro jogo, mostrada no card fechado (2+).
       function nextOpSummaryHtml(item, isLive) {
         const op = item.op;
         const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
@@ -5879,11 +5928,78 @@ const updatedSnapshot = readFormLegsSnapshot();
           <div class="text-[10.5px] text-[#ffffff]/80 truncate">${escapeHtml(houses)}${profit ? ` · lucro travado <span class="font-bold text-[#4ade80] tabular-nums">${escapeHtml(profit)}</span>` : ''}</div>`;
       }
 
+      function nextOpItemKey(item) {
+        return String(item?.op?.id || ((item?.op?.match || '') + '|' + (item?.startTs || '')));
+      }
+
+      function closeNextOpOverlay() {
+        const modal = document.getElementById('next-op-modal');
+        if (modal) modal.classList.add('hidden');
+        if (!nextOpOverlayOpen) return;
+        nextOpOverlayOpen = false;
+        nextOpOverlayKeys = new Set();
+        if (nextOpPrevBodyOverflow !== null) document.body.style.overflow = nextOpPrevBodyOverflow;
+        if (nextOpPrevHtmlOverflow !== null) document.documentElement.style.overflow = nextOpPrevHtmlOverflow;
+        nextOpPrevBodyOverflow = null;
+        nextOpPrevHtmlOverflow = null;
+      }
+
+      function openNextOpOverlay() {
+        if (!nextOpCurrent || !Array.isArray(nextOpCurrent.items) || nextOpCurrent.items.length < 2) return;
+        if (!nextOpOverlayOpen) {
+          nextOpPrevBodyOverflow = document.body.style.overflow || '';
+          nextOpPrevHtmlOverflow = document.documentElement.style.overflow || '';
+          document.body.style.overflow = 'hidden';
+          document.documentElement.style.overflow = 'hidden';
+        }
+        nextOpOverlayOpen = true;
+        nextOpOverlayKeys = new Set(nextOpCurrent.items.map((x) => x.key));
+        renderNextOpCard();
+      }
+
+      // Caixa de sobreposicao com todas as operacoes do grupo. Re-renderiza
+      // junto do card (contagem/placar tambem atualizam no tick de 1s via
+      // data-countdown/data-next-op-score) sem fechar e sem perder a rolagem
+      // interna da caixa.
+      function renderNextOpOverlay(isLive, items, nextGroup) {
+        const modal = document.getElementById('next-op-modal');
+        const title = document.getElementById('next-op-modal-title');
+        const subtitle = document.getElementById('next-op-modal-subtitle');
+        const body = document.getElementById('next-op-modal-body');
+        const footer = document.getElementById('next-op-modal-footer');
+        if (!modal || !title || !subtitle || !body || !footer) return;
+        if (!nextOpOverlayOpen || !items || items.length < 2) {
+          modal.classList.add('hidden');
+          return;
+        }
+        const n = items.length;
+        title.innerHTML = isLive
+          ? '<span class="inline-block h-2 w-2 rounded-full bg-rose-400 animate-pulse mr-1.5"></span>AO VIVO AGORA · ' + n + ' ao vivo'
+          : 'PRÓXIMAS OPERAÇÕES · ' + n + ' às ' + escapeHtml(nextOpTimeLabel(items[0].startTs));
+        subtitle.innerHTML = isLive
+          ? 'Começou ' + escapeHtml(nextOpStartLabel(items[0].startTs)) + ' · toque numa operação para ir até ela na lista'
+          : escapeHtml(nextOpStartLabel(items[0].startTs)) + ' · começa em <span data-countdown="' + items[0].startTs + '" class="font-bold text-yellow-300 tabular-nums">' + formatCountdownText(items[0].startTs) + '</span> · toque numa operação para ir até ela na lista';
+        const scrollTop = body.scrollTop;
+        body.innerHTML = items.map((item) => nextOpRowHtml(item, isLive, true)).join('');
+        body.scrollTop = scrollTop;
+        if (isLive && nextGroup && nextGroup.length) {
+          footer.innerHTML = 'Depois: ' + (nextGroup.length === 1 ? escapeHtml(nextGroup[0].op.match) : nextGroup.length + ' operações')
+            + ' · ' + escapeHtml(nextOpStartLabel(nextGroup[0].startTs))
+            + ' · começa em <span data-countdown="' + nextGroup[0].startTs + '" class="font-bold text-yellow-300 tabular-nums">' + formatCountdownText(nextGroup[0].startTs) + '</span>';
+          footer.classList.remove('hidden');
+        } else {
+          footer.innerHTML = '';
+          footer.classList.add('hidden');
+        }
+        modal.classList.remove('hidden');
+      }
+
       function renderNextOpCard() {
         const section = document.getElementById('next-op-section');
         const card = document.getElementById('next-op-card');
         if (!section || !card) return;
         if (uiState && uiState.tab && uiState.tab !== 'operacoes') {
+          closeNextOpOverlay();
           section.classList.add('hidden');
           return;
         }
@@ -5891,8 +6007,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const { isLive, items, nextGroup } = selectNextOpGroups(live, future);
         if (!items.length) {
           nextOpCurrent = null;
-          nextOpExpanded = false;
-          nextOpGroupKey = '';
+          closeNextOpOverlay();
           section.classList.add('hidden');
           card.innerHTML = '';
           return;
@@ -5900,16 +6015,19 @@ const updatedSnapshot = readFormLegsSnapshot();
         nextOpCurrent = {
           isLive,
           startTs: items[0].startTs,
-          items: items.map((x) => ({ id: x.op.id || '', dayKey: x.dayKey, startTs: x.startTs, liveUntil: x.liveUntil })),
+          items: items.map((x) => ({ id: x.op.id || '', key: nextOpItemKey(x), dayKey: x.dayKey, startTs: x.startTs, liveUntil: x.liveUntil })),
         };
         section.classList.remove('hidden');
         const n = items.length;
-        const groupKey = (isLive ? 'live' : 'future') + ':' + items[0].startTs;
-        if (groupKey !== nextOpGroupKey) {
-          nextOpGroupKey = groupKey;
-          nextOpExpanded = false;
+        // Overlay aberto acompanha o mesmo grupo (inclusive pendente -> ao
+        // vivo e saida de uma operacao); fecha se cair pra 1 ou se o grupo
+        // trocar por completo.
+        if (nextOpOverlayOpen) {
+          const keys = nextOpCurrent.items.map((x) => x.key);
+          if (n < 2 || !keys.some((k) => nextOpOverlayKeys.has(k))) closeNextOpOverlay();
+          else nextOpOverlayKeys = new Set(keys);
         }
-        const isDropdown = n > 1;
+        const isOverlayGroup = n > 1;
         const header = isLive
           ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span>AO VIVO AGORA · ' + n + ' ao vivo'
           : (n === 1
@@ -5928,27 +6046,29 @@ const updatedSnapshot = readFormLegsSnapshot();
               ? `<span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">começou ${escapeHtml(nextOpStartLabel(items[0].startTs))}</span>`
               : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><span class="text-[10px] font-bold text-yellow-300">começa em</span><span data-countdown="${items[0].startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums leading-none">${formatCountdownText(items[0].startTs)}</span></span>`}
           </div>`;
-        if (!isDropdown) {
-          // Uma so: card detalhado exatamente como antes.
+        if (!isOverlayGroup) {
+          // Uma so: card detalhado exatamente como antes, sem overlay.
+          closeNextOpOverlay();
           card.innerHTML = `
           ${headerRow}
           <div class="mt-0.5">${rows}</div>
           ${after}`;
+          renderNextOpOverlay(isLive, items, nextGroup);
           return;
         }
-        // 2+ no mesmo horario: caixa suspensa. Fechada mostra o resumo do
-        // primeiro jogo; toque no cabecalho/resumo abre e lista todas.
-        const chevron = `<svg class="h-3.5 w-3.5 shrink-0 text-[#9fd8c9] transition-transform duration-200 ${nextOpExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+        // 2+ no mesmo horario: card fechado com o resumo do primeiro jogo;
+        // "ver todas" sobe o overlay com todas, sem expandir dentro do card.
+        const chevron = `<svg class="h-3.5 w-3.5 shrink-0 text-[#9fd8c9]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`;
         card.innerHTML = `
-          <div data-next-op-toggle role="button" aria-expanded="${nextOpExpanded ? 'true' : 'false'}" title="${nextOpExpanded ? 'Toque para fechar a lista' : 'Toque para ver todas as operações deste horário'}" class="cursor-pointer rounded-md px-1 -mx-1 py-0.5 hover:bg-[#273646]/60 active:bg-[#2c3f52]/70">
+          <div data-next-op-toggle role="button" aria-haspopup="dialog" aria-expanded="${nextOpOverlayOpen ? 'true' : 'false'}" title="Toque para ver todas as operações deste horário" class="cursor-pointer rounded-md px-1 -mx-1 py-0.5 hover:bg-[#273646]/60 active:bg-[#2c3f52]/70">
             ${headerRow}
             <div class="mt-0.5 flex items-center gap-2">
               <div class="min-w-0 flex-1">${nextOpSummaryHtml(items[0], isLive)}</div>
-              <span class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#9fd8c9]">${nextOpExpanded ? 'fechar' : 'ver todas'}${chevron}</span>
+              <span class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#9fd8c9]">ver todas${chevron}</span>
             </div>
           </div>
-          ${nextOpExpanded ? `<div class="mt-0.5 border-t border-white/10 pt-0.5">${rows}</div>` : ''}
           ${after}`;
+        renderNextOpOverlay(isLive, items, nextGroup);
       }
 
       function checkNextOpExpiry() {
@@ -5977,15 +6097,49 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       document.addEventListener('click', (event) => {
         if (!event.target || !event.target.closest) return;
-        const toggleEl = event.target.closest('[data-next-op-toggle]');
-        if (toggleEl) {
-          nextOpExpanded = !nextOpExpanded;
+        if (event.target.id === 'next-op-modal' || event.target.closest('#next-op-modal-close')) {
+          closeNextOpOverlay();
           renderNextOpCard();
           return;
         }
+        const toggleEl = event.target.closest('[data-next-op-toggle]');
+        if (toggleEl) {
+          openNextOpOverlay();
+          return;
+        }
         const rowEl = event.target.closest('[data-next-op-row]');
-        if (rowEl) goToNextOpOperation(rowEl.getAttribute('data-next-op-id'), rowEl.getAttribute('data-next-op-day'));
+        if (rowEl) {
+          const id = rowEl.getAttribute('data-next-op-id');
+          const dayKey = rowEl.getAttribute('data-next-op-day');
+          closeNextOpOverlay();
+          goToNextOpOperation(id, dayKey);
+        }
       });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && nextOpOverlayOpen) {
+          closeNextOpOverlay();
+          renderNextOpCard();
+        }
+      });
+
+      // Seta flutuante de voltar ao topo: aparece com a pagina rolada
+      // (inclusive apos descer automaticamente ate uma operacao) e some
+      // perto do topo. Vale em todas as abas; modais/overlay ficam acima.
+      function updateBackToTopButton() {
+        const btn = document.getElementById('back-to-top-btn');
+        if (!btn) return;
+        const show = window.scrollY > 400;
+        btn.classList.toggle('is-visible', show);
+        btn.setAttribute('aria-hidden', show ? 'false' : 'true');
+        btn.tabIndex = show ? 0 : -1;
+      }
+      document.getElementById('back-to-top-btn')?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      window.addEventListener('scroll', updateBackToTopButton, { passive: true });
+      window.addEventListener('resize', updateBackToTopButton);
+      updateBackToTopButton();
 
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
