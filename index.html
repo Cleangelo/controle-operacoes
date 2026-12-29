@@ -2007,6 +2007,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
           const existingIdx = operationsByDay[SEED_DATE_KEY_28].findIndex((o) => o && o.id === seedOp.id);
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_28].push(JSON.parse(JSON.stringify(seedOp)));
         }
+        const SEED_DATE_KEY_29 = '2026-12-29';
+        const SEED_OPERATIONS_2026_12_29 = [
+          { id:'op-20261229-friedrichshafen-rottenburg-pontos', match:'VfB Friedrichshafen – TV Rottenburg', sport:'Voleibol / Alemanha - 1. Bundesliga', market:'Pontos do TV Rottenburg 58.5 (total do 2º time na partida)', gameTime:'29/12 15:00', gamePhase:'auto', surebetPct:5.06, status:'pendente', legs:[
+            { id:'l1', house:'BC.Game', selection:'TV Rottenburg acima 58.5 pontos', odd:2.350, stake:67.04, currency:'USD', profit:7.59, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'TV Rottenburg abaixo 58.5 pontos', odd:1.900, stake:3733.12, currency:'UAH', profit:341.54, profitCurrency:'UAH' } ] },
+        ];
+        if (!Array.isArray(operationsByDay[SEED_DATE_KEY_29])) operationsByDay[SEED_DATE_KEY_29] = [];
+        for (const seedOp of SEED_OPERATIONS_2026_12_29) {
+          const existingIdx = operationsByDay[SEED_DATE_KEY_29].findIndex((o) => o && o.id === seedOp.id);
+          if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_29].push(JSON.parse(JSON.stringify(seedOp)));
+        }
 
         // ===== Operações SIMULADAS (preenchimento visual) =====
         // Dias out/nov/dez/2026 sem operações reais: gera operações simuladas
