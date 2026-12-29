@@ -906,6 +906,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" tabindex="-1" class="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer" style="font-size:16px">
           </span>
         </div>
+        <button id="ver-hoje-btn" type="button" title="Voltar para o dia de hoje" class="hidden shrink-0 items-center gap-1 rounded-full border border-[#9fd8c9]/70 bg-[#23403a] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#c9f2e4] shadow-sm cursor-pointer hover:bg-[#2a4d45] active:bg-[#31594f] focus:outline-none focus:ring-2 focus:ring-[#9fd8c9]/70 whitespace-nowrap leading-none">Ver hoje</button>
       </div>
     </section>
 
@@ -2824,6 +2825,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         const pickerEl = document.getElementById('active-day-picker');
         if (pickerEl && pickerEl.value !== selectedDateKey) pickerEl.value = selectedDateKey;
+        // "Ver hoje": só aparece quando o dia selecionado não é hoje,
+        // para voltar ao dia atual sem abrir o calendário.
+        const verHojeBtn = document.getElementById('ver-hoje-btn');
+        if (verHojeBtn) {
+          const isToday = selectedDateKey === toDateKey(new Date());
+          verHojeBtn.classList.toggle('hidden', isToday);
+          verHojeBtn.classList.toggle('inline-flex', !isToday);
+        }
       }
 
       function selectCalendarDay(dateKey) {
@@ -2891,6 +2900,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
             event.stopPropagation();
             openActiveDayPicker();
           }
+        });
+      }
+      const verHojeBtn = document.getElementById('ver-hoje-btn');
+      if (verHojeBtn) {
+        verHojeBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          selectCalendarDay(toDateKey(new Date()));
         });
       }
 
@@ -6531,6 +6547,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       // Contagem regressiva (1s) até o início; ao zerar vira barra de carregamento
       function tickCountdowns() {
+        // Virada da meia-noite com a página aberta: o "Ver hoje" aparece/some
+        // sozinho quando o dia selecionado deixa de ser (ou volta a ser) hoje.
+        const verHojeEl = document.getElementById('ver-hoje-btn');
+        if (verHojeEl) {
+          const shouldShow = selectedDateKey !== toDateKey(new Date());
+          if (shouldShow === verHojeEl.classList.contains('hidden')) renderCalendarTabs();
+        }
         let needRender = false;
         document.querySelectorAll('[data-countdown]').forEach((el) => {
           const diff = parseInt(el.getAttribute('data-countdown'), 10) - Date.now();
