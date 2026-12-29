@@ -249,6 +249,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-cell.is-empty { background:rgba(255,255,255,.16); }
     .bb-cell.is-total { color:#b45309; background:#fef9c3; font-weight:900; }
     .bb-cell.is-int { background:#e2e8f0; }
+    /* Futebol estilo print do usuario: liga/status, cronometro
+       vermelho no centro, times nas laterais, placar em caixinhas
+       centrais e estatisticas (vermelho/amarelo/escanteio/gol)
+       embaixo de cada time. */
+    .soccer-board { margin-top:6px; background:#262b31; border:1px solid #363d45; border-radius:12px; overflow:hidden; color:#fff; font-variant-numeric:tabular-nums; max-width:100%; box-sizing:border-box; padding:9px 11px 10px; }
+    .soccer-clock { text-align:center; color:#f87171; font-size:13px; font-weight:800; line-height:1.25; margin:5px 0 2px; white-space:nowrap; }
+    .soccer-clock.is-final { color:#9aa3ad; }
+    .soccer-main { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:start; gap:6px; margin-top:3px; }
+    .soccer-team { min-width:0; }
+    .soccer-team.is-away { text-align:right; }
+    .soccer-team-name { color:#fff; font-size:13.5px; font-weight:700; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .soccer-stats { display:flex; align-items:center; gap:7px; margin-top:7px; color:#e8ecf0; font-size:11px; font-weight:700; white-space:nowrap; }
+    .soccer-team.is-away .soccer-stats { justify-content:flex-end; }
+    .soccer-stat { display:inline-flex; align-items:center; gap:3.5px; }
+    .soccer-card-icon { display:inline-block; width:8px; height:11px; border-radius:1.5px; flex:none; }
+    .soccer-card-icon.is-red { background:#ef4444; }
+    .soccer-card-icon.is-yellow { background:#facc15; }
+    .soccer-corner-icon { display:inline-flex; flex:none; color:#c8ced6; }
+    .soccer-ball-icon { display:inline-block; width:10px; height:10px; border-radius:50%; flex:none; box-sizing:border-box; border:1.5px solid #e8ecf0; background:radial-gradient(circle at 50% 50%, #e8ecf0 0 1.6px, transparent 1.8px); }
+    .soccer-score { display:flex; align-items:center; gap:5px; padding-top:1px; }
+    .soccer-score-box { background:#171b1f; border:1px solid #3a4149; border-radius:7px; min-width:30px; min-height:32px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; font-weight:900; box-sizing:border-box; padding:2px 6px; }
+    .soccer-score-sep { color:#9aa3ad; font-size:15px; font-weight:900; }
     @keyframes decided-pulse { 0%,100% { opacity:1; transform:scale(1); filter:brightness(1); } 50% { opacity:.86; transform:scale(1.015); filter:brightness(1.28); } }
     /* Saldos detalhados: cards que cabem no celular, sem tabela estendida */
     .caixa-detail-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -5056,7 +5078,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         const total = Array.isArray(info.scores) ? [Number(info.scores[0])||0, Number(info.scores[1])||0] : null;
         if (!total && !cols.length) return null;
-        return { teams, kind, cols, total: total || [0,0], period: scoreBoardPeriodText(kind, info, cols), info };
+        return { teams, kind, cols, total: total || [0,0], period: scoreBoardPeriodText(kind, info, cols), info,
+          soccerStats: info.soccerStats || null, soccerClock: info.soccerClock || null };
       }
       function boardFromFinalScore(op) {
         const teams = splitMatchTeams(op.match); if (!teams || !op.finalScore) return null;
@@ -5079,7 +5102,22 @@ const updatedSnapshot = readFormLegsSnapshot();
           const rest=txt.slice(totalM.index+totalM[0].length); let sm; const sre=/\b(\d{1,2})\s*-\s*(\d{1,2})\b/g;
           while ((sm=sre.exec(rest))!==null && cols.length<7) cols.push([String(cols.length+1),Number(sm[1]),Number(sm[2])]);
         }
-        return { teams, kind, cols, total:[Number(totalM[1]),Number(totalM[2])], period:'Final', info:{state:'post',periodLabel:'final'} };
+        // Futebol: estatisticas persistidas (op.soccerStats) ou no
+        // texto do finalScore ("vermelhos 0-1 · amarelos 2-3 ·
+        // escanteios 5-4 · gols 2-1"), pra reabrir completo.
+        let soccerStats = (op.soccerStats && typeof op.soccerStats === 'object') ? op.soccerStats : null;
+        if (!soccerStats && kind === 'soccer') {
+          const grab = (re) => { const m = txt.match(re); return m ? [Number(m[1]), Number(m[2])] : null; };
+          const red = grab(/vermelhos?\s+(\d+)\s*-\s*(\d+)/i);
+          const yellow = grab(/amarelos?\s+(\d+)\s*-\s*(\d+)/i);
+          const corners = grab(/escanteios?\s+(\d+)\s*-\s*(\d+)/i);
+          const goals = grab(/\bgols?\s+(\d+)\s*-\s*(\d+)/i);
+          if (red || yellow || corners || goals) {
+            soccerStats = { red, yellow, corners, goals: goals || [Number(totalM[1]), Number(totalM[2])],
+              incidentsLoaded: !!(red || yellow), cornersLoaded: !!corners };
+          }
+        }
+        return { teams, kind, cols, total:[Number(totalM[1]),Number(totalM[2])], period:'Final', info:{state:'post',periodLabel:'final'}, soccerStats, soccerClock:null };
       }
       function scoreBoardClockText(info) {
         if (!info || !info.running || typeof info.clockSec !== 'number') return '';
@@ -5124,9 +5162,64 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         return html + '</div></div>';
       }
+      // Cronometro do futebol: minuto do jogo tickando por minuto a
+      // partir da ancora da fonte (45+2' / 90+3' nos acrescimos).
+      function soccerClockText(board) {
+        const info = board?.info || {};
+        const isFinal = info.state === 'post' || info.periodLabel === 'final' || board?.period === 'Final';
+        if (isFinal) return 'Encerrado';
+        const sc = board?.soccerClock || info.soccerClock || null;
+        if (sc && typeof sc.minute === 'number') {
+          let minute = sc.minute;
+          if (sc.running && typeof sc.anchorAt === 'number') {
+            minute += Math.max(0, Math.floor((Date.now() - sc.anchorAt) / 60000));
+          }
+          const half = Number(sc.half) || (minute > 45 ? 2 : 1);
+          const halfLabel = half >= 3 ? 'prorrogação' : half + 'º tempo';
+          const limit = half === 1 ? 45 : half === 2 ? 90 : half === 3 ? 105 : 120;
+          const shown = minute > limit ? limit + '+' + (minute - limit) : String(Math.max(1, minute));
+          return shown + "' " + halfLabel;
+        }
+        if (sc && sc.label) return sc.label;
+        const pl = String(info.periodLabel || '');
+        if (/intervalo/i.test(pl)) return 'Intervalo';
+        if (pl && pl !== 'final') return pl;
+        return board?.period && board.period !== 'Ao vivo' ? board.period : 'AO VIVO';
+      }
+      function soccerStatsRowHtml(board, idx) {
+        const st = board.soccerStats || {};
+        const pair = (v) => (Array.isArray(v) && Number.isFinite(Number(v[idx]))) ? Number(v[idx]) : null;
+        const items = [];
+        const red = pair(st.red), yellow = pair(st.yellow), corners = pair(st.corners);
+        // Gols = placar (sempre real); cartoes so com incidents/
+        // statistics carregados (zero ai e zero de verdade);
+        // escanteio sem statistics e omitido, nunca inventado.
+        if (st.incidentsLoaded || red !== null) items.push('<span class="soccer-stat" title="Cartões vermelhos"><span class="soccer-card-icon is-red"></span>' + escapeHtml(String(red ?? 0)) + '</span>');
+        if (st.incidentsLoaded || yellow !== null) items.push('<span class="soccer-stat" title="Cartões amarelos"><span class="soccer-card-icon is-yellow"></span>' + escapeHtml(String(yellow ?? 0)) + '</span>');
+        if (st.cornersLoaded && corners !== null) items.push('<span class="soccer-stat" title="Escanteios"><span class="soccer-corner-icon"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 11V1.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M2.5 2 L9.5 3.8 L2.5 5.8 Z" fill="currentColor"/></svg></span>' + escapeHtml(String(corners)) + '</span>');
+        const goals = pair(st.goals) ?? board.total[idx];
+        items.push('<span class="soccer-stat" title="Gols"><span class="soccer-ball-icon"></span>' + escapeHtml(String(goals)) + '</span>');
+        return '<div class="soccer-stats">' + items.join('') + '</div>';
+      }
+      function soccerBoardHtml(op, board, dayKey) {
+        const info = board.info || {};
+        const isFinal = info.state === 'post' || info.periodLabel === 'final' || board.period === 'Final';
+        const teamBlock = (idx) => '<div class="soccer-team' + (idx === 1 ? ' is-away' : '') + '">'
+          + '<div class="soccer-team-name" title="' + escapeHtml(board.teams[idx]) + '">' + escapeHtml(board.teams[idx]) + '</div>'
+          + soccerStatsRowHtml(board, idx) + '</div>';
+        return '<div class="soccer-board"><div class="score-board-head">' + escapeHtml(scoreBoardLeague(op.sport)) + '</div>'
+          + '<div class="sb-status">' + scoreBoardStatusHtml(op, dayKey, isFinal) + '</div>'
+          + '<div class="soccer-clock' + (isFinal ? ' is-final' : '') + '" data-soccer-clock>' + escapeHtml(soccerClockText(board)) + '</div>'
+          + '<div class="soccer-main">' + teamBlock(0)
+          + '<div class="soccer-score"><div class="soccer-score-box">' + escapeHtml(String(board.total[0])) + '</div>'
+          + '<div class="soccer-score-sep">:</div>'
+          + '<div class="soccer-score-box">' + escapeHtml(String(board.total[1])) + '</div></div>'
+          + teamBlock(1) + '</div></div>';
+      }
       function scoreBoardHtml(op, board, dayKey) {
         if (!board) return '';
         if (board.kind === 'basketball') return basketballBoardHtml(op, board, dayKey);
+        if (board.kind === 'soccer') return soccerBoardHtml(op, board, dayKey);
         const [teamA,teamB]=board.teams;
         const isFinal = board.info && (board.info.state==='post' || board.info.periodLabel==='final') || board.period==='Final';
         const clock=scoreBoardClockText(board.info);
@@ -5254,7 +5347,42 @@ const updatedSnapshot = readFormLegsSnapshot();
           : (period > 4 ? 'OT' + (period - 4) : 'Q' + period);
         const glsA=Array.isArray(best.cA.linescores)?best.cA.linescores:[]; const glsB=Array.isArray(best.cB.linescores)?best.cB.linescores:[];
         const boardCols=[]; for(let i=0;i<Math.max(glsA.length,glsB.length);i++){const va=Number(glsA[i]?.value),vb=Number(glsB[i]?.value); if(Number.isFinite(va)&&Number.isFinite(vb)) boardCols.push([wanted.kind==='basketball'?(i>3?'OT'+(i-3):'Q'+(i+1)):wanted.kind==='hockey'?(i>2?'OT':'P'+(i+1)):String(i+1),va,vb]);}
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], boardCols, state, eventId:String(ev?.id||''), periodLabel, clockSec, running };
+        // Futebol ESPN: displayClock vem "29'" / "45'+2'" e period
+        // 1/2; statistics do competidor traz cartoes/escanteios
+        // quando a liga publica (senao Sofascore completa depois).
+        let soccerClock = null, soccerStats = null, soccerPeriodLabel = periodLabel;
+        if (wanted.kind === 'soccer') {
+          const mm = clock.match(/^(\d+)(?:'?\s*\+\s*(\d+))?'?$/);
+          if (when === 'intervalo') soccerClock = { label:'Intervalo', running:false };
+          else if (mm && state === 'in') {
+            const minute = parseInt(mm[1], 10) + (mm[2] ? parseInt(mm[2], 10) : 0);
+            const half = period >= 2 ? 2 : 1;
+            soccerClock = { minute, half, anchorAt: Date.now(), running: true };
+            soccerPeriodLabel = minute + "' " + half + 'º tempo';
+            when = soccerPeriodLabel;
+          } else if (period) soccerPeriodLabel = period + 'º tempo';
+          const statOf = (c, names) => {
+            for (const s of (Array.isArray(c?.statistics) ? c.statistics : [])) {
+              const n = normalizeTeamText(s?.name || s?.displayName || s?.abbreviation || '');
+              if (names.includes(n)) { const v = Number(s.displayValue ?? s.value); if (Number.isFinite(v)) return v; }
+            }
+            return null;
+          };
+          const redA = statOf(best.cA, ['redcards','red cards']), redB = statOf(best.cB, ['redcards','red cards']);
+          const yelA = statOf(best.cA, ['yellowcards','yellow cards']), yelB = statOf(best.cB, ['yellowcards','yellow cards']);
+          const corA = statOf(best.cA, ['cornerkicks','corner kicks','corners']), corB = statOf(best.cB, ['cornerkicks','corner kicks','corners']);
+          if (redA !== null || yelA !== null || corA !== null) {
+            soccerStats = {
+              red: redA !== null && redB !== null ? [redA, redB] : null,
+              yellow: yelA !== null && yelB !== null ? [yelA, yelB] : null,
+              corners: corA !== null && corB !== null ? [corA, corB] : null,
+              goals: [Number(best.cA.score)||0, Number(best.cB.score)||0],
+              incidentsLoaded: redA !== null || yelA !== null,
+              cornersLoaded: corA !== null && corB !== null,
+            };
+          }
+        }
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], boardCols, state, eventId:String(ev?.id||''), periodLabel: soccerPeriodLabel, clockSec, running, soccerClock, soccerStats };
       }
 
       // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
@@ -5445,6 +5573,40 @@ const updatedSnapshot = readFormLegsSnapshot();
           const detail = [when || periodLabel, 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
           return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: when || periodLabel, clockSec: null, running: false };
         }
+        // Futebol: minuto do jogo pelo currentPeriodStartTimestamp
+        // (inicio do tempo atual) + tempo; acrescimos viram 45+2' /
+        // 90+3' no render. Cartoes/escanteios vem depois via
+        // incidents/statistics (fetchSoccerStats, eventId + direct).
+        if (wanted.kind === 'soccer') {
+          const t = ev.time || {};
+          const half = /1st half/i.test(desc) ? 1 : /2nd half/i.test(desc) ? 2
+            : /extra time|overtime/i.test(desc) ? 3
+            : Number(String(ev.lastPeriod || '').match(/period(\d)/)?.[1]) || 0;
+          let soccerClock = null;
+          let detail = when;
+          if (when === 'final') { detail = 'final'; }
+          else if (when === 'intervalo') { soccerClock = { label:'Intervalo', running:false }; detail = 'intervalo'; }
+          else if (/penalt/i.test(desc)) { soccerClock = { label:'Pênaltis', running:false }; detail = 'pênaltis'; }
+          else if (half >= 1) {
+            let minute = null;
+            const startTs = typeof t.currentPeriodStartTimestamp === 'number' ? t.currentPeriodStartTimestamp : null;
+            if (startTs) {
+              const elapsedMin = Math.floor((Date.now() / 1000 - startTs) / 60);
+              if (elapsedMin >= 0 && elapsedMin <= 75) minute = (half === 1 ? 0 : half === 2 ? 45 : 90) + elapsedMin + 1;
+            }
+            if (minute === null && typeof t.played === 'number' && t.played > 0) {
+              minute = Math.floor(t.played / 60) + 1;
+            }
+            if (minute !== null) {
+              soccerClock = { minute, half, anchorAt: Date.now(), running: true };
+              const limit = half === 1 ? 45 : half === 2 ? 90 : 105;
+              detail = (minute > limit ? limit + '+' + (minute - limit) : minute) + "' " + (half >= 3 ? 'prorrogação' : half + 'º tempo');
+            } else {
+              detail = half >= 3 ? 'prorrogação' : half + 'º tempo';
+            }
+          }
+          return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: detail || when, clockSec: null, running: false, soccerClock, sofaDirect: direct };
+        }
         // Voleibol: soma os pontos de todos os sets por time (mercado
         // de pontos do time, ex. Rottenburg 58.5, decide por essa soma,
         // nao pelos sets vencidos em scores).
@@ -5465,7 +5627,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
         }
         const detail = [when, setsText, pointsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, setPoints, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, setPoints, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false, sofaDirect: direct };
       }
 
       // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
@@ -5858,6 +6020,127 @@ const updatedSnapshot = readFormLegsSnapshot();
           paintPropProgress();
         } finally { playerStatsInFlight.delete(id); }
       }
+      // Futebol: cartoes (incidents/statistics) e escanteios
+      // (statistics "Corner kicks") do Sofascore. Statistics vence
+      // quando publica; incidents cobre cartao quando nao publica.
+      // Sem statistics, escanteio fica fora (nunca zero inventado);
+      // incidents carregado sem cartao = zero real.
+      const soccerStatsCache = {}; // match normalizado -> {fetchedAt,eventId,finalDone}
+      const soccerStatsInFlight = new Set();
+      const sofaDirectByMatch = {}; // match normalizado -> ordem do card = home/away da fonte?
+      function soccerStatsText(st) {
+        if (!st) return '';
+        const parts = [];
+        if (Array.isArray(st.red)) parts.push('vermelhos ' + st.red[0] + '-' + st.red[1]);
+        if (Array.isArray(st.yellow)) parts.push('amarelos ' + st.yellow[0] + '-' + st.yellow[1]);
+        if (st.cornersLoaded && Array.isArray(st.corners)) parts.push('escanteios ' + st.corners[0] + '-' + st.corners[1]);
+        if (Array.isArray(st.goals)) parts.push('gols ' + st.goals[0] + '-' + st.goals[1]);
+        return parts.join(' · ');
+      }
+      async function fetchSoccerStats(w, info) {
+        if (!w || w.kind !== 'soccer' || !info) return;
+        const key = normalizeTeamText(w.match);
+        const isFinal = info.state === 'post' || info.periodLabel === 'final';
+        const cache = soccerStatsCache[key];
+        if (soccerStatsInFlight.has(key)) return;
+        if (cache && Date.now() - cache.fetchedAt < 20000) return;
+        if (cache && isFinal && cache.finalDone) return;
+        soccerStatsInFlight.add(key);
+        try {
+          let eventId = '';
+          let direct = true;
+          if (info.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) {
+            eventId = String(info.eventId);
+            direct = info.sofaDirect !== false;
+          } else if (sofaEventIdByMatch[key]) {
+            eventId = sofaEventIdByMatch[key];
+            direct = sofaDirectByMatch[key] !== false;
+          } else {
+            // Placar veio da ESPN: resolve o evento na lista ao vivo
+            // do Sofascore pelos times (mesma cascata de reservas).
+            const teams = splitMatchTeams(w.match);
+            if (!teams) return;
+            const data = await fetchSofaJson('sport/football/events/live');
+            for (const ev of (data?.events || [])) {
+              const home = [ev.homeTeam?.name, ev.homeTeam?.shortName];
+              const away = [ev.awayTeam?.name, ev.awayTeam?.shortName];
+              const d = teamNameScore(teams[0], home) >= 0.5 && teamNameScore(teams[1], away) >= 0.5;
+              const s = !d && teamNameScore(teams[0], away) >= 0.5 && teamNameScore(teams[1], home) >= 0.5;
+              if ((d || s) && ev.id) { eventId = String(ev.id); direct = d; break; }
+            }
+            if (!eventId) { soccerStatsCache[key] = { fetchedAt: Date.now(), eventId:'', finalDone:false }; return; }
+            sofaEventIdByMatch[key] = eventId;
+            sofaDirectByMatch[key] = direct;
+          }
+          const [incRes, statRes] = await Promise.allSettled([
+            fetchSofaJson('event/' + eventId + '/incidents'),
+            fetchSofaJson('event/' + eventId + '/statistics'),
+          ]);
+          const orient = (pair) => direct ? pair : [pair[1], pair[0]];
+          let red = null, yellow = null, corners = null;
+          let incidentsLoaded = false, cornersLoaded = false;
+          if (statRes.status === 'fulfilled' && Array.isArray(statRes.value?.statistics)) {
+            const periods = statRes.value.statistics;
+            const all = periods.find((p) => String(p?.period || '').toUpperCase() === 'ALL') || periods[0];
+            for (const group of (all?.groups || [])) {
+              for (const item of (group?.statisticsItems || [])) {
+                const name = normalizeTeamText(item?.name || '');
+                const hv = Number(item?.homeValue ?? item?.home), av = Number(item?.awayValue ?? item?.away);
+                if (!Number.isFinite(hv) || !Number.isFinite(av)) continue;
+                if (name === 'corner kicks' || name === 'corners') { corners = orient([hv, av]); cornersLoaded = true; }
+                else if (name === 'yellow cards') yellow = orient([hv, av]);
+                else if (name === 'red cards') red = orient([hv, av]);
+              }
+            }
+          }
+          if (incRes.status === 'fulfilled' && Array.isArray(incRes.value?.incidents)) {
+            incidentsLoaded = true;
+            if (!red || !yellow) {
+              const r = [0, 0], y = [0, 0];
+              for (const inc of incRes.value.incidents) {
+                if (inc?.incidentType !== 'card') continue;
+                const side = inc.isHome ? 0 : 1;
+                const cls = String(inc.incidentClass || '');
+                if (/yellowred/i.test(cls)) { y[side]++; r[side]++; }
+                else if (/red/i.test(cls)) r[side]++;
+                else if (/yellow/i.test(cls)) y[side]++;
+              }
+              if (!red) red = orient(r);
+              if (!yellow) yellow = orient(y);
+            }
+          }
+          if (red || yellow) incidentsLoaded = true;
+          const cur = liveScoreInfoByMatch[key] || info;
+          const goals = Array.isArray(cur.scores) ? [Number(cur.scores[0])||0, Number(cur.scores[1])||0]
+            : (Array.isArray(info.scores) ? [Number(info.scores[0])||0, Number(info.scores[1])||0] : null);
+          const soccerStats = { red, yellow, corners, goals, incidentsLoaded, cornersLoaded };
+          soccerStatsCache[key] = { fetchedAt: Date.now(), eventId, finalDone: isFinal && (incidentsLoaded || cornersLoaded) };
+          if (!incidentsLoaded && !cornersLoaded) return;
+          liveScoreInfoByMatch[key] = { ...cur, soccerStats };
+          persistLiveScoreCache();
+          // Final: persiste na(s) operacao(oes) do dia pra reabrir
+          // completo sem depender da fonte.
+          if (isFinal) {
+            let changed = false;
+            const dayOps = (w.dayKey && Array.isArray(operationsByDay[w.dayKey])) ? operationsByDay[w.dayKey] : [];
+            for (const op of dayOps) {
+              if (!op || normalizeTeamText(op.match) !== key) continue;
+              if (JSON.stringify(op.soccerStats || null) !== JSON.stringify(soccerStats)) { op.soccerStats = soccerStats; changed = true; }
+              const stText = soccerStatsText(soccerStats);
+              if (stText && op.finalScore && !/vermelhos?\s+\d+\s*-\s*\d+/i.test(op.finalScore)) {
+                op.finalScore += ' · ' + stText; changed = true;
+              }
+            }
+            if (changed) {
+              try { saveAllState(); } catch {}
+              setTimeout(() => { try { renderTable(); renderCurrencySummary(); } catch {} }, 0);
+            }
+          }
+          paintLiveScores();
+        } catch {
+          soccerStatsCache[key] = { fetchedAt: Date.now(), eventId:'', finalDone:false };
+        } finally { soccerStatsInFlight.delete(key); }
+      }
       // Estatistica desacoplada da fonte do placar: se o placar veio
       // do Flashscore/Codere (sem eventId Sofascore) ou o Sofascore
       // bloqueou no aparelho, resolve o evento pelos times na lista
@@ -6133,6 +6416,15 @@ const updatedSnapshot = readFormLegsSnapshot();
             const bc = info.boardCols.map((c)=>[String(c[0]),Number(c[1]),Number(c[2])]);
             if (JSON.stringify(op.boardCols||null) !== JSON.stringify(bc)) { op.boardCols = bc; changed = true; }
           }
+          // Futebol: cartoes/escanteios/gols finais persistidos
+          // (campo + texto) pra tabela reabrir completa.
+          if (info.soccerStats && (info.soccerStats.incidentsLoaded || info.soccerStats.cornersLoaded)) {
+            if (JSON.stringify(op.soccerStats || null) !== JSON.stringify(info.soccerStats)) { op.soccerStats = info.soccerStats; changed = true; }
+            const stText = soccerStatsText(info.soccerStats);
+            if (stText && !/vermelhos?\s+\d+\s*-\s*\d+/i.test(op.finalScore || '')) {
+              op.finalScore = (op.finalScore || finalText) + ' · ' + stText; changed = true;
+            }
+          }
         }
         if (op.status !== 'concluida') {
           const res = evaluateDecided(op, info);
@@ -6204,10 +6496,13 @@ const updatedSnapshot = readFormLegsSnapshot();
             const html = scoreBoardHtml(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
             // Evita reconstruir a tabela a cada segundo: so troca se mudou
             // (relogio ticka via span proprio).
-            const sig = html.replace(/data-board-clock>[^<]*/, 'data-board-clock>');
+            const sig = html.replace(/data-board-clock>[^<]*/, 'data-board-clock>')
+              .replace(/data-soccer-clock>[^<]*/, 'data-soccer-clock>');
             if (el.dataset.boardSig !== sig) { el.innerHTML = html; el.dataset.boardSig = sig; }
             const clockEl = el.querySelector('[data-board-clock]');
             if (clockEl) { const ct = scoreBoardClockText(info); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
+            const soccerClockEl = el.querySelector('[data-soccer-clock]');
+            if (soccerClockEl) { const ct = soccerClockText(board); if (ct && soccerClockEl.textContent !== ct) soccerClockEl.textContent = ct; }
             el.style.display = '';
             return;
           }
@@ -6273,6 +6568,15 @@ const updatedSnapshot = readFormLegsSnapshot();
               && parsedScore.periodLabel !== 'final' && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
           liveScoreByMatch[k] = parsedScore.text;
           liveScoreInfoByMatch[k] = { ...parsedScore, fetchedAt: Date.now(), priority, sourceType: sourceType || parsedScore.sourceType || '' };
+          // Futebol: placar novo nao apaga cartoes/escanteios ja
+          // buscados; gols acompanham o placar atual.
+          if (w.kind === 'soccer') {
+            if (!parsedScore.soccerStats && prev?.soccerStats) {
+              liveScoreInfoByMatch[k].soccerStats = { ...prev.soccerStats,
+                goals: Array.isArray(parsedScore.scores) ? [Number(parsedScore.scores[0])||0, Number(parsedScore.scores[1])||0] : prev.soccerStats.goals };
+            }
+            fetchSoccerStats(w, liveScoreInfoByMatch[k]);
+          }
           // Placar final: persiste na(s) operação(ões) do dia (campo
           // finalScore), pra continuar aparecendo ao reabrir sem depender
           // da fonte. Vale p/ duplicadas do mesmo jogo no mesmo dia.
