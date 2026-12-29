@@ -5729,6 +5729,12 @@ const updatedSnapshot = readFormLegsSnapshot();
       // ===== Card PRÓXIMA OPERAÇÃO =====
       // NEXT-OP-START (seleção pura, testável fora do DOM)
       let nextOpCurrent = null;
+      // Dropdown do card: com 2+ no mesmo horario comeca fechado (resumo
+      // do primeiro jogo) e expande no toque. O estado aberto/fechado
+      // vive fora do DOM pra sobreviver aos ticks/re-render; so reseta
+      // quando o grupo/horario muda.
+      let nextOpExpanded = false;
+      let nextOpGroupKey = '';
 
       function parseNextOpStart(op, dayKey) {
         const raw = String(op?.gameTime ?? '').trim();
@@ -5861,6 +5867,18 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>`;
       }
 
+      // Linha resumida do primeiro jogo, mostrada com o dropdown fechado.
+      function nextOpSummaryHtml(item, isLive) {
+        const op = item.op;
+        const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
+        const profit = nextOpProfitText(op);
+        const scoreText = isLive ? (liveScoreTextForMatch(op.match) || 'buscando placar…') : '';
+        return `
+          <div class="font-semibold text-[12.5px] text-[#ffffff] leading-snug truncate" title="${escapeHtml(op.match)}">${escapeHtml(op.match)}</div>
+          ${isLive ? `<div class="text-[11px] font-bold text-white tabular-nums truncate"><span data-next-op-score data-next-op-match="${escapeHtml(op.match)}">${escapeHtml(scoreText)}</span></div>` : ''}
+          <div class="text-[10.5px] text-[#ffffff]/80 truncate">${escapeHtml(houses)}${profit ? ` · lucro travado <span class="font-bold text-[#4ade80] tabular-nums">${escapeHtml(profit)}</span>` : ''}</div>`;
+      }
+
       function renderNextOpCard() {
         const section = document.getElementById('next-op-section');
         const card = document.getElementById('next-op-card');
@@ -5873,6 +5891,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const { isLive, items, nextGroup } = selectNextOpGroups(live, future);
         if (!items.length) {
           nextOpCurrent = null;
+          nextOpExpanded = false;
+          nextOpGroupKey = '';
           section.classList.add('hidden');
           card.innerHTML = '';
           return;
@@ -5884,6 +5904,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         };
         section.classList.remove('hidden');
         const n = items.length;
+        const groupKey = (isLive ? 'live' : 'future') + ':' + items[0].startTs;
+        if (groupKey !== nextOpGroupKey) {
+          nextOpGroupKey = groupKey;
+          nextOpExpanded = false;
+        }
+        const isDropdown = n > 1;
         const header = isLive
           ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span>AO VIVO AGORA · ' + n + ' ao vivo'
           : (n === 1
@@ -5895,14 +5921,33 @@ const updatedSnapshot = readFormLegsSnapshot();
         const after = isLive && nextGroup.length
           ? `<div class="mt-1 pt-1 border-t border-white/10 text-[10px] text-[#ffffff]/70 truncate">Depois: ${nextGroup.length === 1 ? escapeHtml(nextGroup[0].op.match) : nextGroup.length + ' operações'} · ${escapeHtml(nextOpStartLabel(nextGroup[0].startTs))} · começa em <span data-countdown="${nextGroup[0].startTs}" class="font-bold text-yellow-300 tabular-nums">${formatCountdownText(nextGroup[0].startTs)}</span></div>`
           : '';
-        card.innerHTML = `
+        const headerRow = `
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'text-rose-300' : 'text-[#9fd8c9]'} inline-flex items-center gap-1.5">${header}</span>
             ${isLive
               ? `<span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">começou ${escapeHtml(nextOpStartLabel(items[0].startTs))}</span>`
               : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><span class="text-[10px] font-bold text-yellow-300">começa em</span><span data-countdown="${items[0].startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums leading-none">${formatCountdownText(items[0].startTs)}</span></span>`}
-          </div>
+          </div>`;
+        if (!isDropdown) {
+          // Uma so: card detalhado exatamente como antes.
+          card.innerHTML = `
+          ${headerRow}
           <div class="mt-0.5">${rows}</div>
+          ${after}`;
+          return;
+        }
+        // 2+ no mesmo horario: caixa suspensa. Fechada mostra o resumo do
+        // primeiro jogo; toque no cabecalho/resumo abre e lista todas.
+        const chevron = `<svg class="h-3.5 w-3.5 shrink-0 text-[#9fd8c9] transition-transform duration-200 ${nextOpExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+        card.innerHTML = `
+          <div data-next-op-toggle role="button" aria-expanded="${nextOpExpanded ? 'true' : 'false'}" title="${nextOpExpanded ? 'Toque para fechar a lista' : 'Toque para ver todas as operações deste horário'}" class="cursor-pointer rounded-md px-1 -mx-1 py-0.5 hover:bg-[#273646]/60 active:bg-[#2c3f52]/70">
+            ${headerRow}
+            <div class="mt-0.5 flex items-center gap-2">
+              <div class="min-w-0 flex-1">${nextOpSummaryHtml(items[0], isLive)}</div>
+              <span class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#9fd8c9]">${nextOpExpanded ? 'fechar' : 'ver todas'}${chevron}</span>
+            </div>
+          </div>
+          ${nextOpExpanded ? `<div class="mt-0.5 border-t border-white/10 pt-0.5">${rows}</div>` : ''}
           ${after}`;
       }
 
@@ -5931,7 +5976,14 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       document.addEventListener('click', (event) => {
-        const rowEl = event.target && event.target.closest && event.target.closest('[data-next-op-row]');
+        if (!event.target || !event.target.closest) return;
+        const toggleEl = event.target.closest('[data-next-op-toggle]');
+        if (toggleEl) {
+          nextOpExpanded = !nextOpExpanded;
+          renderNextOpCard();
+          return;
+        }
+        const rowEl = event.target.closest('[data-next-op-row]');
         if (rowEl) goToNextOpOperation(rowEl.getAttribute('data-next-op-id'), rowEl.getAttribute('data-next-op-day'));
       });
 
