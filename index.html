@@ -909,6 +909,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
       </div>
     </section>
 
+    <!-- Próxima operação: pendente futura mais próxima ou ao vivo agora -->
+    <section id="next-op-section" aria-label="Próxima operação" class="hidden">
+      <button id="next-op-card" type="button" title="Toque para ir até esta operação na lista" class="glass-card border border-[#3a4a5c] rounded-xl w-full text-left px-3.5 py-2.5 sm:px-4 cursor-pointer hover:bg-[#273646]/60 transition"></button>
+    </section>
+
     <!-- Resumo por Moeda -->
     <section id="ops-currency-section" aria-label="Resumo por moeda">
       <div id="currency-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -5705,8 +5710,179 @@ const updatedSnapshot = readFormLegsSnapshot();
       window.addEventListener('pageshow', () => refreshLiveScores(false));
       window.addEventListener('focus', () => refreshLiveScores(false));
 
+      // ===== Card PRÓXIMA OPERAÇÃO =====
+      // NEXT-OP-START (seleção pura, testável fora do DOM)
+      let nextOpCurrent = null;
+
+      function parseNextOpStart(op, dayKey) {
+        const raw = String(op?.gameTime ?? '').trim();
+        if (!raw) return null;
+        const dm = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2})[:h](\d{2})?$/);
+        if (dm) {
+          const now = new Date();
+          let year = dm[3] ? parseInt(dm[3], 10) : now.getFullYear();
+          if (year < 100) year += 2000;
+          let start = new Date(year, parseInt(dm[2], 10) - 1, parseInt(dm[1], 10),
+            parseInt(dm[4], 10), dm[5] ? parseInt(dm[5], 10) : 0);
+          if (!dm[3]) {
+            // Virada de ano: 02/01 visto em dezembro é o ano seguinte;
+            // 29/12 visto em janeiro é o ano anterior.
+            const diffDays = (start.getTime() - now.getTime()) / 86400000;
+            if (diffDays < -180) start = new Date(year + 1, start.getMonth(), start.getDate(), start.getHours(), start.getMinutes());
+            else if (diffDays > 180) start = new Date(year - 1, start.getMonth(), start.getDate(), start.getHours(), start.getMinutes());
+          }
+          return start;
+        }
+        const tm = raw.match(/^(\d{1,2})[:h](\d{2})?$/);
+        if (tm) {
+          const base = /^\d{4}-\d{2}-\d{2}$/.test(String(dayKey || ''))
+            ? new Date(dayKey + 'T00:00:00') : new Date();
+          return new Date(base.getFullYear(), base.getMonth(), base.getDate(),
+            parseInt(tm[1], 10), tm[2] ? parseInt(tm[2], 10) : 0);
+        }
+        return null;
+      }
+
+      // Coleta pendentes de TODOS os dias (não só o selecionado):
+      // ao vivo agora (dentro da duração estimada + margem) e futuras.
+      function collectNextOpCandidates(nowTs) {
+        const live = [];
+        const future = [];
+        const seenIds = new Set();
+        const days = { ...(operationsByDay || {}) };
+        if (selectedDateKey) days[selectedDateKey] = operations;
+        for (const [dayKey, dayOps] of Object.entries(days)) {
+          if (!Array.isArray(dayOps)) continue;
+          for (const op of dayOps) {
+            if (!op || op.simulated) continue;
+            if (op.status === 'concluida' || op.status === 'empate') continue;
+            if (op.id) {
+              if (seenIds.has(op.id)) continue;
+              seenIds.add(op.id);
+            }
+            const start = parseNextOpStart(op, dayKey);
+            if (!start) continue;
+            const startTs = start.getTime();
+            const liveUntil = startTs + (gameDurationMinutes(op) + gameLiveGraceMinutes(op)) * 60000;
+            if (startTs > nowTs) future.push({ op, dayKey, startTs, liveUntil });
+            else if (nowTs <= liveUntil) live.push({ op, dayKey, startTs, liveUntil });
+          }
+        }
+        live.sort((a, b) => a.startTs - b.startTs);
+        future.sort((a, b) => a.startTs - b.startTs);
+        return { live, future };
+      }
+      // NEXT-OP-END
+
+      function nextOpProfitText(op) {
+        const parts = [];
+        for (const leg of (op.legs || [])) {
+          const val = Number(leg.profit) || 0;
+          if (!val) continue;
+          const cur = String(leg.profitCurrency || leg.currency || 'USD').toUpperCase();
+          const label = '+' + formatAmount(val) + ' ' + cur;
+          if (!parts.some((x) => x.label === label)) parts.push({ label, val, cur });
+        }
+        if (!parts.length) return '';
+        if (parts.every((x) => x.cur === parts[0].cur)) {
+          const vals = parts.map((x) => x.val);
+          const min = Math.min(...vals);
+          const max = Math.max(...vals);
+          return min === max
+            ? '+' + formatAmount(min) + ' ' + parts[0].cur
+            : '+' + formatAmount(min) + ' a +' + formatAmount(max) + ' ' + parts[0].cur;
+        }
+        return parts.map((x) => x.label).join(' · ');
+      }
+
+      function nextOpStartLabel(startTs) {
+        const d = new Date(startTs);
+        const pad = (n) => String(n).padStart(2, '0');
+        const hhmm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        const today = new Date();
+        const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        if (toDateKey(d) === toDateKey(today)) return 'hoje ' + hhmm;
+        if (toDateKey(d) === toDateKey(tomorrow)) return 'amanhã ' + hhmm;
+        return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hhmm;
+      }
+
+      function renderNextOpCard() {
+        const section = document.getElementById('next-op-section');
+        const card = document.getElementById('next-op-card');
+        if (!section || !card) return;
+        if (uiState && uiState.tab && uiState.tab !== 'operacoes') {
+          section.classList.add('hidden');
+          return;
+        }
+        const { live, future } = collectNextOpCandidates(Date.now());
+        const main = live[0] || future[0] || null;
+        if (!main) {
+          nextOpCurrent = null;
+          section.classList.add('hidden');
+          card.innerHTML = '';
+          return;
+        }
+        const isLive = live.length > 0;
+        nextOpCurrent = { id: main.op.id || '', dayKey: main.dayKey, startTs: main.startTs, liveUntil: main.liveUntil, isLive };
+        section.classList.remove('hidden');
+        const op = main.op;
+        const houses = [...new Set((op.legs || []).map((l) => l.house).filter(Boolean))].join(' x ');
+        const profit = nextOpProfitText(op);
+        const pct = typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct)
+          ? ' · ' + formatAmount(op.surebetPct) + '%' : '';
+        const scoreText = isLive ? (liveScoreTextForMatch(op.match) || 'buscando placar…') : '';
+        const after = isLive && future[0]
+          ? `<div class="mt-1 text-[10px] text-[#ffffff]/70 truncate">Depois: ${escapeHtml(future[0].op.match)} · ${escapeHtml(nextOpStartLabel(future[0].startTs))} · começa em <span data-countdown="${future[0].startTs}" class="font-bold text-yellow-300 tabular-nums">${formatCountdownText(future[0].startTs)}</span></div>`
+          : '';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'text-rose-300' : 'text-[#9fd8c9]'} inline-flex items-center gap-1.5">${isLive ? '<span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span>AO VIVO AGORA' + (live.length > 1 ? ' · ' + live.length + ' ao vivo' : '') : 'PRÓXIMA OPERAÇÃO'}</span>
+            ${isLive
+              ? `<span class="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">começou ${escapeHtml(nextOpStartLabel(main.startTs))}</span>`
+              : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><span class="text-[10px] font-bold text-yellow-300">começa em</span><span data-countdown="${main.startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums leading-none">${formatCountdownText(main.startTs)}</span></span>`}
+          </div>
+          <div class="mt-0.5 font-semibold text-[13px] text-[#ffffff] leading-snug truncate" title="${escapeHtml(op.match)}">${escapeHtml(op.match)}</div>
+          ${op.market ? `<div class="text-[11px] text-[#ffffff]/85 truncate" title="${escapeHtml(op.market)}">${escapeHtml(op.market)}</div>` : ''}
+          ${isLive ? `<div class="mt-0.5 text-[11px] font-bold text-white tabular-nums truncate"><span id="next-op-score-text">${escapeHtml(scoreText)}</span></div>` : ''}
+          <div class="mt-0.5 text-[11px] text-[#ffffff]/85 truncate">${escapeHtml(houses)} · ${escapeHtml(nextOpStartLabel(main.startTs))}${profit ? ` · lucro travado <span class="font-bold text-[#4ade80] tabular-nums">${escapeHtml(profit)}</span>` : ''}${escapeHtml(pct)}</div>
+          ${after}`;
+      }
+
+      function checkNextOpExpiry() {
+        if (!nextOpCurrent) return false;
+        const now = Date.now();
+        if (nextOpCurrent.isLive && now > nextOpCurrent.liveUntil) return true;
+        if (!nextOpCurrent.isLive && now >= nextOpCurrent.startTs) return true;
+        return false;
+      }
+
+      function goToNextOpOperation() {
+        if (!nextOpCurrent || !nextOpCurrent.id) return;
+        const { id, dayKey } = nextOpCurrent;
+        if (dayKey && dayKey !== selectedDateKey) selectCalendarDay(dayKey);
+        let row = document.querySelector('[data-op-row-id="' + CSS.escape(id) + '"]');
+        if (!row && searchTerm) {
+          searchTerm = '';
+          if (searchInput) searchInput.value = '';
+          renderTable();
+          row = document.querySelector('[data-op-row-id="' + CSS.escape(id) + '"]');
+        }
+        if (!row) return;
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const prevShadow = row.style.boxShadow;
+        row.style.boxShadow = 'inset 0 0 0 2px #facc15';
+        setTimeout(() => { row.style.boxShadow = prevShadow; }, 1800);
+      }
+
+      document.addEventListener('click', (event) => {
+        if (event.target && event.target.closest && event.target.closest('#next-op-card')) {
+          goToNextOpOperation();
+        }
+      });
+
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
+        renderNextOpCard();
 
         renderStatusFilterBar();
         const list = getFilteredOperations();
@@ -5815,7 +5991,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                 : 'text-yellow-400 bg-transparent border border-transparent font-bold uppercase';
 
             return `
-              <tr class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
+              <tr data-op-row-id="${escapeHtml(op.id || '')}" class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
                   <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span><span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateBadgeHtml(opVisualState(op))}</span> · operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
@@ -6399,6 +6575,16 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (elapsedEl) elapsedEl.textContent = formatElapsedText(start);
           if (pct >= 100) needRender = true;
         });
+        if (checkNextOpExpiry()) needRender = true;
+        const nextScoreEl = document.getElementById('next-op-score-text');
+        if (nextScoreEl && nextOpCurrent && nextOpCurrent.isLive) {
+          const mainOp = (operationsByDay[nextOpCurrent.dayKey] || []).find((o) => o && o.id === nextOpCurrent.id)
+            || operations.find((o) => o && o.id === nextOpCurrent.id);
+          if (mainOp) {
+            const t = liveScoreTextForMatch(mainOp.match);
+            if (t && nextScoreEl.textContent !== t) nextScoreEl.textContent = t;
+          }
+        }
         // Cronometro do quarto (ESPN) avanca a cada segundo entre buscas.
         if (document.querySelector('[data-live-score-match]')) paintLiveScores();
         if (needRender && !document.hidden) renderTable();
@@ -7931,6 +8117,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           fetchLucroSheetHistory(false);
         }
         if (current === 'casas') renderCasasTab();
+        renderNextOpCard();
         refreshUndoButtons();
         lucroSetupPolling();
       }
