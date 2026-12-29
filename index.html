@@ -216,72 +216,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out infinite; will-change:transform,filter; }
     .op-decided-badge.is-on { display:block; }
     @keyframes decided-pulse { 0%,100% { opacity:1; transform:scale(1); filter:brightness(1); } 50% { opacity:.86; transform:scale(1.015); filter:brightness(1.28); } }
-    /* Saldo projetado: cards por casa, sem rolagem lateral no celular */
-    .caixa-proj-card{padding:11px 12px}
-    .caixa-proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-    .caixa-proj-head-text{min-width:0;flex:1}
-    .caixa-proj-base-btn{flex:none;min-height:40px;padding:9px 13px;border-radius:10px;border:1px solid #fff;background:#fff;color:#16202b;font-size:11.5px;font-weight:900;letter-spacing:.02em;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.28);touch-action:manipulation}
-    .caixa-proj-base-btn:active{transform:translateY(1px)}
-    .caixa-proj-status{margin-top:7px;padding:7px 9px;border:1px solid rgba(74,222,128,.45);border-radius:9px;background:rgba(34,197,94,.10);color:#bbf7d0;font-size:11px;line-height:1.35}
-    .caixa-proj-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-    .caixa-proj-row{border:1px solid #334354;border-radius:12px;background:rgba(10,18,28,.28);padding:9px 10px;min-width:0}
-    .caixa-proj-row-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
-    .caixa-proj-house{font-size:12.5px;font-weight:900;color:#fff;letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
-    .caixa-proj-total{text-align:right;flex:none}
-    .caixa-proj-total-label{display:block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8fa3b8}
-    .caixa-proj-total-value{display:block;font-size:16px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
-    .caixa-proj-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
-    .caixa-proj-metric{min-width:0;border-top:1px solid #2b3b4d;padding-top:6px}
-    .caixa-proj-metric-label{display:block;font-size:8.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8fa3b8;line-height:1.2}
-    .caixa-proj-metric-value{display:block;margin-top:2px;font-size:12px;font-weight:800;color:#e2e8f0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.2}
-    .caixa-proj-metric-note{display:block;font-size:9.5px;color:#8fa3b8;margin-top:1px}
-    .caixa-proj-empty{color:#a9bccf;font-size:12px;padding:8px 2px}
-    @media(max-width:640px){
-      .caixa-proj-card{padding:10px}
-      .caixa-proj-head{flex-direction:column;gap:8px}
-      .caixa-proj-base-btn{width:100%;min-height:46px;font-size:12.5px}
-      .caixa-proj-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
-      .caixa-proj-metric:last-child{grid-column:span 2}
-      .caixa-proj-total-value{font-size:15px}
-      .caixa-proj-metric-value{font-size:12.5px}
-    }
-
-    /* CASAS simplificado: só apostado por casa, clique abre as abertas */
-    .caixa-proj-card{padding:10px 12px}
-    .caixa-proj-head{align-items:center}
-    .caixa-proj-base-btn{min-height:34px;padding:7px 10px;font-size:11px;box-shadow:none}
-    .caixa-proj-list{gap:6px;margin-top:8px}
-    .caixa-apostado-row{border:1px solid #334354;border-radius:11px;background:rgba(10,18,28,.28);overflow:hidden;min-width:0}
-    .caixa-apostado-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:10px 11px;background:transparent;border:0;color:#fff;cursor:pointer;text-align:left;touch-action:manipulation;min-height:48px}
-    .caixa-apostado-btn:active{background:rgba(255,255,255,.05)}
-    .caixa-apostado-house{font-size:13px;font-weight:900;letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
-    .caixa-apostado-hint{display:block;margin-top:1px;font-size:10px;font-weight:700;color:#8fa3b8}
-    .caixa-apostado-right{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
-    .caixa-apostado-label{display:block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#facc15}
-    .caixa-apostado-value{display:block;font-size:17px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
-    .caixa-apostado-chevron{font-size:18px;line-height:1;color:#a9bccf;transition:transform .15s ease}
-    .caixa-apostado-row.is-open .caixa-apostado-chevron{transform:rotate(180deg)}
-    .caixa-apostas-abertas{border-top:1px solid #2b3b4d;padding:4px 11px 8px}
-    .caixa-aposta-aberta{padding:7px 0;border-top:1px solid rgba(51,67,84,.55)}
-    .caixa-aposta-aberta:first-child{border-top:0}
-    .caixa-aposta-match{font-size:12px;font-weight:800;color:#fff;line-height:1.3;overflow-wrap:anywhere}
-    .caixa-aposta-meta{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:2px;font-size:11px;color:#a9bccf;line-height:1.35;font-variant-numeric:tabular-nums}
-    .caixa-aposta-meta b{color:#e2e8f0}
-    .caixa-aposta-live{color:#f87171;font-weight:900}
-    .caixa-aposta-pend{color:#facc15;font-weight:900}
-    /* Apostas abertas por casa: tela sobreposta, sem expandir na página */
-    #caixa-apostas-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:rgba(0,0,0,.72)}
-    #caixa-apostas-modal.hidden{display:none !important}
-    .caixa-apostas-panel{width:min(640px,100%);max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52677e;border-radius:16px;background:#212e3c;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-    .caixa-apostas-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px 12px;border-bottom:1px solid #3a4a5c}
-    .caixa-apostas-title{font-size:16px;font-weight:900;color:#fff;line-height:1.25;overflow-wrap:anywhere}
-    .caixa-apostas-subtitle{margin-top:2px;font-size:12px;color:#a9bccf;font-variant-numeric:tabular-nums}
-    .caixa-apostas-close{flex:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid #3a4a5c;background:transparent;color:#fff;cursor:pointer;touch-action:manipulation}
-    .caixa-apostas-close:active{background:#2b3b4d}
-    .caixa-apostas-body{overflow-y:auto;overscroll-behavior:contain;padding:6px 16px 14px}
-    .caixa-apostas-body .caixa-aposta-aberta{padding:10px 0}
-    .caixa-apostas-body .caixa-aposta-match{font-size:13px}
-    @media(min-width:641px){#caixa-apostas-modal{align-items:center;padding:20px}.caixa-apostas-panel{max-height:86dvh;border-radius:18px}}
     /* Saldos detalhados: cards que cabem no celular, sem tabela estendida */
     .caixa-detail-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
     .caixa-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -300,9 +234,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .caixa-detail-remove .caixa-btn{width:32px;height:38px;padding:0;font-size:16px;line-height:1}
     .caixa-detail-empty{color:#a9bccf;font-size:12px;padding:8px 2px}
     @media(max-width:640px){
-      .caixa-proj-head{flex-direction:row;gap:8px}
-      .caixa-proj-base-btn{width:auto;min-height:38px;font-size:11px;padding:7px 9px}
-      .caixa-apostado-value{font-size:16px}
       .caixa-detail-row{grid-template-columns:68px minmax(0,1fr) 96px 32px;grid-template-areas:"name name name remove" "moeda valor status status" "equiv equiv equiv pct";gap:6px;padding:8px}
       .caixa-detail-row .caixa-input,.caixa-detail-row .caixa-select{font-size:16px;min-height:42px;padding:6px 7px}
       .caixa-detail-equiv{text-align:left;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
@@ -943,21 +874,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <div id="casas-content" class="space-y-4"></div>
     </section>
 
-    <!-- Modal de apostas abertas por casa (sobreposição ao tocar numa casa) -->
-    <div id="caixa-apostas-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="caixa-apostas-title">
-      <div class="caixa-apostas-panel">
-        <div class="caixa-apostas-head">
-          <div class="min-w-0">
-            <div id="caixa-apostas-title" class="caixa-apostas-title">Casa</div>
-            <div id="caixa-apostas-subtitle" class="caixa-apostas-subtitle"></div>
-          </div>
-          <button id="caixa-apostas-close" type="button" class="caixa-apostas-close" title="Fechar (Esc)" aria-label="Fechar apostas abertas">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <div id="caixa-apostas-body" class="caixa-apostas-body"></div>
-      </div>
-    </div>
 
 
     <!-- Modal de operações (aba Lucro) -->
@@ -4273,7 +4189,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       // Painel "Por casa": apostas EM ABERTO de HOJE (dia atual do aparelho) por casa,
       // independente do dia selecionado no calendário. Valor principal = total em
       // aberto hoje; finalizadas/VOID de hoje não entram no valor (GREEN/RED do dia
-      // aparecem só como contagem). Mesmo critério do "Apostado por casa" em Casas.
+      // aparecem só como contagem). 
       // Sempre minimizado ao abrir/recarregar; só maximiza tocando no cabeçalho.
       // Não persiste o estado aberto entre reloads (ignora qualquer estado salvo antigo).
       let housePanelCollapsed = true;
@@ -7810,36 +7726,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         { id:'c16', conta:'DEVO NETO', moeda:'USD', valorOriginal:-116, status:'' }
       ];
       let caixaFilter = 'ALL';
-      let caixaApostadoModalData = {};
-      let caixaApostadoReturnFocus = null;
-      function closeCaixaApostasModal() {
-        const modal = document.getElementById('caixa-apostas-modal');
-        if (!modal || modal.classList.contains('hidden')) return;
-        modal.classList.add('hidden');
-        document.body.style.overflow = '';
-        if (caixaApostadoReturnFocus && document.contains(caixaApostadoReturnFocus)) caixaApostadoReturnFocus.focus();
-        caixaApostadoReturnFocus = null;
-      }
-      function openCaixaApostasModal(id) {
-        const data = caixaApostadoModalData[id];
-        const modal = document.getElementById('caixa-apostas-modal');
-        if (!data || !modal) return;
-        document.getElementById('caixa-apostas-title').textContent = data.title;
-        document.getElementById('caixa-apostas-subtitle').textContent = data.subtitle;
-        const body = document.getElementById('caixa-apostas-body');
-        body.innerHTML = data.betsHtml;
-        body.scrollTop = 0;
-        if (!modal.dataset.bound) {
-          modal.dataset.bound = '1';
-          document.getElementById('caixa-apostas-close')?.addEventListener('click', closeCaixaApostasModal);
-          modal.addEventListener('click', (e) => { if (e.target.id === 'caixa-apostas-modal') closeCaixaApostasModal(); });
-          document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCaixaApostasModal(); });
-        }
-        caixaApostadoReturnFocus = document.activeElement;
-        modal.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
-        document.getElementById('caixa-apostas-close')?.focus();
-      }
       function caixaLoad() {
         // Migração 28/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
         // pelos valores do print de 28/12 (16 contas, total R$ 64.970,25 / US$ 11.358,44).
@@ -8075,66 +7961,6 @@ const updatedSnapshot = readFormLegsSnapshot();
               <div class="extra-kpi"><div class="extra-kpi-label">Contas / pendências</div><div class="extra-kpi-value">${contas.length} contas</div><div class="extra-kpi-sub">${apostas} aposta(s) · ${saques} saque(s)</div></div>
             </div>
           </div>
-          ${(() => {
-            const proj = caixaProjection(contas, rates);
-            const fmtStake = (v, cur) => {
-              const c = String(cur || 'USD').toUpperCase();
-              if (c === 'USD' || c === 'EUR' || c === 'BRL') return caixaFmt(v, c);
-              return formatAmount(v) + ' ' + c;
-            };
-            const fmtWhen = (op, day) => {
-              const raw = op.gameTime || '';
-              const d = raw ? new Date(raw) : null;
-              if (d && !isNaN(d.getTime())) {
-                const when = d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', '');
-                const live = d.getTime() <= Date.now();
-                return '<span class="' + (live ? 'caixa-aposta-live' : 'caixa-aposta-pend') + '">' + (live ? 'AO VIVO' : 'PENDENTE') + '</span><span>' + when + '</span>';
-              }
-              const parts = String(day || '').split('-');
-              const when = parts.length === 3 ? parts[2] + '/' + parts[1] : '';
-              return '<span class="caixa-aposta-pend">PENDENTE</span>' + (when ? '<span>' + when + '</span>' : '');
-            };
-            // Exibição "em aberto hoje": filtra as pendentes da projeção só para
-            // operações do dia atual. A projeção de saldo/caixa (finalAdj, base,
-            // consolidar) continua usando todos os dias, sem alteração.
-            const todayKey = toDateKey(new Date());
-            const apostadoRows = [...proj.rows, ...(proj.unmappedRows || [])]
-              .map(r => {
-                const betsToday = (r.pendingBets || []).filter(b => b.day === todayKey);
-                const exposureToday = betsToday.reduce((a, b) => a + caixaConvert(Number(b.leg.stake) || 0, b.leg.currency, r.conta.moeda, rates), 0);
-                return { ...r, pendingBets: betsToday, pendingCount: betsToday.length, exposure: exposureToday };
-              })
-              .filter(r => r.pendingCount > 0 && r.exposure > 0.004)
-              .sort((a, b) => caixaConvert(b.exposure, b.conta.moeda, 'USD', rates) - caixaConvert(a.exposure, a.conta.moeda, 'USD', rates));
-            const totalApostadoUsd = apostadoRows.reduce((a, r) => a + caixaConvert(r.exposure, r.conta.moeda, 'USD', rates), 0);
-            caixaApostadoModalData = {};
-            const rowsHtml = apostadoRows.map(r => {
-              const bets = [...(r.pendingBets || [])]
-                .sort((a, b) => String(a.op.gameTime || a.day).localeCompare(String(b.op.gameTime || b.day)))
-                .map(({ day, op, leg }) => `<div class="caixa-aposta-aberta">
-                    <div class="caixa-aposta-match">${escapeHtml(op.match || 'Operação')}</div>
-                    <div class="caixa-aposta-meta">${fmtWhen(op, day)}<span>${escapeHtml([op.market, leg.selection].filter(Boolean).join(' · '))}</span><span>odd <b>${escapeHtml(String(leg.odd ?? ''))}</b></span><span>stake <b>${fmtStake(leg.stake, leg.currency)}</b></span>${Number(leg.profit) ? `<span>lucro <b>${fmtStake(leg.profit, leg.profitCurrency || leg.currency)}</b></span>` : ''}</div>
-                  </div>`).join('');
-              caixaApostadoModalData[r.conta.id] = {
-                title: r.conta.conta,
-                subtitle: `${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} hoje · em aberto ${caixaFmt(r.exposure, r.conta.moeda)}`,
-                betsHtml: bets || '<div class="caixa-aposta-meta">Nenhuma aposta aberta hoje.</div>',
-              };
-              return `<div class="caixa-apostado-row">
-                <button type="button" class="caixa-apostado-btn" data-caixa-apostado="${escapeHtml(r.conta.id)}" aria-haspopup="dialog">
-                  <span><span class="caixa-apostado-house">${escapeHtml(r.conta.conta)}</span><span class="caixa-apostado-hint">${r.pendingCount} ${r.pendingCount === 1 ? 'aposta aberta' : 'apostas abertas'} hoje · toque para ver</span></span>
-                  <span class="caixa-apostado-right"><span><span class="caixa-apostado-label">Em aberto hoje</span><span class="caixa-apostado-value">${caixaFmt(r.exposure, r.conta.moeda)}</span></span><span class="caixa-apostado-chevron">›</span></span>
-                </button>
-              </div>`;
-            }).join('');
-            return `<div class="extra-card caixa-proj-card">
-              <div class="caixa-proj-head">
-                <div class="caixa-proj-head-text"><div class="extra-title">Apostado por casa · hoje</div><div class="extra-sub">Total em aberto hoje $${formatAmount(totalApostadoUsd)} · toque numa casa para abrir as apostas</div></div>
-                <button type="button" class="caixa-proj-base-btn" id="caixa-proj-base" aria-label="Usar hoje como base">Usar hoje como base</button>
-              </div>
-              <div class="caixa-proj-list">${rowsHtml || '<div class="caixa-proj-empty">Nenhuma aposta aberta hoje.</div>'}</div>
-            </div>`;
-          })()}
           <div class="caixa-grid">
             <div class="extra-card"><div class="extra-title">Saldo por conta / casa (US$)</div><div class="mt-3">${bars}</div></div>
             <div class="extra-card"><div class="extra-title">Distribuição por moeda (R$)</div><div class="mt-3">${dist}</div></div>
@@ -8166,10 +7992,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         window.addEventListener('scroll', syncCaixaStuck, { passive: true });
         requestAnimationFrame(syncCaixaStuck);
         const persist = () => caixaSave(contas, rates);
-        document.getElementById('caixa-proj-base')?.addEventListener('click', () => { caixaConsolidateBase(contas, rates); renderCasasTab(); });
-        el.querySelectorAll('[data-caixa-apostado]').forEach(b => b.addEventListener('click', () => {
-          openCaixaApostasModal(b.dataset.caixaApostado);
-        }));
         el.querySelectorAll('[data-caixa-field]').forEach(inp => inp.addEventListener('change', () => {
           const c = contas.find(x => x.id === inp.dataset.caixaId); if (!c) return;
           const f = inp.dataset.caixaField;
