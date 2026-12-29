@@ -2056,7 +2056,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         const SEED_DATE_KEY_29 = '2026-12-29';
         const SEED_OPERATIONS_2026_12_29 = [
-          { id:'op-20261229-friedrichshafen-rottenburg-pontos', match:'VfB Friedrichshafen – TV Rottenburg', sport:'Voleibol / Alemanha - 1. Bundesliga', market:'Pontos do TV Rottenburg 58.5 (total do 2º time na partida) — Rottenburg somou 55 pontos (16+18+21), bateu abaixo 58.5 na Vavada (Friedrichshafen 3-0)', gameTime:'29/12 15:00', gamePhase:'auto', surebetPct:5.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'VfB Friedrichshafen 3 x 0 TV Rottenburg · 25-16, 25-18, 25-21 · final · TV Rottenburg 55 pontos no total', legs:[
+          { id:'op-20261229-friedrichshafen-rottenburg-pontos', match:'VfB Friedrichshafen – TV Rottenburg', sport:'Voleibol / Alemanha - 1. Bundesliga', market:'Pontos do TV Rottenburg 58.5 (total do 2º time na partida) — Rottenburg somou 55 pontos (16+18+21), bateu abaixo 58.5 na Vavada (Friedrichshafen 3-0)', gameTime:'29/12 15:00', gamePhase:'auto', surebetPct:5.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'VfB Friedrichshafen 3 x 0 TV Rottenburg · 25-16, 25-18, 25-21 · final · TV Rottenburg 55 pontos no total', boardCols:[['1',25,16],['2',25,18],['3',25,21]], legs:[
             { id:'l1', house:'BC.Game', selection:'TV Rottenburg acima 58.5 pontos', odd:2.350, stake:67.04, currency:'USD', profit:7.59, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'TV Rottenburg abaixo 58.5 pontos', odd:1.900, stake:3733.12, currency:'UAH', profit:341.54, profitCurrency:'UAH' } ] },
           { id:'op-20261229-ryan-conwell-bolas-de-tres', match:'Dallas Mavericks – Miami Heat', sport:'Basquete / NBA', market:'Ryan Conwell bolas de três 1.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:3.75, status:'pendente', legs:[
@@ -2065,7 +2065,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-ryan-rollins-assistencias', match:'Oklahoma City Thunder – Milwaukee Bucks', sport:'Basquete / NBA', market:'Ryan Rollins assistências 5.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:3.89, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Ryan Rollins acima 5.5 assistências (incl. prorrogação)', odd:2.699, stake:68.22, currency:'USD', profit:6.89, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Ryan Rollins abaixo 5.5 assistências (incl. prorrogação)', odd:1.689, stake:4908.00, currency:'UAH', profit:310.22, profitCurrency:'UAH' } ] },
-          { id:'op-20261229-sisu-yliniemi-pontos', match:'HPK Hämeenlinna – TPS Turku', sport:'Hóquei no gelo / Finlândia - Liga', market:'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação) — 1 gol + 0 assistências = 1 ponto, bateu 1+ na BC.Game (HPK 3-5 TPS)', gameTime:'29/12 13:30', gamePhase:'auto', surebetPct:5.41, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'HPK Hämeenlinna 3 x 5 TPS Turku · final · Sisu Yliniemi 1 gol + 0 assistências = 1 ponto', legs:[
+          { id:'op-20261229-sisu-yliniemi-pontos', match:'HPK Hämeenlinna – TPS Turku', sport:'Hóquei no gelo / Finlândia - Liga', market:'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação) — 1 gol + 0 assistências = 1 ponto, bateu 1+ na BC.Game (HPK 3-5 TPS)', gameTime:'29/12 13:30', gamePhase:'auto', surebetPct:5.41, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'HPK Hämeenlinna 3 x 5 TPS Turku · P1 1-0 · P2 0-3 · P3 2-2 · final · Sisu Yliniemi 1 gol + 0 assistências = 1 ponto', boardCols:[['P1',1,0],['P2',0,3],['P3',2,2]], legs:[
             { id:'l1', house:'BC.Game', selection:'Sisu Yliniemi total 1+ ponto (gols + assistências, incl. prorrogação)', odd:3.000, stake:65.00, currency:'USD', profit:10.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Sisu Yliniemi abaixo 0.5 pontos (gols + assistências, incl. prorrogação)', odd:1.625, stake:120.00, currency:'USD', profit:10.00, profitCurrency:'USD' } ] },
           { id:'op-20261229-stephon-castle-roubos', match:'Memphis Grizzlies – San Antonio Spurs', sport:'Basquete / NBA', market:'Stephon Castle roubos de bola 1.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:6.94, status:'pendente', legs:[
@@ -2976,6 +2976,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_rottenburg_20261229_v1', '1'); } catch (e) {}
+        }
+
+        // Correcao placar 29/12 v2: parciais estruturadas (boardCols)
+        // do volei e do hoquei finalizados, para a tabela ficar igual
+        // a referencia (colunas 1 2 3 + caixinha) tambem no aparelho,
+        // onde o finalScore antigo do hoquei nao tinha os periodos.
+        let scoreBoardColsApplied = false;
+        try { scoreBoardColsApplied = localStorage.getItem('surebets_scoreboard_cols_20261229_v2') === '1'; } catch (e) {}
+        if (!scoreBoardColsApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op) continue;
+              if (op.id === 'op-20261229-friedrichshafen-rottenburg-pontos') {
+                op.boardCols = [['1',25,16],['2',25,18],['3',25,21]];
+                if (!/25-16/.test(String(op.finalScore||''))) op.finalScore = 'VfB Friedrichshafen 3 x 0 TV Rottenburg \u00b7 25-16, 25-18, 25-21 \u00b7 final \u00b7 TV Rottenburg 55 pontos no total';
+              }
+              if (op.id === 'op-20261229-sisu-yliniemi-pontos') {
+                op.boardCols = [['P1',1,0],['P2',0,3],['P3',2,2]];
+                op.finalScore = 'HPK H\u00e4meenlinna 3 x 5 TPS Turku \u00b7 P1 1-0 \u00b7 P2 0-3 \u00b7 P3 2-2 \u00b7 final \u00b7 Sisu Yliniemi 1 gol + 0 assist\u00eancias = 1 ponto';
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_scoreboard_cols_20261229_v2', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
@@ -5037,12 +5061,21 @@ const updatedSnapshot = readFormLegsSnapshot();
       function boardFromFinalScore(op) {
         const teams = splitMatchTeams(op.match); if (!teams || !op.finalScore) return null;
         const txt = String(op.finalScore); const kind = liveScoreKind(op.sport);
-        const totalM = txt.match(/(\d+)\s*x\s*(\d+)/);
+        // Total em "3 x 5" ou "3-5" (antes dos parenteses das parciais).
+        let totalM = txt.match(/(\d+)\s*x\s*(\d+)/);
+        if (!totalM) totalM = txt.match(/(\d+)\s*-\s*(\d+)/);
         if (!totalM) return null;
-        const cols=[]; let m; const re=/\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
-        while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2],Number(m[3]),Number(m[4])]);
+        // Parciais estruturadas persistidas vencem o parse de texto.
+        let cols = Array.isArray(op.boardCols)
+          ? op.boardCols.filter((c)=>c && Number.isFinite(Number(c[1])) && Number.isFinite(Number(c[2]))).map((c)=>[String(c[0]),Number(c[1]),Number(c[2])])
+          : [];
+        if (!cols.length) {
+          let m; const re=/\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
+          while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2],Number(m[3]),Number(m[4])]);
+        }
         if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
         if (!cols.length && ['volleyball','tabletennis','tennis','hockey'].includes(kind)) {
+          // "(1-0, 0-3, 2-2)", "25-16, 25-18" etc. depois do total.
           const rest=txt.slice(totalM.index+totalM[0].length); let sm; const sre=/\b(\d{1,2})\s*-\s*(\d{1,2})\b/g;
           while ((sm=sre.exec(rest))!==null && cols.length<7) cols.push([String(cols.length+1),Number(sm[1]),Number(sm[2])]);
         }
@@ -5103,7 +5136,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const cells=board.cols.map((c)=>'<div class="sb-cell sb-num '+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</div>').join('');
           return '<div class="sb-cell sb-team" title="'+escapeHtml(team)+'"><span>'+escapeHtml(team)+'</span></div>'+cells+'<div class="sb-cell sb-total">'+escapeHtml(String(total))+'</div>';
         };
-        const gridCols='minmax(0,1fr) repeat('+board.cols.length+',34px) 42px';
+        const gridCols='minmax(0,1fr)'+(board.cols.length?' repeat('+board.cols.length+',34px)':'')+' 46px';
         return '<div class="score-board"><div class="score-board-head">'+escapeHtml(scoreBoardLeague(op.sport))+'</div><div class="sb-status">'+scoreBoardStatusHtml(op,dayKey,isFinal,extra)+'</div>'
           +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-head"></div>'+headCols+'<div class="sb-cell sb-head"></div>'
           +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div></div>';
@@ -6096,6 +6129,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             finalText += ' · ' + info.boardCols.map((c)=>c[0]+' '+c[1]+'-'+c[2]).join(' · ');
           }
           if (op.finalScore !== finalText) { op.finalScore = finalText; changed = true; }
+          if (Array.isArray(info.boardCols) && info.boardCols.length) {
+            const bc = info.boardCols.map((c)=>[String(c[0]),Number(c[1]),Number(c[2])]);
+            if (JSON.stringify(op.boardCols||null) !== JSON.stringify(bc)) { op.boardCols = bc; changed = true; }
+          }
         }
         if (op.status !== 'concluida') {
           const res = evaluateDecided(op, info);
