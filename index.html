@@ -221,14 +221,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .score-board-head { display:flex; justify-content:space-between; gap:10px; padding:5px 9px; border-bottom:1px solid #465464; color:#aeb9c6; font-size:11px; line-height:1.25; }
     .score-board-head .sb-league { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .score-board-head .sb-when { flex:none; }
-    .score-board table { width:100%; border-collapse:collapse; table-layout:auto; font-size:12px; }
-    .score-board th, .score-board td { padding:3px 6px; text-align:center; white-space:nowrap; border-left:1px solid #465464; }
-    .score-board th { color:#aeb9c6; font-weight:600; font-size:11px; border-bottom:1px solid #465464; }
-    .score-board td.sb-team, .score-board th.sb-period { text-align:left; border-left:none; padding-left:9px; min-width:92px; }
-    .score-board th.sb-period { color:#dbe5ef; font-size:12px; }
-    .score-board td.sb-team { font-weight:800; color:#fff; letter-spacing:.02em; }
-    .score-board td.sb-total { font-weight:900; color:#fff; background:rgba(255,255,255,.05); }
-    .score-board td.sb-win { font-weight:900; color:#fff; }
+    /* Grade fixa em divs (nada de <table>: o CSS mobile do card zera
+       padding/borda de td e forca tr em grid, quebrando tabela interna).
+       Sigla flexivel + colunas fixas 38px + R 42px, sem quebra de linha. */
+    .sb-grid { display:grid; width:100%; box-sizing:border-box; font-size:13px; }
+    .sb-cell { padding:4px 2px; text-align:center; white-space:nowrap; overflow:hidden; border-left:1px solid #465464; display:flex; align-items:center; justify-content:center; min-width:0; }
+    .sb-cell.sb-head { color:#aeb9c6; font-weight:600; font-size:11.5px; border-bottom:1px solid #465464; padding-top:5px; padding-bottom:5px; }
+    .sb-cell.sb-period { text-align:left; justify-content:flex-start; border-left:none; border-bottom:1px solid #465464; padding-left:10px; color:#dbe5ef; font-size:13px; font-weight:600; }
+    .sb-cell.sb-team { text-align:left; justify-content:flex-start; border-left:none; padding-left:10px; font-weight:800; color:#fff; letter-spacing:.02em; font-size:14px; }
+    .sb-cell.sb-total { font-weight:900; color:#fff; background:rgba(255,255,255,.06); font-size:14px; }
+    .sb-cell.sb-win { font-weight:900; color:#fff; }
+    .sb-cell.sb-num { color:#dbe5ef; }
     .score-board .sb-leader { color:#dbe5ef; font-weight:900; margin-left:6px; }
     .score-board .sb-clock { color:#fca5a5; font-weight:800; }
     .score-board-fallback { padding:6px 9px; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
@@ -2902,6 +2905,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
           try { localStorage.setItem('surebets_finalscore_yliniemi_20261229_v1', '1'); } catch (e) {}
         }
 
+        // Correcao urgente 29/12: Buchinger x Aksu foi marcado VOID/
+        // reembolsado pelo auto-finalize (fonte de placar MMA sem
+        // resultado confiavel), mas a luta estava AO VIVO (~16:10).
+        // Reabre como pendente no aparelho, sem vencedor/finalScore,
+        // e limpa o placar final em cache dessa luta.
+        let buchingerReopenApplied = false;
+        try { buchingerReopenApplied = localStorage.getItem('surebets_buchinger_reopen_20261229_v1') === '1'; } catch (e) {}
+        if (!buchingerReopenApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-buchinger-aksu-vencedor' && op.status === 'empate') {
+                op.status = 'pendente';
+                delete op.winnerHouse;
+                delete op.winnerLegIndex;
+                delete op.finalScore;
+              }
+            }
+          }
+          try {
+            const cache = JSON.parse(localStorage.getItem('surebets_live_score_cache_v1') || '{}');
+            delete cache['ivan buchinger gokhan aksu'];
+            localStorage.setItem('surebets_live_score_cache_v1', JSON.stringify(cache));
+          } catch (e) {}
+          try { localStorage.setItem('surebets_buchinger_reopen_20261229_v1', '1'); } catch (e) {}
+        }
+
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
         // salvas no navegador: pernas e winnerHouse de todos os dias e da
         // lixeira. Migração versionada, roda uma vez; o resultado é
@@ -4981,7 +5011,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (label==='INT') return (byLabel.Q1 && byLabel.Q2) ? Number(byLabel.Q1[idx+1])+Number(byLabel.Q2[idx+1]) : null;
           return byLabel[label] ? Number(byLabel[label][idx+1]) : null;
         };
-        const colsTemplate = 'minmax(74px,1.5fr) repeat('+labels.length+',minmax(30px,1fr))';
+        const colsTemplate = 'minmax(64px,1fr) repeat('+labels.length+',minmax(28px,36px))';
         let html = '<div class="bb-board"><div class="bb-league">'+escapeHtml(league)+'</div><div class="bb-clock">'+clockHtml+'</div>';
         html += '<div class="bb-grid" style="grid-template-columns:'+colsTemplate+'"><div></div>'
           + labels.map((l)=>'<div class="bb-head'+(l===currentQ?' is-current':'')+(l==='T'?' is-total':'')+'">'+escapeHtml(l)+'</div>').join('');
@@ -5001,15 +5031,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         const abbrA=teamAbbrLabel(teamA,board.kind), abbrB=teamAbbrLabel(teamB,board.kind);
         const clock=scoreBoardClockText(board.info);
         const periodHtml=escapeHtml(board.period)+(clock?' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'');
-        const headCols=board.cols.map((c)=>'<th>'+escapeHtml(String(c[0]).replace(/^[SP]/,''))+'</th>').join('');
+        const headCols=board.cols.map((c)=>'<div class="sb-cell sb-head">'+escapeHtml(String(c[0]).replace(/^[SP]/,''))+'</div>').join('');
         const row=(abbr,total,idx)=>{
           const leader = board.total[idx] > board.total[1-idx];
-          const cells=board.cols.map((c)=>'<td class="'+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</td>').join('');
-          return '<tr><td class="sb-team" title="'+escapeHtml(idx?teamB:teamA)+'">'+escapeHtml(abbr)+(leader?'<span class="sb-leader">&gt;</span>':'')+'</td>'+cells+'<td class="sb-total">'+escapeHtml(String(total))+'</td></tr>';
+          const cells=board.cols.map((c)=>'<div class="sb-cell sb-num '+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</div>').join('');
+          return '<div class="sb-cell sb-team" title="'+escapeHtml(idx?teamB:teamA)+'">'+escapeHtml(abbr)+(leader?'<span class="sb-leader">&gt;</span>':'')+'</div>'+cells+'<div class="sb-cell sb-total">'+escapeHtml(String(total))+'</div>';
         };
+        const gridCols='minmax(86px,1fr) repeat('+board.cols.length+',38px) 42px';
         return '<div class="score-board"><div class="score-board-head"><span class="sb-league">'+escapeHtml(scoreBoardLeague(op.sport))+'</span><span class="sb-when">'+escapeHtml(scoreBoardWhen(op.gameTime,dayKey))+'</span></div>'
-          +'<table><thead><tr><th class="sb-period">'+periodHtml+'</th>'+headCols+'<th>R</th></tr></thead><tbody>'
-          +row(abbrA,board.total[0],0)+row(abbrB,board.total[1],1)+'</tbody></table></div>';
+          +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-period">'+periodHtml+'</div>'+headCols+'<div class="sb-cell sb-head">R</div>'
+          +row(abbrA,board.total[0],0)+row(abbrB,board.total[1],1)+'</div></div>';
       }
       function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
         const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
@@ -5871,6 +5902,11 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       function evaluateDecided(op, info) {
         if (!op || !info || op.status === 'concluida' || op.status === 'empate') return null;
+        // MMA/boxe: fonte de placar nao traz vencedor confiavel (score
+        // 0x0/"final" prematuro ja marcou luta ao vivo como VOID DNB
+        // em 29/12). Nunca DECIDIDO/VOID sozinho; so resultado
+        // confirmado registrado na seed/manual finaliza a luta.
+        if (liveScoreKind(op.sport) === 'mma') return null;
         const legs = op.legs || []; if (legs.length < 2) return null;
         const final = info.state === 'post' || info.periodLabel === 'final' || /· final(?: ·|$)/.test(info.text || '');
         const scores = Array.isArray(info.scores) ? info.scores : (()=>{ const m=String(info.scorePart||'').match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/); return m?[parseFloat(m[1]),parseFloat(m[2])]:null; })();
@@ -5982,6 +6018,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       // chama de novo quando elas chegam) pra nao chutar o vencedor.
       function autoFinalizeOperation(op, info) {
         if (!op || !info) return false;
+        if (liveScoreKind(op.sport) === 'mma') return false; // ver evaluateDecided
         const isFinal = info.state === 'post' || info.periodLabel === 'final' || /· final(?: ·|$)/.test(info.text || '');
         if (!isFinal || op.status === 'empate') return false;
         let changed = false;
