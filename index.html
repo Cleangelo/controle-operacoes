@@ -360,6 +360,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .op-detail-leg { border: 1px solid rgba(67,86,107,.75); border-radius: 12px; background: rgba(33,46,60,.72); padding: 10px 12px; }
     .op-detail-leg.is-winner { border-color: rgba(74,222,128,.65); box-shadow: inset 3px 0 0 #4ade80; }
     .op-detail-leg.is-loser { opacity: .72; }
+      .op-prop-progress { margin-top: 4px; font-size: 11px; line-height: 1.35; font-weight: 600; color: #bae6fd; }
+      .op-prop-progress:empty { display: none; }
+      .op-prop-progress.is-decided { color: #4ade80; }
+      .op-prop-progress.is-unavailable { color: rgba(255,255,255,.62); font-weight: 500; }
     @media (min-width: 641px) {
       #op-detail-modal { padding: 20px; }
       .op-detail-panel { max-height: 90dvh; border-radius: 18px; }
@@ -5295,16 +5299,18 @@ const updatedSnapshot = readFormLegsSnapshot();
         } catch {}
       }
       const PROP_STATS = [
-        [/pontos\s*\+\s*rebotes\s*\+\s*assistencias|pts\s*\+\s*reb\s*\+\s*ast|\bpra\b/, ['PTS','REB','AST'], 'pontos+rebotes+assistências'],
-        [/pontos\s*\+\s*rebotes/, ['PTS','REB'], 'pontos+rebotes'],
-        [/pontos\s*\+\s*assistencias/, ['PTS','AST'], 'pontos+assistências'],
-        [/rebotes\s*\+\s*assistencias|assistencias\s*\+\s*rebotes/, ['REB','AST'], 'rebotes+assistências'],
-        [/cestas de 3|bolas de 3|3 pontos|tres pontos|3pt/, ['3PT'], 'cestas de 3'],
+        [/pontos rebotes assistencias|pts reb ast|\bpra\b/, ['PTS','REB','AST'], 'pontos+rebotes+assistências'],
+        [/pontos rebotes/, ['PTS','REB'], 'pontos+rebotes'],
+        [/pontos assistencias/, ['PTS','AST'], 'pontos+assistências'],
+        [/rebotes assistencias|assistencias rebotes/, ['REB','AST'], 'rebotes+assistências'],
+        [/pontos gols assistencias|gols assistencias/, ['GOALS','ASSISTS'], 'pontos (gols+assistências)'],
+        [/cestas de 3|cestas de tres|bolas de 3|bolas de tres|3 pontos|tres pontos|3pt/, ['3PT'], 'bolas de três'],
         [/assistencias/, ['AST'], 'assistências'],
         [/rebotes|ressaltos/, ['REB'], 'rebotes'],
         [/bloqueios|tocos/, ['BLK'], 'bloqueios'],
         [/roubos/, ['STL'], 'roubos'],
         [/turnovers|perdas de bola/, ['TO'], 'turnovers'],
+        [/gols/, ['GOALS'], 'gols'],
         [/pontos/, ['PTS'], 'pontos'],
       ];
       function parsePlayerProp(op) {
@@ -5312,36 +5318,50 @@ const updatedSnapshot = readFormLegsSnapshot();
         const norm = normalizeTeamText(market);
         for (const [re, keys, label] of PROP_STATS) {
           const m = norm.match(re); if (!m) continue;
-          const lineMatch = norm.slice(m.index).match(/(\d+(?:[.,]\d+)?)/) || norm.match(/(\d+(?:[.,]\d+)?)/);
-          if (!lineMatch) return null;
-          // Nome = texto antes da estatística no mercado (preserva grafia)
-          const statWords = ['pontos','rebotes','assistências','assistencias','cestas de 3','bloqueios','roubos','turnovers'];
+          // Linha no texto original: normalizeTeamText apaga o ponto
+          // decimal ("5.5" vira "5 5"), entao le os numeros do mercado
+          // cru, preferindo o primeiro decimal (linha x.5).
+          const nums = [...market.matchAll(/(\d+(?:[.,]\d+)?)/g)].map((x) => x[1]);
+          const lineRaw = nums.find((n) => /[.,]/.test(n))
+            || nums.find((n) => !new RegExp('de\\s*' + n + '\\b').test(market.toLowerCase()))
+            || nums[0];
+          if (!lineRaw) return null;
+          const statWords = ['pontos','rebotes','assistências','assistencias','bolas de três','bolas de tres','cestas de 3','cestas de três','bloqueios','roubos','turnovers','gols'];
           let cut = market.length;
           for (const w of statWords) { const i = market.toLowerCase().indexOf(w); if (i > 0) cut = Math.min(cut, i); }
           let player = market.slice(0, cut).replace(/[-–—:]+$/,'').trim();
           if (!player || player.split(/\s+/).length < 2) {
             const sel = String(op.legs?.[0]?.selection || '');
-            player = sel.replace(/\b(acima|abaixo|mais de|menos de|over|under)\b.*$/i,'').trim();
+            player = sel.replace(/\b(acima|abaixo|mais de|menos de|over|under|total)\b.*$/i,'').trim();
           }
           if (!player) return null;
-          return { player, keys, label, line: parseFloat(lineMatch[1].replace(',','.')) };
+          // Hockey: "pontos" do jogador = gols + assistencias.
+          const isHockey = liveScoreKind(op.sport) === 'hockey';
+          const finalKeys = (label === 'pontos' && isHockey) ? ['GOALS','ASSISTS'] : keys;
+          const finalLabel = (label === 'pontos' && isHockey) ? 'pontos (gols+assistências)' : label;
+          return { player, keys: finalKeys, label: finalLabel, line: parseFloat(lineRaw.replace(',','.')) };
         }
         return null;
       }
       function legDirection(leg) {
         const t = normalizeTeamText(leg?.selection || '');
         if (/\b(acima|mais|over|acima de)\b|>=/.test(t)) return 'over';
+        if (/\btotal\s*\d+\s*\+/.test(String(leg?.selection || '').toLowerCase())) return 'over';
         if (/\b(abaixo|menos|under|abaixo de)\b|<=/.test(t)) return 'under';
         return '';
       }
+      function playerStatsKey(info) {
+        if (!info?.eventId) return '';
+        return info.espnPath ? 'espn:' + info.espnPath + ':' + info.eventId : 'sofa:' + info.eventId;
+      }
       async function fetchEspnPlayerStats(info) {
         if (!info?.eventId || !info?.espnPath) return;
-        const id = info.eventId;
+        const id = playerStatsKey(info);
         if (playerStatsInFlight.has(id)) return;
         if (playerStatsCache[id] && Date.now() - playerStatsCache[id].fetchedAt < 12000) return;
         playerStatsInFlight.add(id);
         try {
-          const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(id), 6000);
+          const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.eventId), 6000);
           const players = {};
           for (const team of (data?.boxscore?.players || [])) {
             for (const group of (team.statistics || [])) {
@@ -5349,24 +5369,197 @@ const updatedSnapshot = readFormLegsSnapshot();
               for (const a of (group.athletes || [])) {
                 const name = a?.athlete?.displayName || ''; if (!name) continue;
                 const rec = players[normalizeTeamText(name)] || { displayName:name };
-                rec.didNotPlay = !!a.didNotPlay; rec.ejected = !!a.ejected;
+                rec.didNotPlay = !!a.didNotPlay; rec.ejected = !!a.ejected; rec.inLineup = true;
                 (a.stats || []).forEach((v,i)=>{ const lab=labels[i]; if (!lab) return; rec[lab] = lab==='3PT' ? (parseFloat(String(v).split('-')[0])||0) : (parseFloat(v)||0); });
+                if (typeof rec.AST === 'number') rec.ASSISTS = rec.AST;
                 players[normalizeTeamText(name)] = rec;
               }
             }
           }
-          playerStatsCache[id] = { fetchedAt: Date.now(), players };
-          paintDecidedBadges();
-        } catch {} finally { playerStatsInFlight.delete(id); }
+          playerStatsCache[id] = { fetchedAt: Date.now(), players, source:'espn', lineupsLoaded: Object.keys(players).length > 0, incidentsLoaded:false };
+          paintDecidedBadges(); paintPropProgress();
+        } catch {
+          playerStatsCache[id] = { fetchedAt: Date.now(), players:{}, source:'espn', error:true };
+          paintPropProgress();
+        } finally { playerStatsInFlight.delete(id); }
+      }
+      // Sofascore (hockey Liiga, ligas fora da ESPN): lineups traz
+      // estatistica por jogador quando a liga publica; incidents traz
+      // gols com assistencias (hockey: ate 2 assistencias por gol).
+      // Pontos de hockey = gols + assistencias contados dos incidents.
+      async function fetchSofaJson(path) {
+        try { return await fetchJsonTimeout('https://www.sofascore.com/api/v1/' + path, 6000); }
+        catch { return await fetchJsonTimeout('https://www.sofascore.ro/api/v1/' + path, 6000); }
+      }
+      const SOFA_STAT_MAP = {
+        points:'PTS', rebounds:'REB', assists:'AST', steals:'STL', blocks:'BLK',
+        turnovers:'TO', threePointsMade:'3PT', threePointersMade:'3PT', threePointMade:'3PT',
+        goals:'GOALS', goalAssist:'ASSISTS',
+      };
+      async function fetchSofaPlayerStats(info) {
+        if (!info?.eventId || !/^\d+$/.test(String(info.eventId))) return;
+        const id = playerStatsKey(info);
+        if (playerStatsInFlight.has(id)) return;
+        if (playerStatsCache[id] && Date.now() - playerStatsCache[id].fetchedAt < 12000) return;
+        playerStatsInFlight.add(id);
+        try {
+          const [lineupsRes, incidentsRes] = await Promise.allSettled([
+            fetchSofaJson('event/' + info.eventId + '/lineups'),
+            fetchSofaJson('event/' + info.eventId + '/incidents'),
+          ]);
+          const players = {};
+          const ensure = (name) => {
+            const k = normalizeTeamText(name);
+            if (!players[k]) players[k] = { displayName:name };
+            return players[k];
+          };
+          let lineupsLoaded = false;
+          if (lineupsRes.status === 'fulfilled') {
+            for (const side of ['home','away']) {
+              for (const entry of (lineupsRes.value?.[side]?.players || [])) {
+                const name = entry?.player?.name || entry?.player?.shortName || '';
+                if (!name) continue;
+                const rec = ensure(name);
+                rec.inLineup = true;
+                const st = entry.statistics || {};
+                for (const [field, key] of Object.entries(SOFA_STAT_MAP)) {
+                  if (typeof st[field] === 'number') rec[key] = st[field];
+                }
+                if (typeof rec.AST === 'number' && typeof rec.ASSISTS !== 'number') rec.ASSISTS = rec.AST;
+                if (typeof rec.ASSISTS === 'number' && typeof rec.AST !== 'number') rec.AST = rec.ASSISTS;
+                if (typeof st.minutesPlayed === 'number') rec.MIN = st.minutesPlayed;
+              }
+            }
+            lineupsLoaded = Object.keys(players).length > 0;
+          }
+          let incidentsLoaded = false;
+          if (incidentsRes.status === 'fulfilled' && Array.isArray(incidentsRes.value?.incidents)) {
+            incidentsLoaded = true;
+            const counted = {};
+            const bump = (name, key) => {
+              if (!name) return;
+              const k = normalizeTeamText(name);
+              counted[k] = counted[k] || { displayName:name };
+              counted[k][key] = (counted[k][key] || 0) + 1;
+            };
+            for (const inc of incidentsRes.value.incidents) {
+              if (inc?.incidentType !== 'goal') continue;
+              if (/ownGoal/i.test(String(inc.incidentClass || ''))) continue;
+              bump(inc.player?.name || inc.player?.shortName, 'GOALS');
+              bump(inc.assist1?.name || inc.assist1?.shortName, 'ASSISTS');
+              bump(inc.assist2?.name || inc.assist2?.shortName, 'ASSISTS');
+              if (!inc.assist1 && !inc.assist2) bump(inc.assist?.name || inc.assist?.shortName, 'ASSISTS');
+            }
+            for (const [k, c] of Object.entries(counted)) {
+              const rec = players[k] || ensure(c.displayName);
+              // Lineups com numero oficial vence; incidents preenche
+              // o que a escalacao nao publicou (caso hockey Liiga).
+              if (typeof rec.GOALS !== 'number') rec.GOALS = c.GOALS || 0;
+              if (typeof rec.ASSISTS !== 'number') rec.ASSISTS = c.ASSISTS || 0;
+              if (typeof rec.AST !== 'number') rec.AST = rec.ASSISTS;
+            }
+          }
+          playerStatsCache[id] = { fetchedAt: Date.now(), players, source:'sofa', lineupsLoaded, incidentsLoaded,
+            error: !lineupsLoaded && !incidentsLoaded };
+          paintDecidedBadges(); paintPropProgress();
+        } catch {
+          playerStatsCache[id] = { fetchedAt: Date.now(), players:{}, source:'sofa', error:true };
+          paintPropProgress();
+        } finally { playerStatsInFlight.delete(id); }
+      }
+      function fetchPlayerStats(info) {
+        if (!info?.eventId) return;
+        if (info.espnPath) { fetchEspnPlayerStats(info); return; }
+        if (info.sourceType && !['sofa',''].includes(info.sourceType)) return;
+        fetchSofaPlayerStats(info);
       }
       function findPlayerStats(info, player) {
-        const cache = info?.eventId ? playerStatsCache[info.eventId] : null;
+        const cache = info?.eventId ? playerStatsCache[playerStatsKey(info)] : null;
         if (!cache) return null;
         const key = normalizeTeamText(player);
         if (cache.players[key]) return cache.players[key];
         const last = key.split(' ').pop();
         const hits = Object.entries(cache.players).filter(([k]) => k.split(' ').pop() === last);
         return hits.length === 1 ? hits[0][1] : null;
+      }
+      // Valor atual da prop ou null quando a fonte nao permite afirmar
+      // (nunca inventa numero). Zero so com base: jogador na escalacao
+      // com estatistica zerada/ausente em gols+assistencias com
+      // incidents carregados, ou ausente dos incidents de gols (a
+      // timeline de gols da fonte e completa; se ele nao aparece,
+      // nao fez gol nem assistencia ate aqui).
+      function propCurrentValue(op, info, prop) {
+        const cache = info?.eventId ? playerStatsCache[playerStatsKey(info)] : null;
+        if (!cache || cache.error) return null;
+        const rec = findPlayerStats(info, prop.player);
+        const goalsAssistsOnly = prop.keys.every((k) => k === 'GOALS' || k === 'ASSISTS');
+        if (!rec) {
+          if (cache.lineupsLoaded && Object.keys(cache.players).length >= 10) return null; // fora da escalacao: DNP provavel
+          if (goalsAssistsOnly && cache.incidentsLoaded) return 0;
+          return null;
+        }
+        if (rec.didNotPlay) return null;
+        const hasAny = prop.keys.some((k) => typeof rec[k] === 'number');
+        if (!hasAny) {
+          if (goalsAssistsOnly && cache.incidentsLoaded) return 0;
+          return null;
+        }
+        return prop.keys.reduce((a,k)=>a+(Number(rec[k])||0),0);
+      }
+      function propProgressText(op, info) {
+        const prop = parsePlayerProp(op);
+        if (!prop || !info) return null;
+        fetchPlayerStats(info);
+        const legs = op.legs || [];
+        const overLeg = legs.find((l) => legDirection(l) === 'over');
+        const underLeg = legs.find((l) => legDirection(l) === 'under');
+        const overHouse = overLeg ? canonicalHouseName(overLeg.house || '') : '';
+        const underHouse = underLeg ? canonicalHouseName(underLeg.house || '') : '';
+        const lineStr = String(prop.line).replace('.', ',');
+        const final = info.state === 'post' || info.periodLabel === 'final' || /· final(?: ·|$)/.test(info.text || '');
+        const cache = playerStatsCache[playerStatsKey(info)];
+        const rec = findPlayerStats(info, prop.player);
+        if (rec?.didNotPlay) {
+          return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · não jogou (DNP na fonte)', cls:'is-unavailable' };
+        }
+        const value = propCurrentValue(op, info, prop);
+        if (value === null) {
+          if (!cache) return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · buscando estatística…', cls:'is-unavailable' };
+          return { text: prop.player + ' ' + prop.label + ' ' + lineStr + ' · estatística indisponível na fonte', cls:'is-unavailable' };
+        }
+        const head = prop.player + ' ' + prop.label + ' ' + lineStr + ' · atual ' + value;
+        if (value > prop.line) {
+          return { text: head + ' · DECIDIDO · over' + (overHouse ? ' ' + overHouse : '') + ' bateu', cls:'is-decided' };
+        }
+        if (final && value < prop.line) {
+          return { text: head + ' · DECIDIDO · under' + (underHouse ? ' ' + underHouse : '') + ' bateu', cls:'is-decided' };
+        }
+        if (final && value === prop.line) {
+          return { text: head + ' · fechou exatamente na linha', cls:'is-decided' };
+        }
+        const need = Math.floor(prop.line - value) + 1;
+        const allow = Math.max(0, Math.ceil(prop.line - value) - 1);
+        const unit = prop.label.startsWith('pontos') ? (need === 1 ? ' ponto' : ' pontos') : '';
+        const overPart = 'falta' + (need === 1 ? '' : 'm') + ' ' + need + unit + ' pro over' + (overHouse ? ' ' + overHouse : '') + ' bater';
+        const underPart = allow > 0
+          ? 'under' + (underHouse ? ' ' + underHouse : '') + ' aguenta mais ' + allow
+          : (prop.keys.every((k) => k === 'GOALS' || k === 'ASSISTS') && value === 0
+              ? 'under' + (underHouse ? ' ' + underHouse : '') + ' aguenta até o fim sem ponto'
+              : 'under' + (underHouse ? ' ' + underHouse : '') + ' não aguenta mais nenhum');
+        return { text: head + ' · ' + overPart + ' · ' + underPart, cls:'' };
+      }
+      function paintPropProgress() {
+        document.querySelectorAll('[data-prop-progress-op-id]').forEach((el) => {
+          const opId = el.getAttribute('data-prop-progress-op-id');
+          const dayKey = el.getAttribute('data-prop-progress-day') || selectedDateKey;
+          const dayOps = (dayKey && Array.isArray(operationsByDay[dayKey])) ? operationsByDay[dayKey] : operations;
+          const op = dayOps.find((o) => o && o.id === opId);
+          const info = op ? liveScoreInfoByMatch[normalizeTeamText(op.match)] : null;
+          const res = op && info ? propProgressText(op, info) : null;
+          if (!res) { el.textContent = ''; el.className = 'op-prop-progress'; return; }
+          if (el.textContent !== res.text) el.textContent = res.text;
+          el.className = 'op-prop-progress' + (res.cls ? ' ' + res.cls : '');
+        });
       }
       function evaluateDecided(op, info) {
         if (!op || !info || op.status === 'concluida' || op.status === 'empate') return null;
@@ -5375,13 +5568,18 @@ const updatedSnapshot = readFormLegsSnapshot();
         const scores = Array.isArray(info.scores) ? info.scores : (()=>{ const m=String(info.scorePart||'').match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/); return m?[parseFloat(m[1]),parseFloat(m[2])]:null; })();
         const prop = parsePlayerProp(op);
         if (prop) {
-          fetchEspnPlayerStats(info);
+          fetchPlayerStats(info);
           const rec = findPlayerStats(info, prop.player);
-          if (rec) {
-            const value = prop.keys.reduce((a,k)=>a+(Number(rec[k])||0),0);
+          const cache = playerStatsCache[playerStatsKey(info)];
+          if (final && !rec && cache?.lineupsLoaded && Object.keys(cache.players).length >= 10) {
+            return { void:true, detail: prop.player + ' fora da escalação na fonte (DNP)' };
+          }
+          if (final && rec?.didNotPlay) return { void:true, detail: prop.player + ' não jogou (DNP)' };
+          const value = propCurrentValue(op, info, prop);
+          if (value !== null) {
             const overIdx = legs.findIndex(l=>legDirection(l)==='over');
             const underIdx = legs.findIndex(l=>legDirection(l)==='under');
-            if (final && rec.didNotPlay) return { void:true, detail: prop.player + ' não jogou (DNP)' };
+            if (final && rec?.didNotPlay) return { void:true, detail: prop.player + ' não jogou (DNP)' };
             if (value > prop.line && overIdx >= 0) return { legIndex:overIdx, detail: prop.player + ' já tem ' + value + ' ' + prop.label + ' (linha ' + String(prop.line).replace('.',',') + ')' };
             if ((final || rec.ejected) && value < prop.line && underIdx >= 0) return { legIndex:underIdx, detail: prop.player + ' fechou com ' + value + ' ' + prop.label + ' (linha ' + String(prop.line).replace('.',',') + ')' };
             if (final && value === prop.line) return { void:true, detail: prop.player + ' fechou exatamente na linha ' + String(prop.line).replace('.',',') };
@@ -5531,6 +5729,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           el.style.display = ''; // sempre visivel: confirma que esta buscando
         });
         paintDecidedBadges();
+        paintPropProgress();
       }
 
 
@@ -6287,6 +6486,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             ${countdownHtml ? `<div class="mt-1.5">${countdownHtml}</div>` : ''}
             ${scoreHtml ? `<div class="mt-1.5">${scoreHtml}</div>` : ''}
             ${decidedHtml}
+            ${(sched && (sched.state === 'ao_vivo' || awaitingFinal) && parsePlayerProp(op)) ? `<div data-prop-progress-op-id="${escapeHtml(op.id || '')}" data-prop-progress-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" class="op-prop-progress" style="font-size:12px"></div>` : ''}
           </div>
           <div class="flex flex-col gap-2">${legsHtml || '<div class="text-xs text-[#ffffff]/80">Sem pernas registradas nesta operação.</div>'}</div>
           <div class="flex items-center justify-between gap-3 border-t border-[#3a4a5c] pt-3">
@@ -6504,7 +6704,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                           ? `<div class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
                           : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="op-final-score mt-1 text-[11px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`)
                         : '');
-                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}${(sched.state === 'ao_vivo' || awaitingFinal) ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>` : ''}`;
+                    return `<div class="op-sched mt-1 flex items-center gap-2">${hideSchedText ? '' : `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium tabular-nums ${schedTextCls}"><span>${escapeHtml(sched.text)}</span></span>`}${sched.sideText ? `<span class="text-[11px] font-bold text-white tabular-nums">${escapeHtml(sched.sideText)}</span>` : ''}</div>${countdown}${bar}${liveScore}${(sched.state === 'ao_vivo' || awaitingFinal) ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>` : ''}${(sched.state === 'ao_vivo' || awaitingFinal) && parsePlayerProp(op) ? `<div data-prop-progress-op-id="${escapeHtml(op.id || '')}" data-prop-progress-day="${escapeHtml(selectedDateKey || '')}" class="op-prop-progress"></div>` : ''}`;
                   })()}
                   ${op.sport ? `<div class="op-sport text-[11px] text-[#ffffff] truncate mt-0.5">${escapeHtml(op.sport)}</div>` : ''}
                   ${refBrlSubtext}
@@ -6561,6 +6761,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           })
           .join('');
         // Card ao vivo na tela: busca placar ja (trava curta de 5s)
+        paintPropProgress();
         if (tbody.querySelector('[data-live-score-match]')) refreshLiveScores(false);
       }
 
