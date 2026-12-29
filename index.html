@@ -2077,7 +2077,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-miami-ncstate-total-1h', match:'Miami Hurricanes – NC State Wolfpack', sport:'Basquete / NCAA', market:'Total 71.5 pontos na 1ª metade', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:5.36, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Acima 71.5 pontos na 1ª metade', odd:1.910, stake:163.64, currency:'USD', profit:15.91, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Abaixo 71.5 pontos na 1ª metade', odd:2.350, stake:133.00, currency:'USD', profit:15.91, profitCurrency:'USD' } ] },
-          { id:'op-20261229-buchinger-aksu-vencedor', match:'Ivan Buchinger – Gokhan Aksu', sport:'MMA / OKTAGON 100', market:'Buchinger x Aksu — vencedor (DNB calculadora)', gameTime:'29/12 16:00', gamePhase:'auto', surebetPct:4.56, status:'pendente', legs:[
+          { id:'op-20261229-buchinger-aksu-vencedor', match:'Ivan Buchinger – Gokhan Aksu', sport:'MMA / OKTAGON 100', market:'Buchinger x Aksu — vencedor — Buchinger venceu por finalização (mata-leão) no R2 aos 4:06, bateu na Vavada', gameTime:'29/12 16:00', gamePhase:'auto', surebetPct:4.56, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'Ivan Buchinger venceu Gokhan Aksu · finalização (mata-leão) · Round 2, 4:06', legs:[
             { id:'l1', house:'Vavada', selection:'Ivan Buchinger vencedor', odd:1.720, stake:199.99, currency:'USD', profit:15.45, profitCurrency:'USD' },
             { id:'l2', house:'BetOnline', selection:'Gokhan Aksu vencedor (moneyline)', odd:2.650, stake:130.00, currency:'USD', profit:14.51, profitCurrency:'USD' } ] },
         ];
@@ -2220,6 +2220,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261228-oso-ighodaro-rebotes': { house: 'Vavada', legIndex: 1 },
           'op-20261228-oso-ighodaro-rebotes-2': { house: 'Vavada', legIndex: 1 },
           'op-20261229-sisu-yliniemi-pontos': { house: 'BC.Game', legIndex: 0 },
+          'op-20261229-buchinger-aksu-vencedor': { house: 'Vavada', legIndex: 0 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2930,6 +2931,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
             localStorage.setItem('surebets_live_score_cache_v1', JSON.stringify(cache));
           } catch (e) {}
           try { localStorage.setItem('surebets_buchinger_reopen_20261229_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 29/12: Buchinger venceu Aksu por finalizacao
+        // (mata-leao) no R2 aos 4:06, bateu na Vavada.
+        let buchingerFinalApplied = false;
+        try { buchingerFinalApplied = localStorage.getItem('surebets_finalscore_buchinger_20261229_v1') === '1'; } catch (e) {}
+        if (!buchingerFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-buchinger-aksu-vencedor') {
+                op.market = 'Buchinger x Aksu \u2014 vencedor \u2014 Buchinger venceu por finaliza\u00e7\u00e3o (mata-le\u00e3o) no R2 aos 4:06, bateu na Vavada';
+                op.finalScore = 'Ivan Buchinger venceu Gokhan Aksu \u00b7 finaliza\u00e7\u00e3o (mata-le\u00e3o) \u00b7 Round 2, 4:06';
+                op.status = 'concluida';
+                op.winnerHouse = 'Vavada';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_buchinger_20261229_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
