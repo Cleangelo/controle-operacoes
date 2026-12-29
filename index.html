@@ -2119,9 +2119,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-jake-laravia-rebotes', match:'LA Lakers – Houston Rockets', sport:'Basquete / NBA', market:'Jake LaRavia rebotes 4.5 (incl. prorrogação)', gameTime:'30/12 00:30', gamePhase:'auto', surebetPct:5.19, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Jake LaRavia acima 4.5 rebotes (incl. prorrogação)', odd:3.000, stake:108.29, currency:'EUR', profit:16.04, profitCurrency:'EUR' },
             { id:'l2', house:'BC.Game', selection:'Jake LaRavia abaixo 4.5 rebotes (incl. prorrogação)', odd:1.620, stake:214.00, currency:'USD', profit:17.12, profitCurrency:'USD' } ] },
-          { id:'op-20261229-utah-state-pacific-total', match:'Utah State Aggies – Pacific Tigers', sport:'Basquete / NCAA', market:'Total 158.5 pontos (incl. prorrogação)', gameTime:'29/12 23:00', gamePhase:'auto', surebetPct:3.87, status:'pendente', legs:[
+          { id:'op-20261229-utah-state-pacific-total', match:'Utah State Aggies – Pacific Tigers', sport:'Basquete / NCAA', market:'Total 158.5 pontos (incl. prorrogação)', gameTime:'29/12 23:00', gamePhase:'auto', surebetPct:3.04, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Acima 158.5 pontos (incl. prorrogação)', odd:2.600, stake:10000, currency:'RUB', profit:1113.14, profitCurrency:'RUB' },
-            { id:'l2', house:'SX Bet', selection:'Abaixo 158.5 pontos (incl. prorrogação)', odd:1.737, stake:181.13, currency:'USD', profit:10.49, profitCurrency:'USD' } ] },
+            { id:'l2', house:'SX Bet', selection:'Abaixo 158.5 pontos (incl. prorrogação)', odd:1.730, stake:181.13, currency:'USD', profit:9.22, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_29])) operationsByDay[SEED_DATE_KEY_29] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_29) {
@@ -3039,6 +3039,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_scoreboard_cols_20261229_v2', '1'); } catch (e) {}
+        }
+
+        // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
+        // stake 181.13 USD mantida, sem desconto). Lucro under
+        // recalculado 9.22 USD; Vavada 10000 RUB @2.600 inalterada.
+        let utahSxOddApplied = false;
+        try { utahSxOddApplied = localStorage.getItem('surebets_utah_sx_odd_20261229_v1') === '1'; } catch (e) {}
+        if (!utahSxOddApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || op.id !== 'op-20261229-utah-state-pacific-total') continue;
+              op.surebetPct = 3.04;
+              if (Array.isArray(op.legs)) for (const leg of op.legs) {
+                if (leg && leg.house === 'SX Bet') { leg.odd = 1.730; leg.stake = 181.13; leg.profit = 9.22; leg.profitCurrency = 'USD'; }
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_utah_sx_odd_20261229_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
