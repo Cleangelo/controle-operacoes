@@ -1992,7 +1992,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261228-tarleton-west-florida-total', match:'Tarleton State Texans – West Florida Argonauts', sport:'Basquete / NCAA', market:'Total 132.5 pontos (incl. prorrogação) — final 77-70, total 147, bateu over na BC.Game', gameTime:'28/12 22:00', gamePhase:'auto', surebetPct:3.56, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'Tarleton State Texans 77 x 70 West Florida Argonauts · final · total 147 pontos · HT 33-38', legs:[
             { id:'l1', house:'BC.Game', selection:'Acima 132.5 pontos (incl. prorrogação)', odd:1.410, stake:236.43, currency:'USD', profit:11.46, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Abaixo 132.5 pontos (incl. prorrogação)', odd:3.900, stake:80.00, currency:'EUR', profit:10.72, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'pendente', legs:[
+          { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'concluida', winnerHouse:'Overtime Markets', winnerLegIndex:0, finalScore:'Denver Nuggets 30 x 29 Minnesota Timberwolves · fim do 1º quarto · Jamal Murray 3 assistências no Q1', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Jamal Murray acima 1.5 assistências no 1º quarto', odd:2.85, stake:21.15, currency:'USD', profit:5.65, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Jamal Murray abaixo 1.5 assistências no 1º quarto', odd:1.769, stake:31.33, currency:'EUR', profit:4.30, profitCurrency:'EUR' } ] },
           { id:'op-20261228-oso-ighodaro-rebotes', match:'Phoenix Suns – Golden State Warriors', sport:'Basquete / NBA', market:'Oso Ighodaro rebotes 5.5 (incl. prorrogação)', gameTime:'28/12 23:00', gamePhase:'auto', surebetPct:3.43, status:'pendente', legs:[
@@ -2137,6 +2137,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261227-luke-kornet-rebotes': { house: 'Vavada', legIndex: 1 },
           'op-20261227-daniss-jenkins-assistencias': { house: 'Vavada', legIndex: 1 },
           'op-20261227-yanic-niederhauser-rebotes': { house: 'Vavada', legIndex: 1 },
+          'op-20261228-jamal-murray-assist-q1': { house: 'Overtime Markets', legIndex: 0 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2756,6 +2757,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_tarleton_20261228_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 28/12 (jogo 29/12 00:30): Jamal Murray 3 assistências
+        // no 1º quarto (Denver 30-29 Minnesota no fim do Q1), over 1.5
+        // bateu na Overtime Markets. Grava market/finalScore na operação
+        // já salva no navegador.
+        let murrayQ1FinalApplied = false;
+        try { murrayQ1FinalApplied = localStorage.getItem('surebets_finalscore_murray_q1_20261228_v1') === '1'; } catch (e) {}
+        if (!murrayQ1FinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261228-jamal-murray-assist-q1') {
+                op.market = 'Jamal Murray assistências 1.5 no 1º quarto — 3 assistências no Q1, bateu over na Overtime Markets — jogo 29/12 00:30, pega em 28/12';
+                op.finalScore = 'Denver Nuggets 30 x 29 Minnesota Timberwolves · fim do 1º quarto · Jamal Murray 3 assistências no Q1';
+                op.status = 'concluida';
+                op.winnerHouse = 'Overtime Markets';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_murray_q1_20261228_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
