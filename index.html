@@ -408,11 +408,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .max-w-6xl { padding-left: 12px !important; padding-right: 12px !important; padding-top: 16px !important; }
       #header-actions { display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; gap: 8px; }
       #header-actions button { font-size: 11px !important; padding: 8px 4px !important; justify-content: center; text-align: center; white-space: normal; }
-      #currency-summary-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
-      #currency-summary-grid > div { flex-direction: column !important; align-items: flex-start !important; gap: 6px !important; padding: 12px !important; min-width: 0; }
-      #currency-summary-grid > div:nth-child(3) { grid-column: span 2; }
-      #currency-summary-grid .text-right { text-align: left !important; }
-      #currency-summary-grid .text-base { font-size: 13px !important; }
+      /* Resumo USD/BRL/MÉDIA compacto no mobile: faixa baixa, sem caixas grandes empilhadas */
+      #currency-summary-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 6px !important; }
+      #currency-summary-grid > div { flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; padding: 7px 9px !important; border-radius: 10px !important; min-width: 0; }
+      #currency-summary-grid > div:nth-child(3) { grid-column: span 2; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; }
+      #currency-summary-grid > div > div:first-child { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+      #currency-summary-grid .summary-badge { font-size: 9px !important; padding: 0 5px !important; line-height: 1.5 !important; flex: none; }
+      #currency-summary-grid .summary-main { font-size: 12.5px !important; line-height: 1.25 !important; margin-top: 0 !important; min-width: 0; }
+      #currency-summary-grid .summary-hide-mobile { display: none !important; }
+      #currency-summary-grid .summary-side { display: flex !important; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; text-align: left !important; }
+      #currency-summary-grid .summary-side-label { display: inline !important; font-size: 10px !important; }
+      #currency-summary-grid .summary-side-value { font-size: 12.5px !important; line-height: 1.25 !important; }
+      #currency-summary-grid .text-2xl { font-size: 16px !important; line-height: 1.2 !important; margin-top: 2px !important; }
+      #currency-summary-grid .text-xs { font-size: 10.5px !important; }
       #lucro-config-bar input { flex: 1 1 100% !important; min-width: 0 !important; }
       #lucro-config-bar select, #lucro-config-bar button, #lucro-config-bar span { flex: 1 1 42%; min-width: 0; }
       #lucro-content .lucro-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
@@ -439,8 +447,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       #calendar-section select { min-height: 34px; font-size: 12px !important; padding: 4px 6px !important; }
       #toggle-calendar-btn { min-height: 28px !important; }
       #month-tabs, #day-tabs { flex-wrap: nowrap; min-width: 0; }
-      #currency-summary-grid { gap: 8px !important; }
-      #currency-summary-grid > div { padding: 12px !important; border-radius: 14px; }
+      #currency-summary-grid { gap: 6px !important; }
+      #currency-summary-grid > div { padding: 7px 9px !important; border-radius: 10px !important; }
       #ops-search-row { gap: 10px !important; }
       #search-input { min-height: 46px; font-size: 16px !important; border-radius: 12px; }
       #status-filter { display: grid !important; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px !important; width: 100%; }
@@ -2021,6 +2029,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-sisu-yliniemi-pontos', match:'HPK Hämeenlinna – TPS Turku', sport:'Hóquei no gelo / Finlândia - Liga', market:'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação)', gameTime:'29/12 13:30', gamePhase:'auto', surebetPct:5.41, status:'pendente', legs:[
             { id:'l1', house:'BC.Game', selection:'Sisu Yliniemi total 1+ ponto (gols + assistências, incl. prorrogação)', odd:3.000, stake:65.00, currency:'USD', profit:10.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Sisu Yliniemi abaixo 0.5 pontos (gols + assistências, incl. prorrogação)', odd:1.625, stake:120.00, currency:'USD', profit:10.00, profitCurrency:'USD' } ] },
+          { id:'op-20261229-stephon-castle-roubos', match:'Memphis Grizzlies – San Antonio Spurs', sport:'Basquete / NBA', market:'Stephon Castle roubos de bola 1.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:6.94, status:'pendente', legs:[
+            { id:'l1', house:'Overtime Markets', selection:'Stephon Castle acima 1.5 roubos de bola (incl. prorrogação)', odd:2.704, stake:21.00, currency:'USD', profit:3.68, profitCurrency:'USD' },
+            { id:'l2', house:'Vavada', selection:'Stephon Castle abaixo 1.5 roubos de bola (incl. prorrogação)', odd:1.769, stake:32.10, currency:'USD', profit:3.68, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_29])) operationsByDay[SEED_DATE_KEY_29] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_29) {
@@ -4213,14 +4224,14 @@ const updatedSnapshot = readFormLegsSnapshot();
         summaryGrid.innerHTML = `
           <div class="glass-card border border-[#3a4a5c] hover:border-[#52677e] rounded-2xl px-5 py-4 flex items-center justify-between gap-4 transition">
             <div>
-              <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-[#2b3b4d]/20 text-[#ffffff] border-[#ffffff]/30">USD</span>
-              <div class="text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
-                USD ${formatAmount(data.stakedUsd)} MOVIMENTADO
+              <span class="summary-badge inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-[#2b3b4d]/20 text-[#ffffff] border-[#ffffff]/30">USD</span>
+              <div class="summary-main text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
+                USD ${formatAmount(data.stakedUsd)}<span class="summary-hide-mobile"> MOVIMENTADO</span>
               </div>
             </div>
-            <div class="text-right">
-              <span class="block text-[11px] text-[#ffffff]">Lucro</span>
-              <span class="text-sm sm:text-base font-semibold tabular-nums ${usdProfitClass}">
+            <div class="summary-side text-right">
+              <span class="summary-side-label block text-[11px] text-[#ffffff]">Lucro</span>
+              <span class="summary-side-value text-sm sm:text-base font-semibold tabular-nums ${usdProfitClass}">
                 ${usdPrefix}${formatAmount(data.profitUsd)} USD
               </span>
             </div>
@@ -4228,14 +4239,14 @@ const updatedSnapshot = readFormLegsSnapshot();
 
           <div class="glass-card border border-[#3a4a5c] hover:border-[#52677e] rounded-2xl px-5 py-4 flex items-center justify-between gap-4 transition">
             <div>
-              <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-amber-500/10 text-amber-300 border-amber-400/20">BRL</span>
-              <div class="text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
-                R$ ${formatAmount(data.stakedBrl)} MOVIMENTADO
+              <span class="summary-badge inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-amber-500/10 text-amber-300 border-amber-400/20">BRL</span>
+              <div class="summary-main text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
+                R$ ${formatAmount(data.stakedBrl)}<span class="summary-hide-mobile"> MOVIMENTADO</span>
               </div>
             </div>
-            <div class="text-right">
-              <span class="block text-[11px] text-[#ffffff]">Lucro ref.</span>
-              <span class="text-sm sm:text-base font-semibold tabular-nums ${brlProfitClass}">
+            <div class="summary-side text-right">
+              <span class="summary-side-label block text-[11px] text-[#ffffff]">Lucro ref.</span>
+              <span class="summary-side-value text-sm sm:text-base font-semibold tabular-nums ${brlProfitClass}">
                 ${brlPrefix}${formatAmount(data.profitBrl)} BRL
               </span>
             </div>
@@ -4243,14 +4254,14 @@ const updatedSnapshot = readFormLegsSnapshot();
 
           <div class="glass-card border border-[#3a4a5c] hover:border-[#52677e] rounded-2xl px-5 py-4 flex items-center justify-between gap-4 transition">
             <div>
-              <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-[#22c55e]/10 text-[#4ade80] border-[#4ade80]/30">MÉDIA</span>
-              <div class="text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
-                ${data.stakedUsd ? (data.profitUsd / data.stakedUsd * 100).toFixed(2).replace('.', ',') : '0,00'}% sobre o movimentado
+              <span class="summary-badge inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider bg-[#22c55e]/10 text-[#4ade80] border-[#4ade80]/30">MÉDIA</span>
+              <div class="summary-main text-base sm:text-lg font-semibold text-[#ffffff] mt-1.5 tabular-nums">
+                ${data.stakedUsd ? (data.profitUsd / data.stakedUsd * 100).toFixed(2).replace('.', ',') : '0,00'}%<span class="summary-hide-mobile"> sobre o movimentado</span>
               </div>
             </div>
-            <div class="text-right">
-              <span class="block text-[11px] text-[#ffffff]">Lucro médio/operação</span>
-              <span class="text-sm sm:text-base font-semibold tabular-nums ${usdProfitClass}">
+            <div class="summary-side text-right">
+              <span class="summary-side-label block text-[11px] text-[#ffffff]">Lucro médio<span class="summary-hide-mobile">/operação</span></span>
+              <span class="summary-side-value text-sm sm:text-base font-semibold tabular-nums ${usdProfitClass}">
                 ${operations.length ? formatAmount(data.profitUsd / operations.length) : '0,00'} USD
               </span>
             </div>
