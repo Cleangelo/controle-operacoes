@@ -215,29 +215,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
     @keyframes live-pulse-text { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
     .op-decided-badge { display:none; margin-top:5px; padding:5px 8px; border-radius:8px; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-size:11px; font-weight:900; letter-spacing:.03em; line-height:1.25; box-shadow:0 0 0 1px rgba(74,222,128,.65),0 3px 10px rgba(34,197,94,.35); animation:decided-pulse 1s ease-in-out infinite; will-change:transform,filter; }
     .op-decided-badge.is-on { display:block; }
-    /* Placar estilo Sofascore dentro da operacao: tabela escura com
-       liga/data, periodo/set, siglas, parciais e coluna R. */
-    .score-board { margin-top:6px; background:#2b3540; border:1px solid #3d4a59; border-radius:8px; overflow:hidden; color:#e5edf5; font-variant-numeric:tabular-nums; max-width:100%; }
-    .score-board-head { display:flex; justify-content:space-between; gap:10px; padding:5px 9px; border-bottom:1px solid #465464; color:#aeb9c6; font-size:11px; line-height:1.25; }
-    .score-board-head .sb-league { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .score-board-head .sb-when { flex:none; }
-    /* Grade fixa em divs (nada de <table>: o CSS mobile do card zera
-       padding/borda de td e forca tr em grid, quebrando tabela interna).
-       Sigla flexivel + colunas fixas 38px + R 42px, sem quebra de linha. */
-    .sb-grid { display:grid; width:100%; box-sizing:border-box; font-size:13px; }
-    .sb-cell { padding:4px 2px; text-align:center; white-space:nowrap; overflow:hidden; border-left:1px solid #465464; display:flex; align-items:center; justify-content:center; min-width:0; }
-    .sb-cell.sb-head { color:#aeb9c6; font-weight:600; font-size:11.5px; border-bottom:1px solid #465464; padding-top:5px; padding-bottom:5px; }
-    .sb-cell.sb-period { text-align:left; justify-content:flex-start; border-left:none; border-bottom:1px solid #465464; padding-left:10px; color:#dbe5ef; font-size:13px; font-weight:600; }
-    .sb-cell.sb-team { text-align:left; justify-content:flex-start; border-left:none; padding-left:10px; font-weight:800; color:#fff; letter-spacing:.02em; font-size:14px; }
-    .sb-cell.sb-total { font-weight:900; color:#fff; background:rgba(255,255,255,.06); font-size:14px; }
-    .sb-cell.sb-win { font-weight:900; color:#fff; }
-    .sb-cell.sb-num { color:#dbe5ef; }
-    .score-board .sb-leader { color:#dbe5ef; font-weight:900; margin-left:6px; }
-    .score-board .sb-clock { color:#fca5a5; font-weight:800; }
-    .score-board-fallback { padding:6px 9px; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
+    /* Placar estilo print do usuario: caixa escura, liga + Hoje/hora/status,
+       nomes completos, colunas numeradas e caixinha cinza do total/sets. */
+    .score-board { margin-top:6px; background:#262b31; border:1px solid #363d45; border-radius:12px; overflow:hidden; color:#fff; font-variant-numeric:tabular-nums; max-width:100%; box-sizing:border-box; padding:9px 11px 10px; }
+    .score-board-head { color:#c8ced6; font-size:12.5px; line-height:1.3; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sb-status { color:#9aa3ad; font-size:12px; line-height:1.3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sb-status .sb-live { color:#f87171; font-weight:800; }
+    .sb-status .sb-clock { color:#fca5a5; font-weight:800; }
+    /* Grade fixa em divs, sem wrap: nome flexivel com ellipsis +
+       colunas 34px + caixinha total 38px. */
+    .sb-grid { display:grid; width:100%; box-sizing:border-box; font-size:13.5px; align-items:center; margin-top:5px; }
+    .sb-cell { padding:3px 2px; text-align:center; white-space:nowrap; overflow:hidden; display:flex; align-items:center; justify-content:center; min-width:0; color:#fff; }
+    .sb-cell.sb-head { color:#9aa3ad; font-weight:600; font-size:12px; padding-top:2px; padding-bottom:4px; }
+    .sb-cell.sb-team { text-align:left; justify-content:flex-start; font-weight:600; color:#fff; font-size:13.5px; }
+    .sb-cell.sb-team span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sb-cell.sb-total { font-weight:800; color:#fff; background:#3a4149; border-radius:7px; font-size:14px; min-height:30px; margin:2px 0 2px 4px; box-sizing:border-box; }
+    .sb-cell.sb-win { font-weight:800; }
+    .sb-cell.sb-num { color:#e8ecf0; }
+    .score-board-fallback { padding:2px 0; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
     /* Basquete estilo Euroliga: liga e relogio centralizados, quarters
        em caixinhas brancas, INT/T e quarter atual em amarelo. */
     .bb-board { margin-top:6px; background:#232b34; border:1px solid #3d4a59; border-radius:12px; padding:8px 10px 10px; color:#e5edf5; font-variant-numeric:tabular-nums; max-width:100%; box-sizing:border-box; }
+    .bb-status { text-align:center; color:#9aa3ad; font-size:12px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .bb-status .sb-live { color:#f87171; font-weight:800; }
     .bb-league { text-align:center; color:#c7d2de; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .bb-clock { text-align:center; color:#fff; font-size:22px; font-weight:900; line-height:1.15; margin:1px 0 7px; }
     .bb-clock .sb-clock { color:#fff; }
@@ -2056,7 +2056,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         const SEED_DATE_KEY_29 = '2026-12-29';
         const SEED_OPERATIONS_2026_12_29 = [
-          { id:'op-20261229-friedrichshafen-rottenburg-pontos', match:'VfB Friedrichshafen – TV Rottenburg', sport:'Voleibol / Alemanha - 1. Bundesliga', market:'Pontos do TV Rottenburg 58.5 (total do 2º time na partida)', gameTime:'29/12 15:00', gamePhase:'auto', surebetPct:5.06, status:'pendente', legs:[
+          { id:'op-20261229-friedrichshafen-rottenburg-pontos', match:'VfB Friedrichshafen – TV Rottenburg', sport:'Voleibol / Alemanha - 1. Bundesliga', market:'Pontos do TV Rottenburg 58.5 (total do 2º time na partida) — Rottenburg somou 55 pontos (16+18+21), bateu abaixo 58.5 na Vavada (Friedrichshafen 3-0)', gameTime:'29/12 15:00', gamePhase:'auto', surebetPct:5.06, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:1, finalScore:'VfB Friedrichshafen 3 x 0 TV Rottenburg · 25-16, 25-18, 25-21 · final · TV Rottenburg 55 pontos no total', legs:[
             { id:'l1', house:'BC.Game', selection:'TV Rottenburg acima 58.5 pontos', odd:2.350, stake:67.04, currency:'USD', profit:7.59, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'TV Rottenburg abaixo 58.5 pontos', odd:1.900, stake:3733.12, currency:'UAH', profit:341.54, profitCurrency:'UAH' } ] },
           { id:'op-20261229-ryan-conwell-bolas-de-tres', match:'Dallas Mavericks – Miami Heat', sport:'Basquete / NBA', market:'Ryan Conwell bolas de três 1.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:3.75, status:'pendente', legs:[
@@ -2224,6 +2224,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261228-oso-ighodaro-rebotes-2': { house: 'Vavada', legIndex: 1 },
           'op-20261229-sisu-yliniemi-pontos': { house: 'BC.Game', legIndex: 0 },
           'op-20261229-buchinger-aksu-vencedor': { house: 'Vavada', legIndex: 0 },
+          'op-20261229-friedrichshafen-rottenburg-pontos': { house: 'Vavada', legIndex: 1 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2954,6 +2955,27 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_buchinger_20261229_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 29/12: Friedrichshafen 3-0 Rottenburg
+        // (25-16, 25-18, 25-21); Rottenburg somou 55 pontos,
+        // abaixo de 58.5, bateu under na Vavada.
+        let rottenburgFinalApplied = false;
+        try { rottenburgFinalApplied = localStorage.getItem('surebets_finalscore_rottenburg_20261229_v1') === '1'; } catch (e) {}
+        if (!rottenburgFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-friedrichshafen-rottenburg-pontos') {
+                op.market = 'Pontos do TV Rottenburg 58.5 (total do 2\u00ba time na partida) \u2014 Rottenburg somou 55 pontos (16+18+21), bateu abaixo 58.5 na Vavada (Friedrichshafen 3-0)';
+                op.finalScore = 'VfB Friedrichshafen 3 x 0 TV Rottenburg \u00b7 25-16, 25-18, 25-21 \u00b7 final \u00b7 TV Rottenburg 55 pontos no total';
+                op.status = 'concluida';
+                op.winnerHouse = 'Vavada';
+                op.winnerLegIndex = 1;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_rottenburg_20261229_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
@@ -4953,7 +4975,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function scoreBoardLeague(sport) {
         const raw = String(sport || '').trim();
         const parts = raw.split('/').map((x)=>x.trim()).filter(Boolean);
-        return parts.length > 1 ? parts.slice(1).join(' / ') : (parts[0] || 'Ao vivo');
+        return (parts.length > 1 ? parts.slice(1).join(' / ') : (parts[0] || 'Ao vivo')).replace(/\s+-\s+/g,' · ');
       }
       function scoreBoardWhen(gameTime, dayKey) {
         const raw = String(gameTime || '').trim();
@@ -4965,6 +4987,23 @@ const updatedSnapshot = readFormLegsSnapshot();
         else if (dm) date = dm[3]+'/'+dm[2]+'/'+dm[1];
         const time = tm ? tm[1].padStart(2,'0')+':'+(tm[2]||'00') : '';
         return [date,time].filter(Boolean).join(' ');
+      }
+      function scoreBoardStatusHtml(op, dayKey, isFinal, extra) {
+        const raw = String(op.gameTime || '');
+        const tm = raw.match(/(\d{1,2})[:h](\d{2})?/);
+        const time = tm ? tm[1].padStart(2,'0')+':'+(tm[2]||'00') : '';
+        const dateInRaw = raw.match(/(\d{1,2})\/(\d{1,2})/);
+        const dm = String(dayKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const now = new Date();
+        const todayKey = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+        let dateLabel = '';
+        if (dateInRaw) {
+          const dd=dateInRaw[1].padStart(2,'0'), mm=dateInRaw[2].padStart(2,'0');
+          dateLabel = (dd===String(now.getDate()).padStart(2,'0') && mm===String(now.getMonth()+1).padStart(2,'0')) ? 'Hoje' : dd+'/'+mm;
+        } else if (dm) dateLabel = dayKey===todayKey ? 'Hoje' : dm[3]+'/'+dm[2];
+        const when = [dateLabel, time].filter(Boolean).join(', ');
+        const status = isFinal ? 'Encerrado' : '<span class="sb-live">AO VIVO</span>';
+        return escapeHtml(when) + (when ? ' - ' : '') + status + (extra ? ' · ' + extra : '');
       }
       function scoreBoardPeriodText(kind, info, cols) {
         if (!info || info.state==='post' || info.periodLabel==='final') return 'Final';
@@ -5003,6 +5042,10 @@ const updatedSnapshot = readFormLegsSnapshot();
         const cols=[]; let m; const re=/\b([SPQ])(\d+)\s+(?:[^·]*?\s)?(\d+)\s*-\s*(\d+)/g;
         while ((m=re.exec(txt))!==null) cols.push([m[1]+m[2],Number(m[3]),Number(m[4])]);
         if (!cols.length) { const ht=txt.match(/\bHT\s+(\d+)\s*-\s*(\d+)/i); if (ht) cols.push(['1º',Number(ht[1]),Number(ht[2])]); }
+        if (!cols.length && ['volleyball','tabletennis','tennis','hockey'].includes(kind)) {
+          const rest=txt.slice(totalM.index+totalM[0].length); let sm; const sre=/\b(\d{1,2})\s*-\s*(\d{1,2})\b/g;
+          while ((sm=sre.exec(rest))!==null && cols.length<7) cols.push([String(cols.length+1),Number(sm[1]),Number(sm[2])]);
+        }
         return { teams, kind, cols, total:[Number(totalM[1]),Number(totalM[2])], period:'Final', info:{state:'post',periodLabel:'final'} };
       }
       function scoreBoardClockText(info) {
@@ -5036,7 +5079,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           return byLabel[label] ? Number(byLabel[label][idx+1]) : null;
         };
         const colsTemplate = 'minmax(64px,1fr) repeat('+labels.length+',minmax(28px,36px))';
-        let html = '<div class="bb-board"><div class="bb-league">'+escapeHtml(league)+'</div><div class="bb-clock">'+clockHtml+'</div>';
+        let html = '<div class="bb-board"><div class="bb-league">'+escapeHtml(league)+'</div><div class="bb-status">'+scoreBoardStatusHtml(op,dayKey,isFinal)+'</div><div class="bb-clock">'+clockHtml+'</div>';
         html += '<div class="bb-grid" style="grid-template-columns:'+colsTemplate+'"><div></div>'
           + labels.map((l)=>'<div class="bb-head'+(l===currentQ?' is-current':'')+(l==='T'?' is-total':'')+'">'+escapeHtml(l)+'</div>').join('');
         for (let idx=0; idx<2; idx++) {
@@ -5052,19 +5095,18 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (!board) return '';
         if (board.kind === 'basketball') return basketballBoardHtml(op, board, dayKey);
         const [teamA,teamB]=board.teams;
-        const abbrA=teamAbbrLabel(teamA,board.kind), abbrB=teamAbbrLabel(teamB,board.kind);
+        const isFinal = board.info && (board.info.state==='post' || board.info.periodLabel==='final') || board.period==='Final';
         const clock=scoreBoardClockText(board.info);
-        const periodHtml=escapeHtml(board.period)+(clock?' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'');
+        const extra = !isFinal && board.period && board.period!=='Ao vivo' ? escapeHtml(board.period)+(clock?' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'') : (clock?'<span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'');
         const headCols=board.cols.map((c)=>'<div class="sb-cell sb-head">'+escapeHtml(String(c[0]).replace(/^[SP]/,''))+'</div>').join('');
-        const row=(abbr,total,idx)=>{
-          const leader = board.total[idx] > board.total[1-idx];
+        const row=(team,total,idx)=>{
           const cells=board.cols.map((c)=>'<div class="sb-cell sb-num '+(Number(c[idx+1])>Number(c[2-idx])?'sb-win':'')+'">'+escapeHtml(String(c[idx+1]))+'</div>').join('');
-          return '<div class="sb-cell sb-team" title="'+escapeHtml(idx?teamB:teamA)+'">'+escapeHtml(abbr)+(leader?'<span class="sb-leader">&gt;</span>':'')+'</div>'+cells+'<div class="sb-cell sb-total">'+escapeHtml(String(total))+'</div>';
+          return '<div class="sb-cell sb-team" title="'+escapeHtml(team)+'"><span>'+escapeHtml(team)+'</span></div>'+cells+'<div class="sb-cell sb-total">'+escapeHtml(String(total))+'</div>';
         };
-        const gridCols='minmax(86px,1fr) repeat('+board.cols.length+',38px) 42px';
-        return '<div class="score-board"><div class="score-board-head"><span class="sb-league">'+escapeHtml(scoreBoardLeague(op.sport))+'</span><span class="sb-when">'+escapeHtml(scoreBoardWhen(op.gameTime,dayKey))+'</span></div>'
-          +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-period">'+periodHtml+'</div>'+headCols+'<div class="sb-cell sb-head">R</div>'
-          +row(abbrA,board.total[0],0)+row(abbrB,board.total[1],1)+'</div></div>';
+        const gridCols='minmax(0,1fr) repeat('+board.cols.length+',34px) 42px';
+        return '<div class="score-board"><div class="score-board-head">'+escapeHtml(scoreBoardLeague(op.sport))+'</div><div class="sb-status">'+scoreBoardStatusHtml(op,dayKey,isFinal,extra)+'</div>'
+          +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-head"></div>'+headCols+'<div class="sb-cell sb-head"></div>'
+          +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div></div>';
       }
       function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
         const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
