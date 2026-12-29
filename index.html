@@ -7705,13 +7705,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       const CAIXA_CONTAS_KEY = 'surebets_caixa_contas_v1';
       const CAIXA_RATES_KEY = 'surebets_caixa_rates_v1';
-      const CAIXA_MIGRATION_KEY = 'surebets_caixa_migration_20261228_v1';
+      const CAIXA_MIGRATION_KEY = 'surebets_caixa_migration_20261229_v1';
       const CAIXA_DEFAULT_RATES = { USD: 5.72, EUR: 6.19 };
       const CAIXA_DEFAULT_CONTAS = [
-        { id:'c1', conta:'BINANCE', moeda:'USD', valorOriginal:325, status:'' },
+        { id:'c1', conta:'BINANCE', moeda:'USD', valorOriginal:172, status:'' },
         { id:'c2', conta:'CONTA', moeda:'BRL', valorOriginal:1025, status:'' },
-        { id:'c3', conta:'METAMASK', moeda:'USD', valorOriginal:1263, status:'' },
-        { id:'c4', conta:'PS3838', moeda:'EUR', valorOriginal:2139, status:'' },
+        { id:'c3', conta:'METAMASK', moeda:'USD', valorOriginal:1551, status:'' },
+        { id:'c4', conta:'PS3838', moeda:'EUR', valorOriginal:1998, status:'' },
         { id:'c5', conta:'BETONLINE', moeda:'USD', valorOriginal:2449, status:'' },
         { id:'c6', conta:'WEIIS PEDRO', moeda:'USD', valorOriginal:497, status:'' },
         { id:'c7', conta:'EMPRESTIMO DAVID', moeda:'BRL', valorOriginal:10000, status:'' },
@@ -7720,15 +7720,15 @@ const updatedSnapshot = readFormLegsSnapshot();
         { id:'c10', conta:'BANCA RYAN', moeda:'USD', valorOriginal:418, status:'' },
         { id:'c11', conta:'RYAN DEVE', moeda:'USD', valorOriginal:366, status:'' },
         { id:'c12', conta:'GOATED', moeda:'USD', valorOriginal:104, status:'' },
-        { id:'c13', conta:'BCGAMES ALBERTCANSAS', moeda:'USD', valorOriginal:500, status:'' },
-        { id:'c14', conta:'VAVADA MARINELDA', moeda:'USD', valorOriginal:97, status:'' },
-        { id:'c15', conta:'OVERTIME', moeda:'USD', valorOriginal:619, status:'' },
+        { id:'c13', conta:'BCGAMES ALBERTCANSAS', moeda:'USD', valorOriginal:386, status:'' },
+        { id:'c14', conta:'VAVADA MARGARIDA', moeda:'USD', valorOriginal:243, status:'aposta' },
+        { id:'c15', conta:'OVERTIME', moeda:'USD', valorOriginal:658, status:'' },
         { id:'c16', conta:'DEVO NETO', moeda:'USD', valorOriginal:-116, status:'' }
       ];
       let caixaFilter = 'ALL';
       function caixaLoad() {
-        // Migração 28/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
-        // pelos valores do print de 28/12 (16 contas, total R$ 64.970,25 / US$ 11.358,44).
+        // Migração 29/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
+        // pelos valores do print de 29/12 ~11:11 (16 contas, total R$ 65.275,78 / US$ 11.411,85).
         try {
           if (!localStorage.getItem(CAIXA_MIGRATION_KEY)) {
             const contas = CAIXA_DEFAULT_CONTAS.map(c => ({ ...c }));
