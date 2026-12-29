@@ -4757,6 +4757,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function liveScoreKind(sport) {
         const t = normalizeTeamText(sport);
         if (/tenis de mesa|table tennis/.test(t)) return 'tabletennis';
+        if (/voleibol|volleyball|volei/.test(t)) return 'volleyball';
         if (/basquete|basketball|nba|wnba|wnbl|nbl|ncaa/.test(t)) return 'basketball';
         if (/futebol|soccer/.test(t)) return 'soccer';
         if (/hoquei|hockey|nhl|vhl|khl/.test(t)) return 'hockey';
@@ -4959,7 +4960,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           // mesa) ou o jogo acabou. Senao e o set em andamento.
           const closed = finished || !isLast || (kind === 'tennis'
             ? (Math.max(s.pa, s.pb) >= 6 && Math.abs(s.pa - s.pb) >= 2) || Math.max(s.pa, s.pb) === 7
-            : Math.max(s.pa, s.pb) >= 11 && Math.abs(s.pa - s.pb) >= 2);
+            : kind === 'volleyball'
+              ? Math.max(s.pa, s.pb) >= (s.n === 5 ? 15 : 25) && Math.abs(s.pa - s.pb) >= 2
+              : Math.max(s.pa, s.pb) >= 11 && Math.abs(s.pa - s.pb) >= 2);
           if (!closed) return 'S' + s.n + ' ' + s.pa + '-' + s.pb + '*';
           const winner = s.pa > s.pb ? nameA : nameB;
           return 'S' + s.n + ' ' + winner + ' ' + s.pa + '-' + s.pb;
@@ -5000,7 +5003,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           else if (set) when = 'set ' + set[1];
           else if (desc && !/inprogress|live/i.test(desc)) when = desc;
         }
-        const isSetSport = wanted.kind === 'tabletennis' || wanted.kind === 'tennis';
+        const isSetSport = wanted.kind === 'tabletennis' || wanted.kind === 'tennis' || wanted.kind === 'volleyball';
         const labelA = isSetSport ? playerShortLabel(wanted.teams[0]) : shortTeamLabel(wanted.teams[0]);
         const labelB = isSetSport ? playerShortLabel(wanted.teams[1]) : shortTeamLabel(wanted.teams[1]);
         const scorePart = labelA + ' ' + scoreA + ' x ' + scoreB + ' ' + labelB;
@@ -5094,8 +5097,27 @@ const updatedSnapshot = readFormLegsSnapshot();
           const detail = [when || periodLabel, 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
           return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:'in', eventId:String(ev?.id||''), periodLabel: when || periodLabel, clockSec: null, running: false };
         }
-        const detail = [when, setsText].filter(Boolean).join(' · ');
-        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
+        // Voleibol: soma os pontos de todos os sets por time (mercado
+        // de pontos do time, ex. Rottenburg 58.5, decide por essa soma,
+        // nao pelos sets vencidos em scores).
+        let setPoints = null;
+        let pointsText = '';
+        if (wanted.kind === 'volleyball') {
+          const aScore = direct ? ev.homeScore : ev.awayScore;
+          const bScore = direct ? ev.awayScore : ev.homeScore;
+          let pa = 0, pb = 0, has = false;
+          for (let i = 1; i <= 5; i++) {
+            if (typeof aScore?.['period' + i] === 'number' && typeof bScore?.['period' + i] === 'number') {
+              pa += aScore['period' + i]; pb += bScore['period' + i]; has = true;
+            }
+          }
+          if (has) {
+            setPoints = [pa, pb];
+            pointsText = 'pontos ' + labelA + ' ' + pa + ' · ' + labelB + ' ' + pb;
+          }
+        }
+        const detail = [when, setsText, pointsText].filter(Boolean).join(' · ');
+        return { text: scorePart + (detail ? ' · ' + detail : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], setPoints, state:when==='final'?'post':'in', eventId:String(ev?.id||''), periodLabel: when, clockSec: null, running: false };
       }
 
       // ScoreBeat leagues/{id}/matches: days[].matches[] com home/away,
@@ -5657,6 +5679,32 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         if (scores) {
           const norm = normalizeTeamText(op.market || '');
+          // Voleibol pontos de UM time: decide pela soma dos pontos nos
+          // sets (info.setPoints), nunca pelos sets vencidos.
+          if (liveScoreKind(op.sport) === 'volleyball' && Array.isArray(info.setPoints) && /pontos/.test(norm)) {
+            const lm = String(op.market || '').match(/(\d+(?:[.,]\d+)?)/);
+            if (lm) {
+              const line = parseFloat(lm[1].replace(',', '.'));
+              const teams = splitMatchTeams(op.match) || [];
+              let side = /2\s*[ºo]?\s*time|segundo time/.test(norm) ? 1
+                : /1\s*[ºo]?\s*time|primeiro time/.test(norm) ? 0 : -1;
+              if (side < 0 && teams.length === 2) {
+                const s0 = teamNameScore(teams[0], [op.market]);
+                const s1 = teamNameScore(teams[1], [op.market]);
+                if (s0 !== s1) side = s0 > s1 ? 0 : 1;
+              }
+              if (side >= 0) {
+                const pts = info.setPoints[side];
+                const overIdx = legs.findIndex(l=>legDirection(l)==='over' || /\bacima\b|\bmais\b/.test(normalizeTeamText(l.selection)));
+                const underIdx = legs.findIndex(l=>legDirection(l)==='under' || /\babaixo\b|\bmenos\b/.test(normalizeTeamText(l.selection)));
+                const teamLabel = teams[side] || ('time ' + (side + 1));
+                if (pts > line && overIdx >= 0) return { legIndex:overIdx, detail:teamLabel + ' já tem ' + pts + ' pontos (linha ' + String(line).replace('.',',') + ')' };
+                if (final && pts < line && underIdx >= 0) return { legIndex:underIdx, detail:teamLabel + ' fechou com ' + pts + ' pontos (linha ' + String(line).replace('.',',') + ')' };
+                if (final && pts === line) return { void:true, detail:teamLabel + ' fechou exatamente na linha ' + String(line).replace('.',',') };
+                return null;
+              }
+            }
+          }
           const lineM = norm.match(/(\d+(?:[.,]\d+)?)/);
           if (/total/.test(norm) && lineM) {
             const line = parseFloat(lineM[1].replace(',','.')); const total = scores[0]+scores[1];
@@ -5792,7 +5840,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             // (ou 20s), mostra fallback e o botao destrava nova tentativa.
             const isFinalTarget = el.getAttribute('data-final-score') === '1';
             label.textContent = text || ((missedAt || (triedAt && Date.now() - triedAt > 20000))
-              ? (isFinalTarget ? 'resultado final indisponível na fonte · toque Recarregar' : 'placar indisponível na fonte · toque Recarregar')
+              ? (isFinalTarget ? 'buscando resultado final nas fontes reserva…' : 'buscando placar nas fontes reserva…')
               : (isFinalTarget ? 'buscando resultado final…' : 'buscando placar…'));
           }
           el.style.display = ''; // sempre visivel: confirma que esta buscando
@@ -5993,9 +6041,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             mma: ['mma/ufc'],
             tennis: ['tennis/atp', 'tennis/wta'],
             tabletennis: [],
+            volleyball: [],
             other: [],
           };
-          const SOFA_SLUGS = { basketball: 'basketball', soccer: 'football', hockey: 'ice-hockey', tennis: 'tennis', tabletennis: 'table-tennis', mma: 'mma', baseball: 'baseball', football: 'american-football' };
+          const SOFA_SLUGS = { basketball: 'basketball', soccer: 'football', hockey: 'ice-hockey', tennis: 'tennis', tabletennis: 'table-tennis', volleyball: 'volleyball', mma: 'mma', baseball: 'baseball', football: 'american-football' };
           const sources = [];
           for (const kind of kinds) {
             let paths = ESPN_PATHS[kind] || [];
@@ -6029,6 +6078,14 @@ const updatedSnapshot = readFormLegsSnapshot();
               // api. da 403 anti-bot e proxy tambem toma 403. .ro reserva.
               sources.push({ url: 'https://www.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 3 });
               sources.push({ url: 'https://www.sofascore.ro/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 2 });
+              // Voleibol nao tem ESPN/Flashscore mapeado: reservas via
+              // proxy p/ nao ficar preso em "indisponivel" se www/.ro
+              // tomarem 403 anti-bot no aparelho (29/12/2026).
+              if (kind === 'volleyball') {
+                const inner = 'https://www.sofascore.com/api/v1/sport/volleyball/events/live';
+                sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1 });
+                sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1 });
+              }
             }
             // Flashscore feed via proxy (x-fsign; preflight direto sem
             // ACAO). Sport 25=tenis de mesa, 2=tenis, 4=hockey (cobre
@@ -6079,6 +6136,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       // Timer sempre ativo: a cada 15s busca placar novo e pinta o DOM
       // direto, sem F5, sem depender de render ou de aba visivel.
       setInterval(() => refreshLiveScores(false), 15000);
+      // Placar que falhou num ciclo: re-tenta em 5s nas fontes reserva
+      // sozinho, sem esperar o ciclo de 15s nem o usuario tocar nada.
+      setInterval(() => { if (Object.keys(liveScoreMissedAtByMatch).length) refreshLiveScores(false); }, 5000);
       setTimeout(() => refreshLiveScores(true), 1000);
       setInterval(paintLiveScores, 5000); // fallback aparece mesmo com fetch pendurado
       document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveScores(false); });
