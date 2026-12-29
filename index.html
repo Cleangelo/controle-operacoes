@@ -375,9 +375,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
       nav[aria-label="Abas principais"] { display: grid !important; grid-template-columns: 1.02fr 1.42fr .72fr !important; gap: 4px; }
       nav[aria-label="Abas principais"] button { min-height: 44px; font-size: 9px !important; border-radius: 11px; padding: 6px 2px !important; min-width: 0; }
       #calendar-section { padding: 10px 12px !important; border-radius: 12px !important; }
-      #calendar-section select { min-height: 34px; font-size: 12px !important; padding: 4px 6px !important; }
-      #toggle-calendar-btn { min-height: 28px !important; }
-      #month-tabs, #day-tabs { flex-wrap: nowrap; min-width: 0; }
       #currency-summary-grid { gap: 10px !important; }
       #currency-summary-grid > div { padding: 12px !important; border-radius: 14px !important; }
       #ops-search-row { gap: 10px !important; }
@@ -897,8 +894,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       <button type="button" class="tab-undo-btn" data-undo-tab="operacoes" title="Desfazer última alteração desta aba (Ctrl+Z)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer<span class="tab-undo-count"></span></button>
     </div>
 
-    <!-- Navegação por Mês e Dia (13/12/2026 até 31/12/2027) -->
-    <section id="calendar-section" aria-label="Navegação por mês e dia" class="glass-card border border-[#3a4a5c] rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 transition-all">
+    <!-- Data das operações: só a pílula principal clicável altera a data -->
+    <section id="calendar-section" aria-label="Data das operações" class="glass-card border border-[#3a4a5c] rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 transition-all">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <span id="active-day-pill" role="button" tabindex="0" aria-label="Alterar data" class="relative flex w-full items-center gap-1.5 min-w-0 rounded-full border border-[#5b7a94] bg-[#2b3d50] px-3 py-1 shadow-sm cursor-pointer hover:bg-[#31465c] active:bg-[#354d63] focus:outline-none focus:ring-2 focus:ring-[#9fd8c9]/70" title="Clique ou toque para alterar a data">
@@ -909,15 +906,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
             <input id="active-day-picker" type="date" min="2026-10-01" max="2027-12-31" aria-label="Alterar data" tabindex="-1" class="absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer" style="font-size:16px">
           </span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <div id="active-period-badge" class="hidden text-[10px] text-[#ffffff]/70 tabular-nums">13/12/2026 a 31/12/2027</div>
-          <button id="toggle-calendar-btn" type="button" class="px-2 py-1 rounded-md border border-[#3a4a5c] text-[11px] font-medium text-[#ffffff] hover:text-white hover:border-[#52677e] transition cursor-pointer whitespace-nowrap">Ocultar ajustes</button>
-        </div>
-      </div>
-
-      <div id="calendar-controls" class="flex items-center gap-2">
-        <div id="month-tabs" class="flex items-center gap-1.5 flex-1 min-w-0"></div>
-        <div id="day-tabs" class="flex items-center gap-1.5 flex-[1.4] min-w-0"></div>
       </div>
     </section>
 
@@ -2822,39 +2810,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
       function renderCalendarTabs() {
-        const monthTabsEl = document.getElementById('month-tabs');
-        const dayTabsEl = document.getElementById('day-tabs');
+        // Sem seletores secundários de mês/dia: só atualiza o título da
+        // pílula principal e o valor do seletor nativo invisível dela.
         const headingEl = document.getElementById('active-day-heading');
-        if (!monthTabsEl || !dayTabsEl) return;
-
-        const monthsMap = new Map();
-        ALL_CALENDAR_DAYS.forEach((d) => {
-          const mk = toMonthKey(d);
-          if (!monthsMap.has(mk)) {
-            monthsMap.set(mk, d);
-          }
-        });
-
-        monthTabsEl.innerHTML = `<label class="text-[11px] text-[#ffffff]/80 whitespace-nowrap" for="month-select">Mês</label>
-          <select id="month-select" class="bg-[#212e3c] text-[#ffffff] border border-[#3a4a5c] rounded-md px-2 py-1 text-[11px] font-medium cursor-pointer focus:outline-none focus:border-[#ffffff]/60 w-full min-w-0">` +
-          Array.from(monthsMap.entries())
-            .map(([mk, sampleDate]) => `<option value="${mk}"${mk === selectedMonthKey ? ' selected' : ''}>${escapeHtml(formatMonthTabLabel(sampleDate))}</option>`)
-            .join('') +
-          `</select>`;
-
-        const daysInMonth = ALL_CALENDAR_DAYS.filter((d) => toMonthKey(d) === selectedMonthKey);
-        dayTabsEl.innerHTML = `<label class="text-[11px] text-[#ffffff]/80 whitespace-nowrap" for="day-select">Dia</label>
-          <select id="day-select" class="bg-[#212e3c] text-[#ffffff] border border-[#3a4a5c] rounded-md px-2 py-1 text-[11px] font-medium cursor-pointer focus:outline-none focus:border-[#ffffff]/60 w-full min-w-0">` +
-          daysInMonth
-            .map((d) => {
-              const dk = toDateKey(d);
-              const count = (operationsByDay[dk] || []).length;
-              const suffix = count > 0 ? ` (${count} ${count === 1 ? 'operação' : 'operações'})` : '';
-              return `<option value="${dk}"${dk === selectedDateKey ? ' selected' : ''}>${escapeHtml(formatDayTabLabel(d))}${suffix}</option>`;
-            })
-            .join('') +
-          `</select>`;
-
         const currentObj = ALL_CALENDAR_DAYS.find((d) => toDateKey(d) === selectedDateKey) || CALENDAR_START;
         if (headingEl) {
           headingEl.textContent = formatFullDatePt(currentObj);
@@ -6242,48 +6200,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
       });
 
-      const toggleCalendarBtn = document.getElementById('toggle-calendar-btn');
-      function applyCalendarCollapsed(collapsed) {
-        const section = document.getElementById('calendar-section');
-        const monthTabs = document.getElementById('month-tabs');
-        const dayTabs = document.getElementById('day-tabs');
-        const controls = document.getElementById('calendar-controls');
-        const badge = document.getElementById('active-period-badge');
-        const heading = document.getElementById('active-day-heading');
-        if (controls) controls.classList.toggle('hidden', collapsed);
-        if (monthTabs) monthTabs.classList.toggle('hidden', collapsed);
-        if (dayTabs) dayTabs.classList.toggle('hidden', collapsed);
-        if (badge) badge.classList.add('hidden');
-        if (section) {
-          section.classList.toggle('space-y-2', !collapsed);
-        }
-        if (heading) {
-          heading.className = collapsed
-            ? 'text-sm sm:text-base font-bold text-white truncate min-w-0'
-            : 'text-xs sm:text-sm font-semibold text-[#ffffff] truncate min-w-0';
-        }
-        if (toggleCalendarBtn) toggleCalendarBtn.textContent = collapsed ? 'Mostrar ajustes' : 'Ocultar ajustes';
-        try { localStorage.setItem('surebets_calendar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
-      }
-      if (toggleCalendarBtn) {
-        let collapsed = false;
-        try { collapsed = localStorage.getItem('surebets_calendar_collapsed') === '1'; } catch (e) {}
-        applyCalendarCollapsed(collapsed);
-        toggleCalendarBtn.addEventListener('click', () => {
-          collapsed = !collapsed;
-          applyCalendarCollapsed(collapsed);
-        });
-        const calendarSection = document.getElementById('calendar-section');
-        if (calendarSection) {
-          calendarSection.style.cursor = 'pointer';
-          calendarSection.addEventListener('click', (e) => {
-            if (e.target.closest('button, select, input, a, label')) return;
-            collapsed = !collapsed;
-            applyCalendarCollapsed(collapsed);
-          });
-        }
-      }
-
       const statusFilterEl = document.getElementById('status-filter');
       function paintStatusFilter() {
         if (!statusFilterEl) return;
@@ -6489,35 +6405,6 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       setInterval(tickCountdowns, 1000);
       tickCountdowns();
-
-
-      const monthTabsContainer = document.getElementById('month-tabs');
-      const dayTabsContainer = document.getElementById('day-tabs');
-      if (monthTabsContainer) {
-        monthTabsContainer.addEventListener('change', (e) => {
-          const btn = e.target.closest('#month-select');
-          if (!btn) return;
-          const mk = btn.value;
-          if (!mk) return;
-          selectedMonthKey = mk;
-          const firstDayInMonth = ALL_CALENDAR_DAYS.find((d) => toMonthKey(d) === mk);
-          if (firstDayInMonth) {
-            selectCalendarDay(toDateKey(firstDayInMonth));
-          } else {
-            renderCalendarTabs();
-          }
-        });
-      }
-      if (dayTabsContainer) {
-        dayTabsContainer.addEventListener('change', (e) => {
-          const btn = e.target.closest('#day-select');
-          if (!btn) return;
-          const dk = btn.value;
-          if (dk) {
-            selectCalendarDay(dk);
-          }
-        });
-      }
 
 
       // --- Cálculo baseado na caixa de seleção (radio/checkbox) da coluna C por moeda/perna ---
