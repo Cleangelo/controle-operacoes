@@ -1989,7 +1989,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261228-al-orthodoxi-al-nasr', match:'AL Orthodoxi (W) – Al Nasr (W)', sport:'Futebol / Jordânia - Liga Feminina', market:'AL Orthodoxi vence x Al Nasr +0.5 (empate bate na Pinnacle) — final 4-1, bateu na Vavada', gameTime:'28/12 11:30', gamePhase:'auto', surebetPct:3.65, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'AL Orthodoxi (W) 4 x 1 Al Nasr (W) · final · HT 3-0', legs:[
             { id:'l1', house:'Vavada', selection:'AL Orthodoxi (W) vence', odd:1.818, stake:200.00, currency:'USD', profit:12.81, profitCurrency:'USD' },
             { id:'l2', house:'Pinnacle', selection:'Al Nasr (W) +0.5', odd:2.4112, stake:141.13, currency:'EUR', profit:11.98, profitCurrency:'EUR' } ] },
-          { id:'op-20261228-tarleton-west-florida-total', match:'Tarleton State Texans – West Florida Argonauts', sport:'Basquete / NCAA', market:'Total 132.5 pontos (incl. prorrogação)', gameTime:'28/12 22:00', gamePhase:'auto', surebetPct:3.56, status:'pendente', legs:[
+          { id:'op-20261228-tarleton-west-florida-total', match:'Tarleton State Texans – West Florida Argonauts', sport:'Basquete / NCAA', market:'Total 132.5 pontos (incl. prorrogação) — final 77-70, total 147, bateu over na BC.Game', gameTime:'28/12 22:00', gamePhase:'auto', surebetPct:3.56, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'Tarleton State Texans 77 x 70 West Florida Argonauts · final · total 147 pontos · HT 33-38', legs:[
             { id:'l1', house:'BC.Game', selection:'Acima 132.5 pontos (incl. prorrogação)', odd:1.410, stake:236.43, currency:'USD', profit:11.46, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Abaixo 132.5 pontos (incl. prorrogação)', odd:3.900, stake:80.00, currency:'EUR', profit:10.72, profitCurrency:'EUR' } ] },
           { id:'op-20261228-jamal-murray-assist-q1', match:'Denver Nuggets – Minnesota Timberwolves', sport:'Basquete / NBA', market:'Jamal Murray assistências 1.5 no 1º quarto — jogo 29/12 00:30, pega em 28/12', gameTime:'29/12 00:30', gamePhase:'auto', surebetPct:9.15, status:'pendente', legs:[
@@ -2735,6 +2735,27 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_orthodoxi_20261228_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 28/12: Tarleton State 77-70 West Florida final
+        // (HT 33-38), total 147 > 132.5, bateu over na BC.Game.
+        // Grava market/finalScore na operação já salva no navegador.
+        let tarletonFinalApplied = false;
+        try { tarletonFinalApplied = localStorage.getItem('surebets_finalscore_tarleton_20261228_v1') === '1'; } catch (e) {}
+        if (!tarletonFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261228-tarleton-west-florida-total') {
+                op.market = 'Total 132.5 pontos (incl. prorrogação) — final 77-70, total 147, bateu over na BC.Game';
+                op.finalScore = 'Tarleton State Texans 77 x 70 West Florida Argonauts · final · total 147 pontos · HT 33-38';
+                op.status = 'concluida';
+                op.winnerHouse = 'BC.Game';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_tarleton_20261228_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
