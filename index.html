@@ -2031,7 +2031,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-ryan-rollins-assistencias', match:'Oklahoma City Thunder – Milwaukee Bucks', sport:'Basquete / NBA', market:'Ryan Rollins assistências 5.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:3.89, status:'pendente', legs:[
             { id:'l1', house:'Overtime Markets', selection:'Ryan Rollins acima 5.5 assistências (incl. prorrogação)', odd:2.699, stake:68.22, currency:'USD', profit:6.89, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Ryan Rollins abaixo 5.5 assistências (incl. prorrogação)', odd:1.689, stake:4908.00, currency:'UAH', profit:310.22, profitCurrency:'UAH' } ] },
-          { id:'op-20261229-sisu-yliniemi-pontos', match:'HPK Hämeenlinna – TPS Turku', sport:'Hóquei no gelo / Finlândia - Liga', market:'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação)', gameTime:'29/12 13:30', gamePhase:'auto', surebetPct:5.41, status:'pendente', legs:[
+          { id:'op-20261229-sisu-yliniemi-pontos', match:'HPK Hämeenlinna – TPS Turku', sport:'Hóquei no gelo / Finlândia - Liga', market:'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação) — 1 gol + 0 assistências = 1 ponto, bateu 1+ na BC.Game (HPK 3-5 TPS)', gameTime:'29/12 13:30', gamePhase:'auto', surebetPct:5.41, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:0, finalScore:'HPK Hämeenlinna 3 x 5 TPS Turku · final · Sisu Yliniemi 1 gol + 0 assistências = 1 ponto', legs:[
             { id:'l1', house:'BC.Game', selection:'Sisu Yliniemi total 1+ ponto (gols + assistências, incl. prorrogação)', odd:3.000, stake:65.00, currency:'USD', profit:10.00, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Sisu Yliniemi abaixo 0.5 pontos (gols + assistências, incl. prorrogação)', odd:1.625, stake:120.00, currency:'USD', profit:10.00, profitCurrency:'USD' } ] },
           { id:'op-20261229-stephon-castle-roubos', match:'Memphis Grizzlies – San Antonio Spurs', sport:'Basquete / NBA', market:'Stephon Castle roubos de bola 1.5 (incl. prorrogação)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:6.94, status:'pendente', legs:[
@@ -2185,6 +2185,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261228-jamal-murray-assist-q1': { house: 'Overtime Markets', legIndex: 0 },
           'op-20261228-oso-ighodaro-rebotes': { house: 'Vavada', legIndex: 1 },
           'op-20261228-oso-ighodaro-rebotes-2': { house: 'Vavada', legIndex: 1 },
+          'op-20261229-sisu-yliniemi-pontos': { house: 'BC.Game', legIndex: 0 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2848,6 +2849,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_oso_20261228_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 29/12: HPK 3-5 TPS final, Sisu Yliniemi 1 gol
+        // (rede vazia aos 58:49) + 0 assistências = 1 ponto, bateu 1+ na BC.Game.
+        let yliniemiFinalApplied = false;
+        try { yliniemiFinalApplied = localStorage.getItem('surebets_finalscore_yliniemi_20261229_v1') === '1'; } catch (e) {}
+        if (!yliniemiFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-sisu-yliniemi-pontos') {
+                op.market = 'Sisu Yliniemi pontos (gols + assistências) 0.5 (incl. prorrogação) — 1 gol + 0 assistências = 1 ponto, bateu 1+ na BC.Game (HPK 3-5 TPS)';
+                op.finalScore = 'HPK Hämeenlinna 3 x 5 TPS Turku · final · Sisu Yliniemi 1 gol + 0 assistências = 1 ponto';
+                op.status = 'concluida';
+                op.winnerHouse = 'BC.Game';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_yliniemi_20261229_v1', '1'); } catch (e) {}
         }
 
         // Unifica Pinnacle888 como Pinnacle (mesma casa) nas operações já
