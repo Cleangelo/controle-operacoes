@@ -232,6 +232,20 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .score-board .sb-leader { color:#dbe5ef; font-weight:900; margin-left:6px; }
     .score-board .sb-clock { color:#fca5a5; font-weight:800; }
     .score-board-fallback { padding:6px 9px; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
+    /* Basquete estilo Euroliga: liga e relogio centralizados, quarters
+       em caixinhas brancas, INT/T e quarter atual em amarelo. */
+    .bb-board { margin-top:6px; background:#232b34; border:1px solid #3d4a59; border-radius:12px; padding:8px 10px 10px; color:#e5edf5; font-variant-numeric:tabular-nums; max-width:100%; box-sizing:border-box; }
+    .bb-league { text-align:center; color:#c7d2de; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bb-clock { text-align:center; color:#fff; font-size:22px; font-weight:900; line-height:1.15; margin:1px 0 7px; }
+    .bb-clock .sb-clock { color:#fff; }
+    .bb-grid { display:grid; gap:4px; align-items:center; }
+    .bb-head { color:#aeb9c6; font-size:10.5px; font-weight:800; text-align:center; letter-spacing:.03em; }
+    .bb-head.is-current, .bb-head.is-total { color:#facc15; }
+    .bb-team { color:#fff; font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:4px; }
+    .bb-cell { background:#f4f6f8; color:#1c2733; border-radius:5px; min-height:24px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; padding:2px 1px; box-sizing:border-box; }
+    .bb-cell.is-empty { background:rgba(255,255,255,.16); }
+    .bb-cell.is-total { color:#b45309; background:#fef9c3; font-weight:900; }
+    .bb-cell.is-int { background:#e2e8f0; }
     @keyframes decided-pulse { 0%,100% { opacity:1; transform:scale(1); filter:brightness(1); } 50% { opacity:.86; transform:scale(1.015); filter:brightness(1.28); } }
     /* Saldos detalhados: cards que cabem no celular, sem tabela estendida */
     .caixa-detail-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -4943,8 +4957,46 @@ const updatedSnapshot = readFormLegsSnapshot();
         const remaining = Math.max(0, info.clockSec - (Date.now()-anchorAt)/1000);
         return Math.floor(remaining/60)+':'+String(Math.floor(remaining%60)).padStart(2,'0');
       }
+      function basketballBoardHtml(op, board, dayKey) {
+        const leagueRaw = scoreBoardLeague(op.sport);
+        const league = /euroleague|euroliga/i.test(leagueRaw+' '+op.sport) ? 'Euroliga'
+          : /\bnba\b/i.test(op.sport) ? 'NBA'
+          : /\bwnba\b/i.test(op.sport) ? 'WNBA'
+          : /\bncaa\b/i.test(op.sport) ? 'NCAA' : leagueRaw;
+        const info = board.info || {};
+        const isFinal = info.state==='post' || info.periodLabel==='final' || board.period==='Final';
+        const clock = scoreBoardClockText(info);
+        const periodLabel = isFinal ? 'Final'
+          : /intervalo/i.test(String(info.periodLabel||'')) ? 'Intervalo'
+          : (String(info.periodLabel||'').match(/^(OT\d*|Q\d)/)||[])[1] || board.period;
+        const clockHtml = escapeHtml(periodLabel) + (!isFinal && clock ? ' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>' : '');
+        const byLabel = {};
+        for (const c of board.cols) byLabel[String(c[0]).toUpperCase()] = c;
+        const hasPartials = ['Q1','Q2','Q3','Q4'].some((q)=>byLabel[q]);
+        const otLabels = board.cols.map((c)=>String(c[0]).toUpperCase()).filter((l)=>/^OT/.test(l));
+        const labels = hasPartials ? ['Q1','Q2','INT','Q3','Q4',...otLabels,'T'] : ['T'];
+        const currentQ = isFinal ? '' : ((String(info.periodLabel||'').match(/^(Q\d|OT\d*)/)||[])[1] || '');
+        const valueFor = (label, idx) => {
+          if (label==='T') return board.total[idx];
+          if (label==='INT') return (byLabel.Q1 && byLabel.Q2) ? Number(byLabel.Q1[idx+1])+Number(byLabel.Q2[idx+1]) : null;
+          return byLabel[label] ? Number(byLabel[label][idx+1]) : null;
+        };
+        const colsTemplate = 'minmax(74px,1.5fr) repeat('+labels.length+',minmax(30px,1fr))';
+        let html = '<div class="bb-board"><div class="bb-league">'+escapeHtml(league)+'</div><div class="bb-clock">'+clockHtml+'</div>';
+        html += '<div class="bb-grid" style="grid-template-columns:'+colsTemplate+'"><div></div>'
+          + labels.map((l)=>'<div class="bb-head'+(l===currentQ?' is-current':'')+(l==='T'?' is-total':'')+'">'+escapeHtml(l)+'</div>').join('');
+        for (let idx=0; idx<2; idx++) {
+          html += '<div class="bb-team" title="'+escapeHtml(board.teams[idx])+'">'+escapeHtml(shortTeamLabel(board.teams[idx]))+'</div>'
+            + labels.map((l)=>{
+                const v=valueFor(l,idx);
+                return '<div class="bb-cell'+(v===null?' is-empty':'')+(l==='T'?' is-total':'')+(l==='INT'?' is-int':'')+'">'+(v===null?'':escapeHtml(String(v)))+'</div>';
+              }).join('');
+        }
+        return html + '</div></div>';
+      }
       function scoreBoardHtml(op, board, dayKey) {
         if (!board) return '';
+        if (board.kind === 'basketball') return basketballBoardHtml(op, board, dayKey);
         const [teamA,teamB]=board.teams;
         const abbrA=teamAbbrLabel(teamA,board.kind), abbrB=teamAbbrLabel(teamB,board.kind);
         const clock=scoreBoardClockText(board.info);
@@ -5933,7 +5985,15 @@ const updatedSnapshot = readFormLegsSnapshot();
         const isFinal = info.state === 'post' || info.periodLabel === 'final' || /· final(?: ·|$)/.test(info.text || '');
         if (!isFinal || op.status === 'empate') return false;
         let changed = false;
-        if (info.text && op.finalScore !== info.text) { op.finalScore = info.text; changed = true; }
+        if (info.text) {
+          // Persiste parciais junto do final pra tabela de placar
+          // continuar completa ao reabrir (Q1 30-25 · P1 1-0 · S1 25-16).
+          let finalText = info.text;
+          if (Array.isArray(info.boardCols) && info.boardCols.length && !/\b[SPQ]\d+\s+(?:[^·]*?\s)?\d+\s*-\s*\d+/.test(finalText)) {
+            finalText += ' · ' + info.boardCols.map((c)=>c[0]+' '+c[1]+'-'+c[2]).join(' · ');
+          }
+          if (op.finalScore !== finalText) { op.finalScore = finalText; changed = true; }
+        }
         if (op.status !== 'concluida') {
           const res = evaluateDecided(op, info);
           if (!res && parsePlayerProp(op)) return changed;
