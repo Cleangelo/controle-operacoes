@@ -337,6 +337,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
       .next-op-modal-body { padding: 16px; }
     }
 
+    /* Overlay de uma operacao: clicar em qualquer lugar da caixa da
+       operacao (exceto controles ja clicaveis: status, editar, excluir,
+       casa vencedora) sobe esta caixa centralizada so com ela.
+       z-index acima de Por casa (70) e "ver todas" (80); seta do topo (45)
+       fica abaixo. Centralizada no PC e no celular. */
+    #operations-tbody tr[data-op-row-id] { cursor: pointer; }
+    #op-detail-modal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(0,0,0,.72); }
+    #op-detail-modal.hidden { display: none !important; }
+    .op-detail-panel { width: min(560px, 100%); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #52677e; border-radius: 16px; animation: next-op-rise .18s ease-out; }
+    .op-detail-body { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .op-detail-leg { border: 1px solid rgba(67,86,107,.75); border-radius: 12px; background: rgba(33,46,60,.72); padding: 10px 12px; }
+    .op-detail-leg.is-winner { border-color: rgba(74,222,128,.65); box-shadow: inset 3px 0 0 #4ade80; }
+    .op-detail-leg.is-loser { opacity: .72; }
+    @media (min-width: 641px) {
+      #op-detail-modal { padding: 20px; }
+      .op-detail-panel { max-height: 90dvh; border-radius: 18px; }
+      .op-detail-body { padding: 16px; }
+    }
+
     /* Seta flutuante pra voltar ao topo: canto superior direito, aparece
        quando a pagina esta rolada pra baixo. z-index abaixo dos modais/
        overlay (50-80), acima do conteudo e do sticky das CASAS (40). */
@@ -953,6 +972,22 @@ Check your Browserslist config to be sure that your targets are set up correctly
         </div>
         <div id="next-op-modal-body" class="next-op-modal-body"></div>
         <div id="next-op-modal-footer" class="hidden px-4 sm:px-5 py-3 border-t border-[#3a4a5c] text-[11px] text-[#ffffff]/75"></div>
+      </div>
+    </div>
+
+    <!-- Overlay de uma operacao: caixa centralizada so com ela -->
+    <div id="op-detail-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="op-detail-title">
+      <div class="op-detail-panel glass-card">
+        <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-4 border-b border-[#3a4a5c]">
+          <div class="min-w-0">
+            <div id="op-detail-title" class="text-base font-bold text-[#ffffff] break-words">Operação</div>
+            <div id="op-detail-subtitle" class="text-xs text-[#ffffff]/85 mt-0.5"></div>
+          </div>
+          <button id="op-detail-close" type="button" title="Fechar (Esc)" aria-label="Fechar operação" class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#3a4a5c] text-[#ffffff] hover:bg-[#2b3b4d] cursor-pointer">
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="op-detail-body" class="op-detail-body"></div>
       </div>
     </div>
 
@@ -6141,9 +6176,190 @@ const updatedSnapshot = readFormLegsSnapshot();
       window.addEventListener('resize', updateBackToTopButton);
       updateBackToTopButton();
 
+      // ===== Overlay de uma operacao (clique na caixa da operacao) =====
+      // Clicar em qualquer lugar do card abre esta caixa centralizada so
+      // com aquela operacao. Controles ja clicaveis (status, editar,
+      // excluir, casa vencedora) executam so a acao deles, sem abrir.
+      let opDetailOpenId = null;
+      let opDetailDayKey = null;
+      let opDetailPrevBodyOverflow = null;
+      let opDetailPrevHtmlOverflow = null;
+      let opDetailReturnFocus = null;
+
+      function opDetailDateLabel(op) {
+        const raw = String(op?.gameTime ?? '').trim();
+        const day = String(opDetailDayKey || selectedDateKey || '');
+        const dm = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const dayLabel = dm ? (dm[3] + '/' + dm[2] + '/' + dm[1]) : '';
+        if (!raw) return dayLabel ? dayLabel + ' · horário a definir' : 'horário a definir';
+        if (/^\d{1,2}\/\d{1,2}/.test(raw)) return raw;
+        return dayLabel ? dayLabel + ' · ' + raw : raw;
+      }
+
+      function opDetailBodyHtml(op, opNumber) {
+        const state = opVisualState(op);
+        const sched = getGameScheduleBadgeInfo(op);
+        const winner = operationWinnerState(op);
+        const awaitingFinal = op.status !== 'concluida' && op.status !== 'empate'
+          && sched && sched.state === 'finalizado';
+        const meta = [op.sport, op.market].filter(Boolean).join(' · ');
+        const pct = typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct)
+          ? formatAmount(op.surebetPct) + '%' : '';
+
+        let scoreHtml = '';
+        if (sched && sched.state === 'ao_vivo') {
+          scoreHtml = `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-live-op-id="${escapeHtml(op.id || '')}" class="inline-flex items-center gap-1.5 text-[13px] font-bold text-white tabular-nums"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando placar…')}</span>${sched.startTs ? `<span data-live-elapsed="${sched.startTs}" class="text-[11px] font-bold text-white/85 tabular-nums">${formatElapsedText(sched.startTs)}</span>` : ''}</div>`;
+        } else if (op.status === 'empate') {
+          scoreHtml = `<div class="text-[13px] font-bold text-amber-300">VOID · reembolsado</div>`;
+        } else if ((op.status === 'concluida' || awaitingFinal) && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)) {
+          scoreHtml = op.finalScore
+            ? `<div class="text-[13px] font-bold text-white tabular-nums">Resultado: ${escapeHtml(op.finalScore)}</div>`
+            : `<div data-live-score-match="${escapeHtml(op.match)}" data-live-score-sport="${escapeHtml(op.sport || '')}" data-live-score-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" data-live-score-game-time="${escapeHtml(op.gameTime || '')}" data-final-score="1" class="text-[13px] font-bold text-white tabular-nums">Resultado: <span data-live-score-text>${escapeHtml(liveScoreTextForMatch(op.match) || 'buscando resultado final…')}</span></div>`;
+        }
+
+        const countdownHtml = sched && sched.state === 'agendado' && sched.startTs
+          ? `<div class="inline-flex items-baseline gap-1.5"><span class="text-[11px] font-bold text-yellow-300">começa em</span><span data-countdown="${sched.startTs}" class="text-[15px] font-bold text-yellow-300 tabular-nums">${formatCountdownText(sched.startTs)}</span><span class="text-[11px] font-bold text-white tabular-nums">· ${escapeHtml(sched.startLabel || '')}</span></div>`
+          : '';
+        const decidedHtml = (sched && (sched.state === 'ao_vivo' || awaitingFinal))
+          ? `<div data-decided-op-id="${escapeHtml(op.id || '')}" data-decided-day="${escapeHtml(opDetailDayKey || selectedDateKey || '')}" class="op-decided-badge" role="alert"></div>`
+          : '';
+
+        const legsHtml = (op.legs || []).map((leg, legIdx) => {
+          const isWinner = isWinningLeg(op, legIdx);
+          const isLoser = winner.hasWinner && !isWinner;
+          const profitLabel = winner.hasWinner ? (isWinner ? 'GREEN' : 'RED') : 'Lucro';
+          const profitCls = winner.hasWinner ? (isWinner ? 'text-[#4ade80]' : 'text-[#f87171]') : 'text-white';
+          const houseCls = isWinner ? 'text-[#4ade80] font-bold' : isLoser ? 'text-white/50 font-medium line-through decoration-2' : 'text-[#ffffff] font-semibold';
+          const selCls = isWinner ? 'text-[#4ade80] font-bold' : isLoser ? 'text-white/50 line-through decoration-2' : 'text-[#ffffff]/90';
+          const profit = Number(leg.profit) || 0;
+          return `
+          <div class="op-detail-leg${isWinner ? ' is-winner' : ''}${isLoser ? ' is-loser' : ''}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="${houseCls} text-[14px] leading-snug break-words">${escapeHtml(leg.house || 'Sem casa')}</div>
+                <div class="${selCls} text-[12px] leading-snug mt-0.5 break-words">${escapeHtml(leg.selection || 'Mercado não informado')}</div>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold ${isWinner ? 'text-[#4ade80] border-[#4ade80]/50 bg-[#22c55e]/10' : 'text-[#ffffff] border-[#43566b] bg-[#273646]'} border px-1.5 py-0.5 rounded tabular-nums">Odds ${escapeHtml(leg.odd || '—')}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-3 text-[12px] tabular-nums">
+              <span class="text-[#ffffff]/85">Aposta <b class="text-white">${formatAmount(leg.stake)} ${escapeHtml(leg.currency || 'USD')}</b></span>
+              <span class="${profitCls} font-bold">${profitLabel} ${profit > 0 ? '+' : ''}${formatAmount(profit)} ${escapeHtml(leg.profitCurrency || leg.currency || 'USD')}</span>
+            </div>
+          </div>`;
+        }).join('');
+
+        let summaryLabel = 'Lucro travado';
+        let summaryValue = nextOpProfitText(op);
+        if (op.status === 'empate') {
+          summaryLabel = 'Resultado';
+          summaryValue = 'VOID · stakes devolvidas';
+        } else if (winner.hasWinner) {
+          const winLeg = (op.legs || [])[winner.winnerLegIndex]
+            || (op.legs || []).find((leg) => canonicalHouseName(leg.house) === winner.winnerHouse);
+          summaryLabel = 'Lucro líquido';
+          summaryValue = winLeg
+            ? '+' + formatAmount(Number(winLeg.profit) || 0) + ' ' + String(winLeg.profitCurrency || winLeg.currency || 'USD').toUpperCase()
+              + (winner.winnerHouse ? ' · bateu na ' + winner.winnerHouse : '')
+            : summaryValue;
+        }
+
+        return `
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] tabular-nums">Operação ${opNumber}</span>
+              ${opStateBadgeHtml(state)}
+              ${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold text-[#ffffff]/80">simulada</span>' : ''}
+              ${pct ? `<span class="text-[11px] font-bold text-[#facc15] tabular-nums">${pct}</span>` : ''}
+            </div>
+            <div class="text-[16px] font-bold text-[#ffffff] leading-snug mt-1.5 break-words">${escapeHtml(op.match || 'Jogo não informado')}</div>
+            ${meta ? `<div class="text-[12px] text-[#ffffff]/85 leading-snug mt-0.5 break-words">${escapeHtml(meta)}</div>` : ''}
+            <div class="text-[12px] font-semibold text-white tabular-nums mt-1">${escapeHtml(opDetailDateLabel(op))}</div>
+            ${countdownHtml ? `<div class="mt-1.5">${countdownHtml}</div>` : ''}
+            ${scoreHtml ? `<div class="mt-1.5">${scoreHtml}</div>` : ''}
+            ${decidedHtml}
+          </div>
+          <div class="flex flex-col gap-2">${legsHtml || '<div class="text-xs text-[#ffffff]/80">Sem pernas registradas nesta operação.</div>'}</div>
+          <div class="flex items-center justify-between gap-3 border-t border-[#3a4a5c] pt-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ffffff]/75">${summaryLabel}</span>
+            <span class="text-[14px] font-bold ${op.status === 'empate' ? 'text-amber-300' : 'text-[#4ade80]'} tabular-nums text-right">${escapeHtml(summaryValue || '—')}</span>
+          </div>
+          ${typeof op.refBrl === 'number' && op.refBrl > 0 ? `<div class="text-[11px] text-[#ffffff]/75 tabular-nums -mt-1">Ref.: ${formatAmount(op.refBrl)} BRL</div>` : ''}`;
+      }
+
+      function renderOpDetailOverlay() {
+        const modal = document.getElementById('op-detail-modal');
+        const title = document.getElementById('op-detail-title');
+        const subtitle = document.getElementById('op-detail-subtitle');
+        const body = document.getElementById('op-detail-body');
+        if (!modal || !title || !subtitle || !body || !opDetailOpenId) return;
+        const dayOps = (opDetailDayKey && Array.isArray(operationsByDay[opDetailDayKey]))
+          ? operationsByDay[opDetailDayKey] : operations;
+        const opIdx = dayOps.findIndex((item) => item && item.id === opDetailOpenId);
+        if (opIdx < 0) { closeOpDetailOverlay(); return; }
+        const op = dayOps[opIdx];
+        title.textContent = 'Operação ' + (opIdx + 1);
+        subtitle.textContent = OP_STATE_LABEL[opVisualState(op)] || '';
+        const scrollTop = body.scrollTop;
+        body.innerHTML = opDetailBodyHtml(op, opIdx + 1);
+        body.scrollTop = scrollTop;
+        modal.classList.remove('hidden');
+        if (body.querySelector('[data-live-score-match]')) refreshLiveScores(false);
+        paintLiveScores();
+      }
+
+      function openOpDetailOverlay(opId) {
+        if (!opId) return;
+        const modal = document.getElementById('op-detail-modal');
+        if (!modal) return;
+        if (!opDetailOpenId) {
+          opDetailPrevBodyOverflow = document.body.style.overflow || '';
+          opDetailPrevHtmlOverflow = document.documentElement.style.overflow || '';
+          opDetailReturnFocus = document.activeElement;
+        }
+        opDetailOpenId = opId;
+        opDetailDayKey = selectedDateKey;
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+        renderOpDetailOverlay();
+        if (opDetailOpenId) document.getElementById('op-detail-close')?.focus();
+      }
+
+      function closeOpDetailOverlay() {
+        const modal = document.getElementById('op-detail-modal');
+        if (modal) modal.classList.add('hidden');
+        if (!opDetailOpenId) return;
+        opDetailOpenId = null;
+        opDetailDayKey = null;
+        if (opDetailPrevBodyOverflow !== null) document.body.style.overflow = opDetailPrevBodyOverflow;
+        if (opDetailPrevHtmlOverflow !== null) document.documentElement.style.overflow = opDetailPrevHtmlOverflow;
+        opDetailPrevBodyOverflow = null;
+        opDetailPrevHtmlOverflow = null;
+        if (opDetailReturnFocus && typeof opDetailReturnFocus.focus === 'function') {
+          try { opDetailReturnFocus.focus(); } catch {}
+        }
+        opDetailReturnFocus = null;
+      }
+
+      document.getElementById('op-detail-modal')?.addEventListener('click', (event) => {
+        if (event.target.id === 'op-detail-modal' || event.target.closest('#op-detail-close')) {
+          closeOpDetailOverlay();
+        }
+      });
+      // Esc fecha so o overlay de cima (este), sem fechar Por casa /
+      // "ver todas" / drawer que estejam atras.
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && opDetailOpenId) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeOpDetailOverlay();
+        }
+      }, true);
+
+
       function renderTable() {
         if (!tbody || !emptyState || !operationsCount) return;
         renderNextOpCard();
+        if (opDetailOpenId) renderOpDetailOverlay();
 
         renderStatusFilterBar();
         const list = getFilteredOperations();
@@ -6252,7 +6468,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                 : 'text-yellow-400 bg-transparent border border-transparent font-bold uppercase';
 
             return `
-              <tr data-op-row-id="${escapeHtml(op.id || '')}" class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
+              <tr data-op-row-id="${escapeHtml(op.id || '')}" title="Toque para ver só esta operação" class="hover:bg-[#273646] transition align-middle" style="${(() => { const sch = getGameScheduleBadgeInfo(op); const fin = op.status === 'concluida' || (sch && sch.state === 'finalizado'); if (op.status === 'empate') return 'background: rgba(250,204,21,0.10); box-shadow: inset 0 0 0 1.5px #ffffff, inset 3px 0 0 #ffffff;'; return fin ? 'box-shadow: inset 0 0 0 1.5px #22ff88, inset 3px 0 0 #22ff88;' : 'background: rgba(255,255,255,0.14);' + (op.winnerHouse ? ' box-shadow: inset 3px 0 0 #4ade80;' : ''); })()}">
                 <td class="op-game py-2.5 px-3.5 max-w-[260px]">
                   <div class="op-card-head text-[10px] font-semibold uppercase tracking-wider text-[#ffffff] mb-0.5 tabular-nums"><span><span title="${OP_STATE_LABEL[opVisualState(op)]}">${opStateBadgeHtml(opVisualState(op))}</span> · operação ${opNumber}</span>${op.simulated ? '<span class="inline-block px-1.5 py-0.5 rounded bg-[#2b3b4d] border border-[#43566b] text-[9px] font-semibold normal-case tracking-normal text-[#ffffff]/80 ml-1.5 align-middle">simulada</span>' : ''}${typeof op.surebetPct === 'number' && !Number.isNaN(op.surebetPct) ? `<span class="op-pct-mobile">${formatAmount(op.surebetPct)}%</span>` : ''}</div>
                   <div class="op-match font-semibold text-[#ffffff] leading-snug">${escapeHtml(op.match)}</div>
@@ -6609,7 +6825,19 @@ const updatedSnapshot = readFormLegsSnapshot();
             renderTable();
             renderTrashModal();
             showToast('Operação movida para a lixeira.');
+            return;
           }
+
+          // Qualquer outro lugar da caixa da operação abre o overlay
+          // centralizado só com ela. Controles já clicáveis (status
+          // pendente/finalizado/VOID, editar, excluir, casa vencedora,
+          // links/campos) executam só a ação deles, sem abrir.
+          if (e.target.closest('button, select, input, textarea, a, label, [contenteditable="true"], [data-status-select], [data-edit-id], [data-delete-id], [data-winner-house]')) return;
+          const selectionText = window.getSelection ? String(window.getSelection() || '').trim() : '';
+          if (selectionText) return; // selecionando texto no PC nao abre
+          const row = e.target.closest('tr[data-op-row-id]');
+          const opId = row ? row.getAttribute('data-op-row-id') : '';
+          if (opId) openOpDetailOverlay(opId);
         });
       }
 
