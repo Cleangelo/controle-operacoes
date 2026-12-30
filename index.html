@@ -239,7 +239,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
        momentum/posse da fonte, rotulado; ponto de arremesso so com
        coordenada real. */
     .tracker { margin-top:6px; border-top:1px solid #363d45; padding-top:6px; }
-    .tracker-head { display:flex; justify-content:space-between; gap:8px; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+    .tracker-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
     .tracker-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tracker-field { position:relative; height:clamp(112px,36vw,152px); margin-top:5px; border:7px solid #1479b8; border-radius:4px; overflow:hidden; box-sizing:border-box;
       background:repeating-linear-gradient(90deg,#2e7d46 0 34px,#359152 34px 68px); }
@@ -274,7 +274,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tracker-marker.is-flip .tracker-tag { left:auto; right:16px; border-left:none; border-right:3px solid #0b84e3; text-align:right; }
     .tracker-tag b { display:block; font-size:11.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
     .tracker-tag span { display:block; font-size:9px; color:rgba(255,255,255,.75); overflow:hidden; text-overflow:ellipsis; }
-    .tracker-updated { color:#7d8590; font-weight:600; text-transform:none; letter-spacing:0; }
+    .tracker-updated { color:#7d8590; font-weight:600; text-transform:none; letter-spacing:0; font-variant-numeric:tabular-nums; }
+    .tracker-clock { display:inline-flex; align-items:center; gap:5px; margin-left:7px; padding:1px 7px; border-radius:99px;
+      background:rgba(220,38,38,.16); color:#fca5a5; font-size:11px; font-weight:800; letter-spacing:.02em;
+      text-transform:none; font-variant-numeric:tabular-nums; white-space:nowrap; vertical-align:1px; }
+    .tracker-clock i { width:6px; height:6px; border-radius:50%; background:#f87171; flex:none; animation:live-pulse-text 1.1s ease-in-out infinite; }
     .tracker-momentum { display:flex; height:7px; margin-top:5px; border-radius:99px; overflow:hidden; background:#3a4149; }
     .tracker-momentum i { display:block; height:100%; transition:width .8s ease; }
     .tracker-momentum .is-a { background:#38bdf8; } .tracker-momentum .is-b { background:#f87171; }
@@ -5491,8 +5495,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       function scoreBoardClockText(info) {
         if (!info || !info.running || typeof info.clockSec !== 'number') return '';
         const anchorAt = typeof info.clockAnchorAt==='number' ? info.clockAnchorAt : info.fetchedAt;
-        const remaining = Math.max(0, info.clockSec - (Date.now()-anchorAt)/1000);
-        return Math.floor(remaining/60)+':'+String(Math.floor(remaining%60)).padStart(2,'0');
+        const remaining = Math.max(0, Math.ceil(info.clockSec - (Date.now()-anchorAt)/1000));
+        return Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
       }
       function basketballBoardHtml(op, board, dayKey) {
         const leagueRaw = scoreBoardLeague(op.sport);
@@ -5698,6 +5702,43 @@ const updatedSnapshot = readFormLegsSnapshot();
         return open + '<rect x="3" y="3" width="234" height="94"/>'
           + '<line x1="120" y1="3" x2="120" y2="97"/><circle cx="120" cy="50" r="15"/>' + close;
       }
+      // Cronometro visivel dentro do tracker: relogio do jogo da fonte
+      // tickando a cada 1s local (ancora clockSec/clockAnchorAt, igual
+      // ao placar) e recalibrado a cada busca. Sem relogio na fonte:
+      // periodo/set/round + tempo decorrido desde o inicio oficial
+      // (startTimestamp Sofascore) quando houver.
+      function trackerClockText(op, board) {
+        const info = board?.info || {};
+        const kind = board?.kind || 'other';
+        const tr = board?.tracker || info.tracker || {};
+        const pl = String(info.periodLabel || '').replace(/\s*·\s*faltam\s*$/i, '').trim();
+        if (/intervalo/i.test(pl)) return 'Intervalo';
+        if (kind === 'soccer') return soccerClockText(board);
+        if (kind === 'mma') return fightClockText(board);
+        const clock = scoreBoardClockText(info);
+        let period = '';
+        if (kind === 'basketball') period = /^OT/.test(pl) ? pl : (/^Q\d/.test(pl) ? pl : pl);
+        else if (kind === 'hockey') period = /^P\d/.test(pl) ? pl.replace('P', '') + 'º período' : pl;
+        else if (['tabletennis','tennis','volleyball'].includes(kind)) {
+          const cols = Array.isArray(board?.cols) ? board.cols : [];
+          const n = cols.length || (pl.match(/(\d+)/) || [])[1];
+          period = n ? n + 'º set' : (pl || 'Ao vivo');
+        } else period = (board?.period && board.period !== 'Ao vivo' && board.period !== 'AO VIVO') ? board.period : pl;
+        if (clock) return (period ? period + ' · ' : '') + clock;
+        const startTs = Number(tr.startTs) || 0;
+        if (startTs && Date.now() > startTs && Date.now() - startTs < 8 * 60 * 60 * 1000) {
+          return (period ? period + ' · ' : '') + formatElapsedText(startTs) + ' decorridos';
+        }
+        return period || 'Ao vivo';
+      }
+      function trackerAgeText(tr) {
+        const changedAt = Number(tr?.changedAt) || Number(tr?.fetchedAt) || 0;
+        if (!changedAt) return '';
+        const when = new Date(changedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        const ageSec = Math.max(0, Math.floor((Date.now() - changedAt) / 1000));
+        const age = ageSec < 60 ? ageSec + 's' : Math.floor(ageSec / 60) + 'min' + String(ageSec % 60).padStart(2, '0') + 's';
+        return 'atualizado ' + when + ' · fonte há ' + age;
+      }
       function trackerHtml(op, board) {
         const info = board.info || {};
         if (info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final' || board.period === 'Final') return '';
@@ -5735,7 +5776,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           : mom !== null && Math.abs(mom) >= 8 ? short(mom >= 0 ? 0 : 1) + ' pressionando'
           : playSide !== null ? 'último lance: ' + short(playSide)
           : derived || 'ao vivo';
-        const updated = tr.fetchedAt ? new Date(tr.fetchedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '';
+        const updated = trackerAgeText(tr);
         const hasCoord = tr.x !== null && tr.x !== undefined && tr.y !== null && tr.y !== undefined
           && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.y));
         // Sombra diagonal no lado defendido (estilo print) + bolinha
@@ -5777,7 +5818,8 @@ const updatedSnapshot = readFormLegsSnapshot();
           ? (isSet && tr.lastPlayKind === 'point' ? 'Último ponto' : 'Último lance') + playClock + ': ' + escapeHtml(tr.lastPlay)
           : (tr.detail || derived || 'buscando último lance nas fontes…');
         return '<div class="tracker"><div class="tracker-head"><span>'+label
-          + (updated ? ' <span class="tracker-updated">· atualizado '+updated+'</span>' : '')
+          + '<span class="tracker-clock"><i></i><span data-tracker-clock>'+escapeHtml(trackerClockText(op, board))+'</span></span>'
+          + (updated ? ' <span class="tracker-updated" data-tracker-age>· '+escapeHtml(updated)+'</span>' : '')
           + '</span><b>'+escapeHtml(headRight)+'</b></div>'
           + '<div class="tracker-field is-svg'+fieldCls+'">' + trackerMarkingsHtml(kind, op) + shade + marker
           + '<span class="tracker-side left'+(side===0?' is-active':'')+'">'+escapeHtml(short(0))+'</span>'
@@ -6828,13 +6870,14 @@ const updatedSnapshot = readFormLegsSnapshot();
         const key = normalizeTeamText(w.match);
         const cache = trackerCache[key];
         if (trackerInFlight.has(key)) return;
-        // 10s: acompanha o ciclo de placar de 15s, nao parece travado.
-        if (cache && Date.now() - cache.fetchedAt < 10000) return;
+        // 6s: ciclo proprio do tracker (momentum/ultimo lance), mais
+        // rapido que o placar; inFlight evita empilhar na mesma fonte.
+        if (cache && Date.now() - cache.fetchedAt < 6000) return;
         trackerInFlight.add(key);
         try {
           let momentum = null, espnPlay = '', sofaPlay = '', x = null, y = null;
           let side = null, serveSide = null, pointSide = null, detail = '';
-          let playClock = '', lastPlayKind = '';
+          let playClock = '', lastPlayKind = '', startTs = null;
           const jobs = [];
           // ESPN: ultimo lance + relogio + coordenada do arremesso.
           if (info.espnPath && (info.espnEventId || info.eventId)) jobs.push((async () => {
@@ -6905,6 +6948,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
             if (evRes.status === 'fulfilled') {
               const ev = evRes.value?.event || evRes.value || {};
+              if (Number(ev.startTimestamp) > 0) startTs = Number(ev.startTimestamp) * 1000;
               const serving = ev.serving ?? ev.serve ?? ev.homeScore?.serving ?? null;
               if (serving === 1 || serving === 'home' || serving === true) serveSide = orient(0);
               else if (serving === 2 || serving === 'away') serveSide = orient(1);
@@ -6941,8 +6985,15 @@ const updatedSnapshot = readFormLegsSnapshot();
           const lastPlay = espnPlay || sofaPlay;
           if (momentum === null && !lastPlay && x === null && serveSide === null && pointSide === null && !detail) return;
           const cur = liveScoreInfoByMatch[key] || info;
+          const prevTr = cur.tracker || {};
+          // Idade honesta: "atualizado/fonte ha Xs" conta da ultima
+          // MUDANCA do dado, nao da ultima busca — se a fonte atrasar
+          // ou repetir o mesmo lance/momentum, a idade cresce na tela.
+          const sig = JSON.stringify([momentum, lastPlay, playClock, x, y, side, serveSide, pointSide, detail]);
+          const changedAt = (prevTr.sig === sig && prevTr.changedAt) ? prevTr.changedAt : Date.now();
           liveScoreInfoByMatch[key] = { ...cur, tracker: { momentum, lastPlay, lastPlayKind, playClock,
-            x, y, side, serveSide, pointSide, detail, fetchedAt: Date.now() } };
+            x, y, side, serveSide, pointSide, detail, sig, changedAt,
+            startTs: startTs || prevTr.startTs || null, fetchedAt: Date.now() } };
           persistLiveScoreCache();
           paintLiveScores();
         } catch { trackerCache[key] = { fetchedAt: Date.now() }; }
@@ -7327,7 +7378,9 @@ const updatedSnapshot = readFormLegsSnapshot();
             // (relogio ticka via span proprio).
             const sig = html.replace(/data-board-clock>[^<]*/, 'data-board-clock>')
               .replace(/data-soccer-clock>[^<]*/, 'data-soccer-clock>')
-              .replace(/data-fight-clock>[^<]*/, 'data-fight-clock>');
+              .replace(/data-fight-clock>[^<]*/, 'data-fight-clock>')
+              .replace(/data-tracker-clock>[^<]*/, 'data-tracker-clock>')
+              .replace(/data-tracker-age>[^<]*/, 'data-tracker-age>');
             if (el.dataset.boardSig !== sig) { el.innerHTML = html; el.dataset.boardSig = sig; }
             const clockEl = el.querySelector('[data-board-clock]');
             if (clockEl) { const ct = scoreBoardClockText(info); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
@@ -7335,6 +7388,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (soccerClockEl) { const ct = soccerClockText(board); if (ct && soccerClockEl.textContent !== ct) soccerClockEl.textContent = ct; }
             const fightClockEl = el.querySelector('[data-fight-clock]');
             if (fightClockEl) { const ct = fightClockText(board); if (ct && fightClockEl.textContent !== ct) fightClockEl.textContent = ct; }
+            const trackerClockEl = el.querySelector('[data-tracker-clock]');
+            if (trackerClockEl) { const ct = trackerClockText(pseudoOp, board); if (ct && trackerClockEl.textContent !== ct) trackerClockEl.textContent = ct; }
+            const trackerAgeEl = el.querySelector('[data-tracker-age]');
+            if (trackerAgeEl) { const at = trackerAgeText(board.tracker || info.tracker || {}); const txt = at ? '· ' + at : ''; if (trackerAgeEl.textContent !== txt) trackerAgeEl.textContent = txt; }
             el.style.display = '';
             return;
           }
@@ -7678,7 +7735,24 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       // Timer sempre ativo: a cada 15s busca placar novo e pinta o DOM
       // direto, sem F5, sem depender de render ou de aba visivel.
-      setInterval(() => refreshLiveScores(false), 15000);
+      setInterval(() => refreshLiveScores(false), 10000);
+      // Tracker em ciclo proprio de 6s: momentum/ultimo lance/coordenada
+      // nao esperam o ciclo do placar. So jogos visiveis e ao vivo;
+      // fetchTracker deduplica por jogo e respeita o throttle de 6s.
+      setInterval(() => {
+        if (document.hidden) return;
+        const seen = new Set();
+        document.querySelectorAll('[data-live-score-match]').forEach((el) => {
+          if (el.getAttribute('data-final-score') === '1') return;
+          const match = el.getAttribute('data-live-score-match');
+          const key = normalizeTeamText(match);
+          if (seen.has(key)) return; seen.add(key);
+          const info = liveScoreInfoByMatch[key];
+          if (!info || info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final') return;
+          fetchTracker({ match, sport: el.getAttribute('data-live-score-sport') || '',
+            kind: liveScoreKind(el.getAttribute('data-live-score-sport') || '') }, info);
+        });
+      }, 6000);
       // Placar que falhou num ciclo: re-tenta em 5s nas fontes reserva
       // sozinho, sem esperar o ciclo de 15s nem o usuario tocar nada.
       setInterval(() => { if (Object.keys(liveScoreMissedAtByMatch).length) refreshLiveScores(false); }, 5000);
