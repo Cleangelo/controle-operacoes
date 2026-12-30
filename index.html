@@ -5415,7 +5415,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           clock = formatClockMMSS(remaining);
         }
         if (roundLabel && clock) return roundLabel + ' · ' + clock;
-        return roundLabel || clock || 'AO VIVO';
+        if (clock) return clock;
+        const elapsed = liveElapsedFallbackText(board?.op || {}, board, board?.dayKey || '');
+        return (roundLabel || 'AO VIVO') + (elapsed ? ' · ' + elapsed : '');
       }
       function fightInfoFromLive(op, info) {
         const src = (info && typeof info.fight === 'object' && info.fight) ? info.fight : {};
@@ -5523,6 +5525,30 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (/intervalo|fim do|final/i.test(String(info.periodLabel || ''))) return '';
         return formatClockMMSS(displayedClockSec(info));
       }
+      // Cronometro em TODO jogo ao vivo, sem excecao (29/12/2026):
+      // oficial da fonte quando houver; sem relogio oficial em
+      // nenhuma fonte, decorrido desde o inicio oficial/marcado,
+      // ROTULADO "decorrido" — nunca ausencia silenciosa ao lado do
+      // quarto/periodo (maioria dos jogos das 22:00 sem cronometro:
+      // placar vinha de fonte sem clockSec e o render so desenhava
+      // o span quando clockSec era numero).
+      function liveElapsedFallbackText(op, board, dayKey) {
+        const info = board?.info || {};
+        if (info.state === 'post' || info.periodLabel === 'final' || board?.period === 'Final') return '';
+        if (/intervalo|fim do/i.test(String(info.periodLabel || ''))) return '';
+        const tr = board?.tracker || info.tracker || {};
+        const startTs = Number(board?.startTs) || Number(tr.startTs)
+          || liveStartTs(op || {}, dayKey || board?.dayKey || '') || 0;
+        if (!startTs || Date.now() <= startTs || Date.now() - startTs > 8 * 60 * 60 * 1000) {
+          return 'decorrido 00:00:00';
+        }
+        return 'decorrido ' + formatElapsedText(startTs);
+      }
+      function boardClockText(op, board, dayKey) {
+        const official = scoreBoardClockText(board?.info);
+        if (official) return official;
+        return liveElapsedFallbackText(op, board, dayKey);
+      }
       function basketballBoardHtml(op, board, dayKey) {
         const leagueRaw = scoreBoardLeague(op.sport);
         const league = /euroleague|euroliga|liga europeia/i.test(leagueRaw+' '+op.sport) ? 'Internacional · Liga Europeia'
@@ -5531,7 +5557,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           : /\bncaa\b/i.test(op.sport) ? 'NCAA' : leagueRaw;
         const info = board.info || {};
         const isFinal = info.state==='post' || info.periodLabel==='final' || board.period==='Final';
-        const clock = scoreBoardClockText(info);
+        const clock = boardClockText(op, board, dayKey);
         const pl = String(info.periodLabel || '');
         const byLabel = {};
         for (const c of board.cols) byLabel[String(c[0]).toUpperCase()] = c;
@@ -5610,8 +5636,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (sc && sc.label) return sc.label;
         const pl = String(info.periodLabel || '');
         if (/intervalo/i.test(pl)) return 'Intervalo';
-        if (pl && pl !== 'final') return pl;
-        return board?.period && board.period !== 'Ao vivo' ? board.period : 'AO VIVO';
+        const elapsed = liveElapsedFallbackText(board?.op || {}, board, board?.dayKey || '');
+        if (pl && pl !== 'final') return pl + (elapsed ? ' · ' + elapsed : '');
+        return (board?.period && board.period !== 'Ao vivo' ? board.period : 'AO VIVO') + (elapsed ? ' · ' + elapsed : '');
       }
       function soccerStatsRowHtml(board, idx) {
         const st = board.soccerStats || {};
@@ -5750,11 +5777,12 @@ const updatedSnapshot = readFormLegsSnapshot();
           period = n ? n + 'º set' : (pl || 'Ao vivo');
         } else period = (board?.period && board.period !== 'Ao vivo' && board.period !== 'AO VIVO') ? board.period : pl;
         if (clock) return (period ? period + ' · ' : '') + clock;
-        const startTs = Number(tr.startTs) || 0;
+        const startTs = Number(board?.startTs) || Number(tr.startTs)
+          || liveStartTs(op || {}, board?.dayKey || '') || 0;
         if (startTs && Date.now() > startTs && Date.now() - startTs < 8 * 60 * 60 * 1000) {
-          return (period ? period + ' · ' : '') + formatElapsedText(startTs) + ' decorridos';
+          return (period ? period + ' · ' : '') + 'decorrido ' + formatElapsedText(startTs);
         }
-        return period || 'Ao vivo';
+        return (period ? period + ' · ' : '') + 'decorrido 00:00:00';
       }
       function trackerAgeText(tr) {
         const fetchedAt = Number(tr?.fetchedAt) || 0;
@@ -5887,7 +5915,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (board.kind === 'mma') return fightBoardHtml(op, board, dayKey);
         const [teamA,teamB]=board.teams;
         const isFinal = board.info && (board.info.state==='post' || board.info.periodLabel==='final') || board.period==='Final';
-        const clock=scoreBoardClockText(board.info);
+        const clock=boardClockText(op, board, dayKey);
         const extra = !isFinal && board.period && board.period!=='Ao vivo' ? escapeHtml(board.period)+(clock?' <span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'') : (clock?'<span class="sb-clock" data-board-clock>'+escapeHtml(clock)+'</span>':'');
         const headCols=board.cols.map((c)=>'<div class="sb-cell sb-head">'+escapeHtml(String(c[0]).replace(/^[SP]/,''))+'</div>').join('');
         const row=(team,total,idx)=>{
@@ -5963,6 +5991,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               methodLabel:'', isFinal:false, label:'AO VIVO' },
             soccerStats:null, soccerClock:null };
         }
+        if (board) { board.startTs = board.startTs || liveStartTs(op, dayKey) || null; board.dayKey = dayKey || ''; board.op = op; }
         const inner=board ? scoreBoardHtml(op,board,dayKey)
           : '<div class="score-board"><div class="score-board-fallback"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>'+escapeHtml(liveScoreTextForMatch(op.match)||(isFinal?'buscando resultado final…':'buscando placar…'))+'</span></div></div>';
         return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'"'+(isFinal?' data-final-score="1"':'')+' class="'+(extraCls||'')+'">'+inner+'</div>';
@@ -6517,6 +6546,29 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Hockey (feed f_4): AG/AH = gols totais, BA/BB.. = gols por
         // periodo, CR = periodo atual. Nomes sao de selecao/time
         // ("Sweden U20"), nao sobrenome de jogador.
+        if (wanted.kind === 'basketball') {
+          // Flashscore basquete (f_3): AG/AH total, BA/BB.. pontos por
+          // quarto/tempo, CR quarto atual quando presente. O feed nao
+          // traz segundos do relogio (so quarto): clockSec null e o
+          // render mostra decorrido rotulado ate ESPN/Sofascore darem
+          // o relogio oficial. AC/AO com mm:ss, se um dia vier, entra.
+          const bNameA = shortTeamLabel(wanted.teams[0]);
+          const bNameB = shortTeamLabel(wanted.teams[1]);
+          const bScorePart = bNameA + ' ' + setsA + ' x ' + setsB + ' ' + bNameB;
+          const isNcaa = /\bncaa\b/i.test(String(wanted.sport || ''));
+          const curQ = parseInt(ev.CR, 10);
+          const qNum = Number.isFinite(curQ) && curQ > 0 ? curQ : (sets.length || 1);
+          const periodLabel = finished ? 'final' : (isNcaa && qNum <= 2 ? qNum + 'º tempo' : 'Q' + qNum);
+          let clockSec = null;
+          for (const f of ['AC','AO','AP']) {
+            const cm = String(ev[f] || '').match(/^(\d{1,2}):(\d{2})$/);
+            if (cm) { clockSec = Number(cm[1]) * 60 + Number(cm[2]); break; }
+          }
+          const detail = finished ? 'final' : periodLabel + (clockSec !== null ? ' ' + formatClockMMSS(clockSec) : '');
+          return { text: bScorePart + ' · ' + detail, scorePart: bScorePart, scores: [setsA, setsB],
+            boardCols: sets.map((st)=>[st.n>4?'OT'+(st.n-4):'Q'+st.n, st.pa, st.pb]),
+            state: finished ? 'post' : 'in', periodLabel, clockSec, running: clockSec !== null };
+        }
         if (wanted.kind === 'hockey') {
           const hNameA = shortTeamLabel(wanted.teams[0]);
           const hNameB = shortTeamLabel(wanted.teams[1]);
@@ -7520,6 +7572,8 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (realOp && autoFinalizeOperation(realOp, info)) { try { saveAllState(); } catch {} }
           }
           if (board) {
+            board.startTs = board.startTs || liveStartTs(pseudoOp, el.getAttribute('data-live-score-day') || '') || null;
+            board.dayKey = el.getAttribute('data-live-score-day') || ''; board.op = pseudoOp;
             const html = scoreBoardHtml(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
             // Evita reconstruir a tabela a cada segundo: so troca se mudou
             // (relogio ticka via span proprio).
@@ -7530,7 +7584,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               .replace(/data-tracker-age>[^<]*/, 'data-tracker-age>');
             if (el.dataset.boardSig !== sig) { el.innerHTML = html; el.dataset.boardSig = sig; }
             const clockEl = el.querySelector('[data-board-clock]');
-            if (clockEl) { const ct = scoreBoardClockText(info); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
+            if (clockEl) { const ct = boardClockText(pseudoOp, board, el.getAttribute('data-live-score-day') || ''); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
             const soccerClockEl = el.querySelector('[data-soccer-clock]');
             if (soccerClockEl) { const ct = soccerClockText(board); if (ct && soccerClockEl.textContent !== ct) soccerClockEl.textContent = ct; }
             const fightClockEl = el.querySelector('[data-fight-clock]');
@@ -7611,6 +7665,23 @@ const updatedSnapshot = readFormLegsSnapshot();
                 clockAnchorAt: parsedScore.clockAnchorAt, running: parsedScore.running,
                 clockRunning: parsedScore.clockRunning, sourceUpdatedAt: parsedScore.sourceUpdatedAt,
                 clockFetchedAt: nowMs };
+            }
+          }
+          // Relogio de qualquer fonte completa placar sem cronometro:
+          // sem isso, fonte prioritaria sem clockSec + reserva com
+          // relogio bloqueada pela prioridade = quarto sem cronometro.
+          if (prev && typeof prev.clockSec !== 'number' && typeof parsedScore.clockSec === 'number'
+              && parsedScore.state === 'in' && prev.state === 'in'
+              && !/intervalo|fim do|final/i.test(String(prev.periodLabel || ''))) {
+            const pp0 = String(prev.periodLabel || ''), np0 = String(parsedScore.periodLabel || '');
+            const per0 = (t) => { const m = t.match(/[QP](\d)/i) || t.match(/(\d)º (?:quarto|tempo|período)/i); return m ? Number(m[1]) : null; };
+            if (per0(pp0) === null || per0(np0) === null || per0(pp0) === per0(np0)) {
+              liveScoreInfoByMatch[k] = { ...prev, clockSec: parsedScore.clockSec,
+                clockAnchorAt: typeof parsedScore.clockAnchorAt === 'number' ? parsedScore.clockAnchorAt : nowMs,
+                running: !!parsedScore.running, clockRunning: parsedScore.clockRunning ?? prev.clockRunning ?? null,
+                sourceUpdatedAt: parsedScore.sourceUpdatedAt || prev.sourceUpdatedAt || null,
+                clockFetchedAt: nowMs };
+              paintLiveScores();
             }
           }
           // Fonte de menor prioridade nao sobrescreve placar fresco de
@@ -7921,8 +7992,8 @@ const updatedSnapshot = readFormLegsSnapshot();
             // World Junior U20, fora da ESPN NHL; testado 27/12/2026
             // Slovakia U20 x Sweden U20 no f_4). Complementar: em
             // 27/12/2026 f_25 veio vazio, Sofascore/Codere cobrem.
-            if (kind === 'tabletennis' || kind === 'tennis' || kind === 'hockey') {
-              const fsSport = kind === 'tabletennis' ? 25 : kind === 'hockey' ? 4 : 2;
+            if (kind === 'tabletennis' || kind === 'tennis' || kind === 'hockey' || kind === 'basketball') {
+              const fsSport = kind === 'tabletennis' ? 25 : kind === 'hockey' ? 4 : kind === 'basketball' ? 3 : 2;
               const fsUrl = 'https://global.flashscore.ninja/2/x/feed/f_' + fsSport + '_0_3_en_1';
               sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(fsUrl), type: 'flashscore', kind, timeout: 8000, priority: 2 });
             }
