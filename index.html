@@ -5713,8 +5713,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const tr = board?.tracker || info.tracker || {};
         const pl = String(info.periodLabel || '').replace(/\s*·\s*faltam\s*$/i, '').trim();
         if (/intervalo/i.test(pl)) return 'Intervalo';
-        if (kind === 'soccer') return soccerClockText(board);
-        if (kind === 'mma') return fightClockText(board);
+        if (kind === 'soccer') { const t = soccerClockText(board); if (t && t !== 'AO VIVO') return t; }
+        else if (kind === 'mma') { const t = fightClockText(board); if (t && t !== 'AO VIVO') return t; }
         const clock = scoreBoardClockText(info);
         let period = '';
         if (kind === 'basketball') period = /^OT/.test(pl) ? pl : (/^Q\d/.test(pl) ? pl : pl);
@@ -5814,12 +5814,14 @@ const updatedSnapshot = readFormLegsSnapshot();
             + '<div class="tracker-tag"><b>' + escapeHtml(short(side)) + '</b><span>' + tagSub + '</span></div></div>';
         }
         const playClock = tr.playClock ? ' (' + escapeHtml(tr.playClock) + ')' : '';
+        const hasTrackerData = mom !== null || !!tr.lastPlay || !!tr.detail || hasCoord
+          || serveSide !== null || pointSide !== null;
         const playLine = tr.lastPlay
           ? (isSet && tr.lastPlayKind === 'point' ? 'Último ponto' : 'Último lance') + playClock + ': ' + escapeHtml(tr.lastPlay)
-          : (tr.detail || derived || 'buscando último lance nas fontes…');
+          : (tr.detail || (hasTrackerData ? derived : '') || 'buscando dados do mapa nas fontes reserva…');
         return '<div class="tracker"><div class="tracker-head"><span>'+label
           + '<span class="tracker-clock"><i></i><span data-tracker-clock>'+escapeHtml(trackerClockText(op, board))+'</span></span>'
-          + (updated ? ' <span class="tracker-updated" data-tracker-age>· '+escapeHtml(updated)+'</span>' : '')
+          + ' <span class="tracker-updated" data-tracker-age>· '+escapeHtml(updated || 'buscando nas fontes reserva…')+'</span>'
           + '</span><b>'+escapeHtml(headRight)+'</b></div>'
           + '<div class="tracker-field is-svg'+fieldCls+'">' + trackerMarkingsHtml(kind, op) + shade + marker
           + '<span class="tracker-side left'+(side===0?' is-active':'')+'">'+escapeHtml(short(0))+'</span>'
@@ -5861,9 +5863,60 @@ const updatedSnapshot = readFormLegsSnapshot();
           +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-head"></div>'+headCols+'<div class="sb-cell sb-head"></div>'
           +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div>'+trackerHtml(op,board)+'</div>';
       }
+      // Mapa em TODA operacao ao vivo, sem excecao (regra do usuario
+      // 29/12/2026, vale p/ hoje e qualquer operacao futura): se a
+      // fonte ainda nao confirmou placar (jogo 22:00 em "pre"/0-0 na
+      // ESPN/Sofascore, nome nao casado, rede falhando), desenha a
+      // superficie do esporte com placar "–", cronometro decorrido
+      // desde o horario marcado e "buscando dados do mapa nas fontes
+      // reserva…" com retry curto. Nunca ausencia silenciosa: antes
+      // so o jogo com placar confirmado (Hawks x Bulls) tinha mapa e
+      // os das 22:00 ficavam so com "buscando placar…".
+      function liveStartTs(op, dayKey) {
+        const raw = String(op?.gameTime || '').trim();
+        const dm = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2})[:h](\d{2})?$/);
+        if (dm) {
+          let year = dm[3] ? parseInt(dm[3], 10) : new Date().getFullYear();
+          if (year < 100) year += 2000;
+          return new Date(year, Number(dm[2]) - 1, Number(dm[1]), Number(dm[4]), dm[5] ? Number(dm[5]) : 0).getTime();
+        }
+        const tm = raw.match(/^(\d{1,2})[:h](\d{2})?$/);
+        if (tm && /^\d{4}-\d{2}-\d{2}$/.test(String(dayKey || ''))) {
+          const d = new Date(dayKey + 'T00:00:00');
+          d.setHours(Number(tm[1]), tm[2] ? Number(tm[2]) : 0, 0, 0);
+          return d.getTime();
+        }
+        return null;
+      }
+      function syntheticLiveBoard(op, dayKey, info) {
+        const teams = splitMatchTeams(op.match);
+        if (!teams) return null;
+        const kind = op.kind || liveScoreKind(op.sport);
+        const startTs = liveStartTs(op, dayKey);
+        const tracker = { ...(info?.tracker || {}), searching: !(info?.tracker && (info.tracker.momentum !== null && info.tracker.momentum !== undefined || info.tracker.lastPlay || info.tracker.detail)),
+          startTs: (info?.tracker && info.tracker.startTs) || startTs || null };
+        if (kind === 'mma') {
+          return { teams, kind, cols:[], total:[null,null], period:'AO VIVO',
+            info:{ state:'in', periodLabel:'', tracker },
+            fight:{ round:null, isBreak:false, rounds:null, scoreLabel:'', clockText:'',
+              clockRemainingSec:null, clockAnchorAt:null, winnerIndex:null,
+              methodLabel:'', isFinal:false, label:'AO VIVO' },
+            soccerStats:null, soccerClock:null, tracker };
+        }
+        return { teams, kind, cols:[], total:['–','–'], period:'AO VIVO',
+          info:{ state:'in', periodLabel:'', tracker },
+          soccerStats:null, soccerClock:null, tracker };
+      }
       function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
         const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
         let board=boardFromInfo(op,info);
+        // Fonte dizendo "pre" com a operacao ja ao vivo pelo horario:
+        // mantem placar/mapa e marca busca, nao some com o tracker.
+        if (board && !isFinal && board.info && board.info.state === 'pre') {
+          board = { ...board, info:{ ...board.info, state:'in' },
+            tracker:{ ...(board.tracker || {}), searching:true, startTs:(board.tracker && board.tracker.startTs) || liveStartTs(op, dayKey) || null } };
+        }
+        if (!board && !isFinal) board = syntheticLiveBoard(op, dayKey, info);
         // Luta ao vivo sem fonte ainda: mesma caixa, AO VIVO sem
         // round/placar inventado (caixinhas com –).
         if (!board && !isFinal && liveScoreKind(op.sport) === 'mma' && splitMatchTeams(op.match)) {
@@ -6864,8 +6917,13 @@ const updatedSnapshot = readFormLegsSnapshot();
       // texto do ultimo lance e, em arremesso, coordenada do local.
       const trackerCache = {}; const trackerInFlight = new Set();
       async function fetchTracker(w, info) {
-        if (!w || !info) return;
-        if (info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final') return;
+        if (!w) return;
+        // Sem info/pre tambem busca: resolve o evento Sofascore pelos
+        // times e tenta momentum/incidentes mesmo antes do placar
+        // confirmar; sem dado, o mapa fica em "buscando…" e o ciclo
+        // de 6s tenta de novo. So finalizado nao busca.
+        info = info || {};
+        if (info.state === 'post' || info.periodLabel === 'final') return;
         const kind = w.kind || liveScoreKind(w.sport);
         const key = normalizeTeamText(w.match);
         const cache = trackerCache[key];
@@ -6983,7 +7041,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           await Promise.allSettled(jobs);
           trackerCache[key] = { fetchedAt: Date.now() };
           const lastPlay = espnPlay || sofaPlay;
-          if (momentum === null && !lastPlay && x === null && serveSide === null && pointSide === null && !detail) return;
+          if (momentum === null && !lastPlay && x === null && serveSide === null && pointSide === null && !detail) { paintLiveScores(); return; }
           const cur = liveScoreInfoByMatch[key] || info;
           const prevTr = cur.tracker || {};
           // Idade honesta: "atualizado/fonte ha Xs" conta da ultima
@@ -6991,7 +7049,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           // ou repetir o mesmo lance/momentum, a idade cresce na tela.
           const sig = JSON.stringify([momentum, lastPlay, playClock, x, y, side, serveSide, pointSide, detail]);
           const changedAt = (prevTr.sig === sig && prevTr.changedAt) ? prevTr.changedAt : Date.now();
-          liveScoreInfoByMatch[key] = { ...cur, tracker: { momentum, lastPlay, lastPlayKind, playClock,
+          liveScoreInfoByMatch[key] = { ...cur, tracker: { searching:false, momentum, lastPlay, lastPlayKind, playClock,
             x, y, side, serveSide, pointSide, detail, sig, changedAt,
             startTs: startTs || prevTr.startTs || null, fetchedAt: Date.now() } };
           persistLiveScoreCache();
@@ -7366,7 +7424,15 @@ const updatedSnapshot = readFormLegsSnapshot();
           const match = el.getAttribute('data-live-score-match');
           const info = liveScoreInfoByMatch[normalizeTeamText(match)];
           const pseudoOp = { match, sport: el.getAttribute('data-live-score-sport') || '', gameTime: el.getAttribute('data-live-score-game-time') || '' };
-          const board = boardFromInfo(pseudoOp, info);
+          let board = boardFromInfo(pseudoOp, info);
+          const isFinalTargetEl = el.getAttribute('data-final-score') === '1';
+          if (board && !isFinalTargetEl && board.info && board.info.state === 'pre') {
+            board = { ...board, info:{ ...board.info, state:'in' },
+              tracker:{ ...(board.tracker || {}), searching:true, startTs:(board.tracker && board.tracker.startTs) || liveStartTs(pseudoOp, el.getAttribute('data-live-score-day') || '') || null } };
+          }
+          // Sem placar confirmado ainda: mapa sintetico buscando nas
+          // reservas (toda operacao ao vivo, qualquer esporte/futura).
+          if (!board && !isFinalTargetEl) board = syntheticLiveBoard(pseudoOp, el.getAttribute('data-live-score-day') || '', info);
           if (board && info && el.getAttribute('data-final-score') === '1' && el.getAttribute('data-live-op-id')) {
             const dayOps = operationsByDay[el.getAttribute('data-live-score-day') || ''] || [];
             const realOp = dayOps.find((o)=>o && o.id === el.getAttribute('data-live-op-id'));
@@ -7391,7 +7457,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             const trackerClockEl = el.querySelector('[data-tracker-clock]');
             if (trackerClockEl) { const ct = trackerClockText(pseudoOp, board); if (ct && trackerClockEl.textContent !== ct) trackerClockEl.textContent = ct; }
             const trackerAgeEl = el.querySelector('[data-tracker-age]');
-            if (trackerAgeEl) { const at = trackerAgeText(board.tracker || info.tracker || {}); const txt = at ? '· ' + at : ''; if (trackerAgeEl.textContent !== txt) trackerAgeEl.textContent = txt; }
+            if (trackerAgeEl) { const at = trackerAgeText(board.tracker || info?.tracker || {}); const txt = '· ' + (at || 'buscando nas fontes reserva…'); if (trackerAgeEl.textContent !== txt) trackerAgeEl.textContent = txt; }
             el.style.display = '';
             return;
           }
@@ -7748,9 +7814,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           const key = normalizeTeamText(match);
           if (seen.has(key)) return; seen.add(key);
           const info = liveScoreInfoByMatch[key];
-          if (!info || info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final') return;
+          if (info && (info.state === 'post' || info.periodLabel === 'final')) return;
           fetchTracker({ match, sport: el.getAttribute('data-live-score-sport') || '',
-            kind: liveScoreKind(el.getAttribute('data-live-score-sport') || '') }, info);
+            kind: liveScoreKind(el.getAttribute('data-live-score-sport') || '') }, info || {});
         });
       }, 6000);
       // Placar que falhou num ciclo: re-tenta em 5s nas fontes reserva
