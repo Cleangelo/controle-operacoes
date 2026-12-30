@@ -5297,7 +5297,12 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (cols.length < 2) return fallback;
           const sum = [cols.reduce((a,c)=>a+(Number(c[1])||0),0),
                        cols.reduce((a,c)=>a+(Number(c[2])||0),0)];
-          return sum[0] + sum[1] > 0 ? sum : fallback;
+          if (!(sum[0] + sum[1] > 0)) return fallback;
+          // Parciais incompletas (fonte avancou o total mas nao a
+          // parcial do periodo atual, ex. Q3 zerado com total subindo):
+          // total exibido e o maior entre soma e total da fonte.
+          const fb = Array.isArray(fallback) ? fallback : [0,0];
+          return [Math.max(sum[0], Number(fb[0])||0), Math.max(sum[1], Number(fb[1])||0)];
         }
         return fallback;
       }
@@ -5324,6 +5329,23 @@ const updatedSnapshot = readFormLegsSnapshot();
             soccerStats: null, soccerClock: null, tracker: info.tracker || null };
         }
         if (!total && !cols.length) return null;
+        // Reconcilia parcial do periodo atual: se o total da fonte
+        // avancou alem da soma das parciais, a diferenca e do periodo
+        // em andamento (Q3 nao fica zerado com o total subindo).
+        if ((kind === 'basketball' || kind === 'hockey') && total && cols.length) {
+          const sumCols = [cols.reduce((a,c)=>a+(Number(c[1])||0),0), cols.reduce((a,c)=>a+(Number(c[2])||0),0)];
+          const diff = [Math.max(0, total[0]-sumCols[0]), Math.max(0, total[1]-sumCols[1])];
+          if (diff[0] > 0 || diff[1] > 0) {
+            const pl = String(info.periodLabel || '');
+            const pm = pl.match(/Q(\d)/i) || pl.match(/(\d)º tempo/i);
+            const curLabel = /OT/i.test(pl) ? 'OT1' : pm ? 'Q'+pm[1]
+              : kind === 'hockey' && /P(\d)/i.test(pl) ? 'P'+pl.match(/P(\d)/i)[1]
+              : String(cols[cols.length-1][0]);
+            const idx = cols.findIndex((c)=>String(c[0]).toUpperCase()===curLabel.toUpperCase());
+            if (idx >= 0) cols[idx] = [cols[idx][0], Number(cols[idx][1])+diff[0], Number(cols[idx][2])+diff[1]];
+            else cols.push([curLabel, diff[0], diff[1]]);
+          }
+        }
         return { teams, kind, cols, total: boardTotalFromCols(kind, cols, total || [0,0]), period: scoreBoardPeriodText(kind, info, cols), info,
           soccerStats: info.soccerStats || null, soccerClock: info.soccerClock || null, tracker: info.tracker || null };
       }
@@ -6792,11 +6814,17 @@ const updatedSnapshot = readFormLegsSnapshot();
       // estatistica por jogador quando a liga publica; incidents traz
       // gols com assistencias (hockey: ate 2 assistencias por gol).
       // Pontos de hockey = gols + assistencias contados dos incidents.
+      const sofaHostCooldownUntil = {}; // host -> ts (403/timeout recente)
       async function fetchSofaJson(path) {
         // Reservas em cascata: www -> .ro -> proxies. No aparelho do
         // usuario o www pode tomar 403 anti-bot mesmo com o placar
         // vindo de outra fonte (Flashscore); a estatistica nao pode
         // ficar indisponivel por isso (29/12/2026, Yliniemi).
+        // Disjuntor por host (29/12/2026 22:37): www 403 challenge,
+        // corsproxy 403 e allorigins pendurado — sem disjuntor, cada
+        // jogo repetia a cascata inteira a cada 6s e estrangulava a
+        // rede do celular, matando ate a ESPN (timeout 4s) e deixando
+        // Grizzlies-Spurs sem placar. Host que falhou descansa 45s.
         const urls = [
           'https://www.sofascore.com/api/v1/' + path,
           'https://www.sofascore.ro/api/v1/' + path,
@@ -6805,7 +6833,10 @@ const updatedSnapshot = readFormLegsSnapshot();
         ];
         let lastErr = null;
         for (const url of urls) {
-          try { return await fetchJsonTimeout(url, 6000); } catch (e) { lastErr = e; }
+          const host = url.split('/')[2];
+          if (Date.now() < (sofaHostCooldownUntil[host] || 0)) continue;
+          try { return await fetchJsonTimeout(url, 3500); }
+          catch (e) { lastErr = e; sofaHostCooldownUntil[host] = Date.now() + 45000; }
         }
         throw lastErr || new Error('sofa indisponivel');
       }
@@ -7694,7 +7725,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           // Fonte sem cronometro nao apaga quarto+relogio fresco de outra.
           if (prev && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec !== 'number'
               && parsedScore.periodLabel !== 'final' && !/intervalo|fim do/i.test(String(parsedScore.periodLabel || ''))
-              && nowMs - (prev.fetchedAt || 0) < 25000) return false;
+              && !fresherScore && nowMs - (prev.fetchedAt || 0) < 25000) return false;
           // Coerencia/frescor: leitura velha nao sobrescreve a fresca.
           // Placar que volta, periodo que volta ou relogio que sobe no
           // mesmo periodo = lote antigo de outra fonte (era Hawks 40
@@ -7708,14 +7739,23 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (/prorroga|^OT/i.test(t)) return 5;
             return null;
           };
-          if (prev && prev.state === 'in' && parsedScore.state === 'in' && nowMs - (prev.fetchedAt || 0) < 90000) {
+          // Leitura guardada velha (>=45s) nunca trava a nova: sem
+          // isso, um lote antigo do Sofascore com relogio menor
+          // barrando a ESPN fresca congelava Hawks 44-54 no Q3
+          // enquanto a ESPN ja dizia 58-60 (29/12/2026 22:37).
+          if (prev && prev.state === 'in' && parsedScore.state === 'in' && nowMs - (prev.fetchedAt || 0) < 45000) {
             const prevSum = Array.isArray(prev.scores) ? prev.scores[0] + prev.scores[1] : null;
             const newSum = Array.isArray(parsedScore.scores) ? parsedScore.scores[0] + parsedScore.scores[1] : null;
             if (prevSum !== null && newSum !== null && newSum < prevSum
                 && ['basketball','hockey','soccer','football','baseball'].includes(w.kind)) return false;
             const pp = periodNum(prev.periodLabel), np = periodNum(parsedScore.periodLabel);
-            if (pp !== null && np !== null && np < pp) return false;
-            if (pp !== null && pp === np && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec === 'number'
+            if (!fresherScore && pp !== null && np !== null && np < pp) return false;
+            // Relogio subindo so barra se o placar NAO avancou e a
+            // leitura guardada e bem fresca (<30s): placar maior e
+            // prova de leitura mais nova, mesmo com relogio maior
+            // (ESPN atualiza em lote, Sofascore ancora outro relogio).
+            if (!fresherScore && nowMs - (prev.fetchedAt || 0) < 30000
+                && pp !== null && pp === np && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec === 'number'
                 && parsedScore.clockSec > prev.clockSec + 1.5) return false;
           }
           // Relogio andando ou parado: fonte que declara (Sofascore/
@@ -7793,7 +7833,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           paintLiveScores(); // atualiza DOM sem reload/render
           return true;
         };
-        const all = Promise.allSettled(sources.map(async (src) => {
+        const runSources = (list) => Promise.allSettled(list.map(async (src) => {
           const priority = src.priority || 1;
           const fetchStartedAt = Date.now();
           // Codere: 2 passos (lista -> pagina do evento), HTML via proxy.
@@ -7831,7 +7871,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
             return;
           }
-          const data = await fetchJsonTimeout(src.url, src.timeout || (src.type === 'scorebeat' ? 16000 : 4000));
+          const data = await fetchJsonTimeout(src.url, src.timeout || (src.type === 'scorebeat' ? 12000 : src.type === 'espn' ? 9000 : 6000));
           // Resultado de ciclo antigo ainda vale se for o mais novo p/ o jogo
           // (descartar era parte do "buscando infinito" em rede lenta).
           const items = src.type === 'scorebeat'
@@ -7850,9 +7890,24 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
           }
         }));
-        // Deadline total do ciclo: fonte/proxy pendurado nao trava botao nem
-        // proximos ciclos (respostas tardias ainda pintam via all acima).
-        await Promise.race([all, new Promise((r)=>setTimeout(r,9000))]);
+        // Duas ondas (29/12/2026): onda 1 = ESPN + Sofascore www (as
+        // que entregam placar+quarto+cronometro); reservas (.ro,
+        // Flashscore, proxies, ScoreBeat allorigins) so entram na
+        // onda 2 para jogo que a onda 1 nao resolveu. Antes eram
+        // ~11 chamadas paralelas/ciclo (ESPN 6 datas x 90-215KB,
+        // ScoreBeat, proxies pendurados) e no 4G do celular a ESPN
+        // estourava o timeout de 4s: Grizzlies-Spurs sem placar e
+        // Hawks congelado, mesmo com a ESPN respondendo 200 CORS *.
+        const wave1 = sources.filter((src) => (src.wave || 1) === 1);
+        const wave2 = sources.filter((src) => (src.wave || 1) === 2);
+        await Promise.race([runSources(wave1), new Promise((r)=>setTimeout(r,10000))]);
+        const stillMissing = wanted.some((w) => {
+          const info = liveScoreInfoByMatch[normalizeTeamText(w.match)];
+          return !info || !info.text || (info.state === 'in' && Date.now() - (info.fetchedAt || 0) > 25000);
+        });
+        if (wave2.length && stillMissing) {
+          await Promise.race([runSources(wave2), new Promise((r)=>setTimeout(r,9000))]);
+        }
         for (const w of wanted) {
           const k=normalizeTeamText(w.match);
           if (!liveScoreByMatch[k]) liveScoreMissedAtByMatch[k]=Date.now();
@@ -7908,8 +7963,13 @@ const updatedSnapshot = readFormLegsSnapshot();
           const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
           const wanted = [];
           const kinds = new Set();
+          const wantedSeen = new Set();
           targets.forEach((el) => {
             const match = el.getAttribute('data-live-score-match');
+            // Mesmo jogo em varias operacoes = uma busca so.
+            const dedupeKey = normalizeTeamText(match) + '|' + (el.getAttribute('data-live-score-day') || '');
+            if (wantedSeen.has(dedupeKey)) return;
+            wantedSeen.add(dedupeKey);
             const sport = el.getAttribute('data-live-score-sport') || '';
             const kind = liveScoreKind(sport);
             kinds.add(kind);
@@ -7952,21 +8012,26 @@ const updatedSnapshot = readFormLegsSnapshot();
                    ...(isNcaaW ? ['basketball/womens-college-basketball'] : []),
                    ...(!isNba && !isNcaaM && !isNcaaW ? ['basketball/wnba','basketball/mens-college-basketball','basketball/nbl'] : [])];
             }
+            // Data ESPN = data ET do jogo, nao hoje+ontem+amanha para
+            // toda liga: jogo 22:00 Fortaleza = 20:00 ET mesmo dia;
+            // 00:30 Fortaleza = 22:30 ET do dia anterior. Antes eram
+            // ate 6 chamadas ESPN de 90-215KB por ciclo de 7s.
             const espnDates = new Set();
             for (const w of wanted) {
               if (w.kind !== kind) continue;
-              const dm = String(w.gameTime || '').match(/(\d{1,2})\/(\d{1,2})/);
+              const dm = String(w.gameTime || '').match(/(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2})[:h](\d{2})?)?/);
               const year = parseInt(String(w.dayKey || '').slice(0, 4), 10) || today.getFullYear();
               if (dm) {
                 const gd = new Date(year, Number(dm[2]) - 1, Number(dm[1]));
+                const hour = dm[3] !== undefined ? Number(dm[3]) : 12;
+                if (hour < 2) espnDates.add(fmt(new Date(gd.getTime() - 24 * 60 * 60 * 1000)));
                 espnDates.add(fmt(gd));
-                espnDates.add(fmt(new Date(gd.getTime() - 24 * 60 * 60 * 1000)));
               }
             }
-            espnDates.add(fmt(today)); espnDates.add(fmt(yesterday));
+            if (!espnDates.size) { espnDates.add(fmt(today)); espnDates.add(fmt(yesterday)); }
             for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
-              for (const d of [...espnDates].slice(0, 6)) sources.push({ url: base + d, type: 'espn', kind, priority: 4, espnPath: path });
+              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 4, espnPath: path, timeout: 9000, wave: 1 });
             }
             // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
@@ -7976,15 +8041,15 @@ const updatedSnapshot = readFormLegsSnapshot();
               // www.sofascore.com/api/v1 responde 200 CORS * (testado
               // 27/12/2026, tenis de mesa com period1..5); o subdominio
               // api. da 403 anti-bot e proxy tambem toma 403. .ro reserva.
-              sources.push({ url: 'https://www.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 3 });
-              sources.push({ url: 'https://www.sofascore.ro/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 2 });
+              sources.push({ url: 'https://www.sofascore.com/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 3, timeout: 6000, wave: 1 });
+              sources.push({ url: 'https://www.sofascore.ro/api/v1/sport/' + slug + '/events/live', type: 'sofa', kind, priority: 2, timeout: 6000, wave: 2 });
               // Voleibol nao tem ESPN/Flashscore mapeado: reservas via
               // proxy p/ nao ficar preso em "indisponivel" se www/.ro
               // tomarem 403 anti-bot no aparelho (29/12/2026).
               if (kind === 'volleyball') {
                 const inner = 'https://www.sofascore.com/api/v1/sport/volleyball/events/live';
-                sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1 });
-                sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1 });
+                sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1, wave: 2 });
+                sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'sofa', kind, timeout: 8000, priority: 1, wave: 2 });
               }
             }
             // Flashscore feed via proxy (x-fsign; preflight direto sem
@@ -7995,30 +8060,32 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (kind === 'tabletennis' || kind === 'tennis' || kind === 'hockey' || kind === 'basketball') {
               const fsSport = kind === 'tabletennis' ? 25 : kind === 'hockey' ? 4 : kind === 'basketball' ? 3 : 2;
               const fsUrl = 'https://global.flashscore.ninja/2/x/feed/f_' + fsSport + '_0_3_en_1';
-              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(fsUrl), type: 'flashscore', kind, timeout: 8000, priority: 2 });
+              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(fsUrl), type: 'flashscore', kind, timeout: 8000, priority: 2, wave: 2 });
             }
             // Codere Mexico (Playtech) reserva p/ tenis de mesa Czech
             // Liga Pro: lista + pagina do evento via proxy, sets no HTML.
             if (kind === 'tabletennis') {
               const codereList = 'https://sports.codere.mx/es_MX/s/TABL/Tenis-de-Mesa';
-              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(codereList), type: 'codere', kind, timeout: 8000, priority: 1 });
+              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(codereList), type: 'codere', kind, timeout: 8000, priority: 1, wave: 2 });
             }
             // ScoreBeat WNBL (liga 4025) via proxy: a API direta nao
             // libera CORS fora do scorebeat.net. Janela ontem..amanha pra
             // payload pequeno; tz = offset em minutos (Fortaleza -180).
-            if (kind === 'basketball') {
+            // ScoreBeat e so WNBL: nao disparar (com proxy pendurado
+            // de 16s) em noite de NBA/NCAA.
+            if (kind === 'basketball' && wanted.some((w) => w.kind === 'basketball' && /wnbl|adelaide lightning|canberra capitals|uc capitals/i.test(w.match + ' ' + w.sport))) {
               const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
               const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
               const inner = 'https://app.scorebeat.net/app/v1/leagues/4025/matches?tz=' + (-today.getTimezoneOffset()) + '&lang=en&from=' + iso(yesterday) + '&to=' + iso(tomorrow);
-              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'scorebeat', kind, priority: 3 });
-              sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'scorebeat', kind, priority: 2 });
+              sources.push({ url: 'https://corsproxy.link/?' + encodeURIComponent(inner), type: 'scorebeat', kind, priority: 3, wave: 1 });
+              sources.push({ url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(inner), type: 'scorebeat', kind, priority: 2, wave: 2 });
             }
           }
           for (const w of wanted) {
             const info = liveScoreInfoByMatch[normalizeTeamText(w.match)];
             if (info && info.eventId && /^\d+$/.test(String(info.eventId))
                 && (!info.sourceType || info.sourceType === 'sofa')) {
-              sources.push({ url: 'https://www.sofascore.com/api/v1/event/' + info.eventId, type: 'sofa-event', kind: w.kind, timeout: 4000, priority: 3, matchKey: normalizeTeamText(w.match) });
+              sources.push({ url: 'https://www.sofascore.com/api/v1/event/' + info.eventId, type: 'sofa-event', kind: w.kind, timeout: 5000, priority: 3, wave: 2, matchKey: normalizeTeamText(w.match) });
             }
           }
           if (!sources.length) return false;
