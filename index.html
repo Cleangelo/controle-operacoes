@@ -232,6 +232,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .sb-cell.sb-total { font-weight:800; color:#fff; background:#3a4149; border-radius:6px; font-size:13px; min-height:23px; margin:1px 0 1px 4px; box-sizing:border-box; overflow:visible; text-overflow:clip; padding:1.5px 4px; min-width:44px; }
     .sb-cell.sb-win { font-weight:800; }
     .sb-cell.sb-num { color:#e8ecf0; }
+    /* Match tracker: quadra/campo compacto + momentum/ultimo lance.
+       Sem posicao real da bola na fonte publica: indicador e de
+       pressao/posse do ultimo lance, rotulado, nunca bola falsa. */
+    .tracker { margin-top:6px; border-top:1px solid #363d45; padding-top:6px; }
+    .tracker-head { display:flex; justify-content:space-between; gap:8px; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+    .tracker-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tracker-field { position:relative; height:74px; margin-top:4px; border:1px solid #46515c; border-radius:8px; overflow:hidden; background:linear-gradient(90deg,#1d3a2a,#24513a 50%,#1d3a2a); }
+    .tracker-field.is-court { background:linear-gradient(90deg,#3a2c1d,#54401f 50%,#3a2c1d); }
+    .tracker-field.is-rink { background:linear-gradient(90deg,#22384a,#2c4a63 50%,#22384a); }
+    .tracker-field:before { content:''; position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.45); }
+    .tracker-field:after { content:''; position:absolute; left:50%; top:50%; width:34px; height:34px; border:1px solid rgba(255,255,255,.45); border-radius:50%; transform:translate(-50%,-50%); }
+    .tracker-box { position:absolute; top:50%; width:34px; height:40px; border:1px solid rgba(255,255,255,.45); transform:translateY(-50%); }
+    .tracker-box.left { left:0; border-left:none; } .tracker-box.right { right:0; border-right:none; }
+    .tracker-zone { position:absolute; top:0; bottom:0; background:rgba(56,189,248,.16); transition:left .8s ease,width .8s ease; }
+    .tracker-dot { position:absolute; width:11px; height:11px; border-radius:50%; background:#fff; border:2px solid #0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.35); transform:translate(-50%,-50%); transition:left .8s ease,top .8s ease; z-index:2; }
+    .tracker-dot.is-shot { background:#facc15; border-color:#fff; }
+    .tracker-momentum { display:flex; height:7px; margin-top:5px; border-radius:99px; overflow:hidden; background:#3a4149; }
+    .tracker-momentum i { display:block; height:100%; transition:width .8s ease; }
+    .tracker-momentum .is-a { background:#38bdf8; } .tracker-momentum .is-b { background:#f87171; }
+    .tracker-play { margin-top:4px; color:#c8ced6; font-size:11px; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
     .score-board-fallback { padding:2px 0; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
     /* Basquete estilo print do usuario (igual aos outros placares):
        liga + Hoje/hora/status, relogio+quarto a esquerda em azul,
@@ -5227,7 +5247,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function boardFromInfo(op, info) {
         if (!info) return null;
         const teams = splitMatchTeams(op.match); if (!teams) return null;
-        const kind = liveScoreKind(op.sport);
+        const kind = op.kind || liveScoreKind(op.sport);
         let cols = Array.isArray(info.boardCols) ? info.boardCols.filter((c)=>c && Number.isFinite(Number(c[1])) && Number.isFinite(Number(c[2]))) : [];
         // Fallback: extrai parciais do texto (cache antigo/fonte sem boardCols)
         if (!cols.length && info.text) {
@@ -5248,7 +5268,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         if (!total && !cols.length) return null;
         return { teams, kind, cols, total: boardTotalFromCols(kind, cols, total || [0,0]), period: scoreBoardPeriodText(kind, info, cols), info,
-          soccerStats: info.soccerStats || null, soccerClock: info.soccerClock || null };
+          soccerStats: info.soccerStats || null, soccerClock: info.soccerClock || null, tracker: info.tracker || null };
       }
       function boardFromFinalScore(op) {
         const teams = splitMatchTeams(op.match); if (!teams || !op.finalScore) return null;
@@ -5510,7 +5530,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               }).join('')
             + '<div class="sb-cell sb-total">'+escapeHtml(String(board.total[idx]))+'</div>';
         }
-        return html + '</div></div>';
+        return html + '</div>' + trackerHtml(op, board) + '</div>';
       }
       // Cronometro do futebol: minuto do jogo tickando por minuto a
       // partir da ancora da fonte (45+2' / 90+3' nos acrescimos).
@@ -5551,6 +5571,31 @@ const updatedSnapshot = readFormLegsSnapshot();
         items.push('<span class="soccer-stat" title="Gols"><span class="soccer-ball-icon"></span>' + escapeHtml(String(goals)) + '</span>');
         return '<div class="soccer-stats">' + items.join('') + '</div>';
       }
+
+      function trackerHtml(op, board) {
+        const info = board.info || {};
+        if (info.state === 'post' || info.periodLabel === 'final' || board.period === 'Final') return '';
+        if (!['basketball','soccer','hockey'].includes(board.kind)) return '';
+        const tr = board.tracker || info.tracker || null;
+        const fieldCls = board.kind === 'basketball' ? ' is-court' : board.kind === 'hockey' ? ' is-rink' : '';
+        const label = board.kind === 'basketball' ? 'Quadra · pressão/último lance' : board.kind === 'hockey' ? 'Gelo · pressão/último lance' : 'Campo · pressão/último lance';
+        if (!tr) return '<div class="tracker"><div class="tracker-head"><span>'+label+'</span><b>buscando tracker…</b></div><div class="tracker-field'+fieldCls+'"><div class="tracker-box left"></div><div class="tracker-box right"></div></div></div>';
+        const mom = Number.isFinite(Number(tr.momentum)) ? Math.max(-100, Math.min(100, Number(tr.momentum))) : null;
+        const shareA = mom === null ? 50 : Math.round(50 + mom / 2);
+        const side = tr.side === 0 || tr.side === 1 ? tr.side : (mom === null ? null : mom >= 0 ? 0 : 1);
+        const attacking = side === null ? 'pressão equilibrada' : board.teams[side] + ' pressionando';
+        const hasCoord = tr.x !== null && tr.x !== undefined && tr.y !== null && tr.y !== undefined && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.y));
+        const dotX = hasCoord ? Math.max(3, Math.min(97, Number(tr.x))) : (side === 0 ? 72 : side === 1 ? 28 : 50);
+        const dotY = hasCoord ? Math.max(8, Math.min(92, Number(tr.y))) : 50;
+        const zoneLeft = side === 0 ? 50 : 0;
+        const dotTitle = hasCoord ? 'Local do último arremesso/lance (fonte)' : 'Indicador de pressão, não é posição exata da bola';
+        return '<div class="tracker"><div class="tracker-head"><span>'+label+'</span><b>'+escapeHtml(attacking)+'</b></div>'
+          + '<div class="tracker-field'+fieldCls+'"><div class="tracker-zone" style="left:'+zoneLeft+'%;width:50%"></div><div class="tracker-box left"></div><div class="tracker-box right"></div>'
+          + '<div class="tracker-dot'+(hasCoord?' is-shot':'')+'" title="'+dotTitle+'" style="left:'+dotX+'%;top:'+dotY+'%"></div></div>'
+          + (mom === null ? '' : '<div class="tracker-momentum" title="Momentum Sofascore"><i class="is-a" style="width:'+shareA+'%"></i><i class="is-b" style="width:'+(100-shareA)+'%"></i></div>')
+          + (tr.lastPlay ? '<div class="tracker-play">Último lance: '+escapeHtml(tr.lastPlay)+'</div>' : '')
+          + '</div>';
+      }
       function soccerBoardHtml(op, board, dayKey) {
         const info = board.info || {};
         const isFinal = info.state === 'post' || info.periodLabel === 'final' || board.period === 'Final';
@@ -5564,7 +5609,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           + '<div class="soccer-score"><div class="soccer-score-box">' + escapeHtml(String(board.total[0])) + '</div>'
           + '<div class="soccer-score-sep">:</div>'
           + '<div class="soccer-score-box">' + escapeHtml(String(board.total[1])) + '</div></div>'
-          + teamBlock(1) + '</div></div>';
+          + teamBlock(1) + '</div>' + trackerHtml(op, board) + '</div>';
       }
       function scoreBoardHtml(op, board, dayKey) {
         if (!board) return '';
@@ -5583,7 +5628,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const gridCols='minmax(0,1fr)'+(board.cols.length?' repeat('+board.cols.length+',32px)':'')+' 52px';
         return '<div class="score-board"><div class="score-board-head">'+escapeHtml(scoreBoardLeague(op.sport))+'</div><div class="sb-status">'+scoreBoardStatusHtml(op,dayKey,isFinal,extra)+'</div>'
           +'<div class="sb-grid" style="grid-template-columns:'+gridCols+'"><div class="sb-cell sb-head"></div>'+headCols+'<div class="sb-cell sb-head"></div>'
-          +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div></div>';
+          +row(teamA,board.total[0],0)+row(teamB,board.total[1],1)+'</div>'+trackerHtml(op,board)+'</div>';
       }
       function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
         const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
@@ -6581,6 +6626,81 @@ const updatedSnapshot = readFormLegsSnapshot();
           soccerStatsCache[key] = { fetchedAt: Date.now(), eventId:'', finalDone:false };
         } finally { soccerStatsInFlight.delete(key); }
       }
+
+      // Match tracker honesto: fonte publica nao entrega posicao
+      // continua da bola. Sofascore /graph = momentum minuto a minuto
+      // (positivo = mandante pressionando); ESPN summary plays traz
+      // texto do ultimo lance e, em arremesso, coordenada do local.
+      const trackerCache = {}; const trackerInFlight = new Set();
+      async function fetchTracker(w, info) {
+        if (!w || !['basketball','soccer','hockey'].includes(w.kind) || !info) return;
+        if (info.state === 'post' || info.periodLabel === 'final') return;
+        const key = normalizeTeamText(w.match);
+        const cache = trackerCache[key];
+        if (trackerInFlight.has(key)) return;
+        if (cache && Date.now() - cache.fetchedAt < 20000) return;
+        trackerInFlight.add(key);
+        try {
+          let momentum = null, lastPlay = '', x = null, y = null, side = null;
+          const jobs = [];
+          // ESPN: ultimo lance + coordenada do arremesso.
+          if (info.espnPath && info.eventId) jobs.push((async () => {
+            const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.eventId), 6000);
+            const plays = Array.isArray(data?.plays) ? data.plays : [];
+            const teams = splitMatchTeams(w.match) || [];
+            const comps = data?.header?.competitions?.[0]?.competitors || [];
+            const sideOfTeamId = (tid) => {
+              const c = comps.find((cc) => String(cc?.team?.id || cc?.id || '') === String(tid || ''));
+              if (!c) return null;
+              const names = [c.team?.displayName, c.team?.shortDisplayName, c.team?.name, c.team?.location, c.team?.abbreviation];
+              if (teams[0] && teamNameScore(teams[0], names) >= 0.5) return 0;
+              if (teams[1] && teamNameScore(teams[1], names) >= 0.5) return 1;
+              return null;
+            };
+            for (let i = plays.length - 1; i >= 0; i--) {
+              const pl = plays[i];
+              if (!lastPlay && pl?.text) { lastPlay = String(pl.text); side = sideOfTeamId(pl.team?.id); }
+              const cx = Number(pl?.coordinate?.x), cy = Number(pl?.coordinate?.y);
+              if (x === null && Number.isFinite(cx) && Number.isFinite(cy) && (cx || cy)) {
+                // ESPN basquete: x 0..50 (largura), y 0..47 (meia quadra)
+                // ou x 0..94 quadra inteira conforme liga; normaliza.
+                x = cx > 50 ? cx / 94 * 100 : cx * 2;
+                y = cy > 50 ? cy : cy / 47 * 100;
+                if (side === null) side = sideOfTeamId(pl.team?.id);
+                break;
+              }
+              if (lastPlay && i < plays.length - 12) break;
+            }
+          })());
+          // Sofascore graph: momentum.
+          jobs.push((async () => {
+            let eventId = (info.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) ? String(info.eventId) : (sofaEventIdByMatch[key] || '');
+            let direct = info.sofaDirect !== false && sofaDirectByMatch[key] !== false;
+            if (!eventId) {
+              eventId = await resolveSofaEventId({ match: w.match, kind: w.kind, sport: '' });
+              direct = sofaDirectByMatch[key] !== false;
+            }
+            if (!eventId) return;
+            const data = await fetchSofaJson('event/' + eventId + '/graph');
+            const pts = data?.graphPoints || data?.points || [];
+            const vals = pts.map((pt) => Number(pt?.value)).filter(Number.isFinite);
+            if (vals.length) {
+              const tail = vals.slice(-3);
+              momentum = tail.reduce((a,b)=>a+b,0) / tail.length;
+              if (!direct) momentum = -momentum;
+              momentum = Math.max(-100, Math.min(100, momentum));
+            }
+          })());
+          await Promise.allSettled(jobs);
+          trackerCache[key] = { fetchedAt: Date.now() };
+          if (momentum === null && !lastPlay && x === null) return;
+          const cur = liveScoreInfoByMatch[key] || info;
+          liveScoreInfoByMatch[key] = { ...cur, tracker: { momentum, lastPlay, x, y, side, fetchedAt: Date.now() } };
+          persistLiveScoreCache();
+          paintLiveScores();
+        } catch { trackerCache[key] = { fetchedAt: Date.now() }; }
+        finally { trackerInFlight.delete(key); }
+      }
       // Estatistica desacoplada da fonte do placar: se o placar veio
       // do Flashscore/Codere (sem eventId Sofascore) ou o Sofascore
       // bloqueou no aparelho, resolve o evento pelos times na lista
@@ -6603,6 +6723,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             const swapped = !direct && teamNameScore(teams[0], away) >= 0.5 && teamNameScore(teams[1], home) >= 0.5;
             if ((direct || swapped) && ev.id) {
               sofaEventIdByMatch[key] = String(ev.id);
+              sofaDirectByMatch[key] = direct;
               return sofaEventIdByMatch[key];
             }
           }
@@ -7032,6 +7153,8 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
             fetchSoccerStats(w, liveScoreInfoByMatch[k]);
           }
+          if (prev?.tracker && !parsedScore.tracker) liveScoreInfoByMatch[k].tracker = prev.tracker;
+          fetchTracker(w, liveScoreInfoByMatch[k]);
           // Placar final: persiste na(s) operação(ões) do dia (campo
           // finalScore), pra continuar aparecendo ao reabrir sem depender
           // da fonte. Vale p/ duplicadas do mesmo jogo no mesmo dia.
