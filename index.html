@@ -232,38 +232,48 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .sb-cell.sb-total { font-weight:800; color:#fff; background:#3a4149; border-radius:6px; font-size:13px; min-height:23px; margin:1px 0 1px 4px; box-sizing:border-box; overflow:visible; text-overflow:clip; padding:1.5px 4px; min-width:44px; }
     .sb-cell.sb-win { font-weight:800; }
     .sb-cell.sb-num { color:#e8ecf0; }
-    /* Match tracker: quadra/campo compacto + momentum/ultimo lance.
-       Sem posicao real da bola na fonte publica: indicador e de
-       pressao/posse do ultimo lance, rotulado, nunca bola falsa. */
+    /* Match tracker estilo print do usuario (Match live): superficie
+       realista, borda grossa, sombra diagonal no lado defendido,
+       bolinha azul com halo + etiqueta escura do time. Sem posicao
+       continua da bola na fonte publica: sombra/indicador = pressao/
+       momentum/posse da fonte, rotulado; ponto de arremesso so com
+       coordenada real. */
     .tracker { margin-top:6px; border-top:1px solid #363d45; padding-top:6px; }
     .tracker-head { display:flex; justify-content:space-between; gap:8px; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
     .tracker-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .tracker-field { position:relative; height:74px; margin-top:4px; border:1px solid #46515c; border-radius:8px; overflow:hidden; background:linear-gradient(90deg,#1d3a2a,#24513a 50%,#1d3a2a); }
-    .tracker-field.is-court { background:linear-gradient(90deg,#3a2c1d,#54401f 50%,#3a2c1d); }
-    .tracker-field.is-rink { background:linear-gradient(90deg,#22384a,#2c4a63 50%,#22384a); }
-    .tracker-field:before { content:''; position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.45); }
-    .tracker-field:after { content:''; position:absolute; left:50%; top:50%; width:34px; height:34px; border:1px solid rgba(255,255,255,.45); border-radius:50%; transform:translate(-50%,-50%); }
-    .tracker-box { position:absolute; top:50%; width:34px; height:40px; border:1px solid rgba(255,255,255,.45); transform:translateY(-50%); }
-    .tracker-box.left { left:0; border-left:none; } .tracker-box.right { right:0; border-right:none; }
-    .tracker-zone { position:absolute; top:0; bottom:0; background:rgba(56,189,248,.16); transition:left .8s ease,width .8s ease; }
-    .tracker-dot { position:absolute; width:11px; height:11px; border-radius:50%; background:#fff; border:2px solid #0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.35); transform:translate(-50%,-50%); transition:left .8s ease,top .8s ease; z-index:2; }
-    .tracker-dot.is-shot { background:#facc15; border-color:#fff; }
-    .tracker-dot.is-serve { background:#fb923c; border-color:#fff; }
-    .tracker-field.is-svg:before, .tracker-field.is-svg:after { display:none; }
-    .tracker-field.is-court { background:linear-gradient(90deg,#4a3418,#6b4a1f 50%,#4a3418); }
-    .tracker-field.is-table { background:linear-gradient(90deg,#173a5e,#1d4e79 50%,#173a5e); }
-    .tracker-field.is-tennis { background:linear-gradient(90deg,#1d4e79,#276749 50%,#1d4e79); }
-    .tracker-field.is-volley { background:linear-gradient(90deg,#7c4a12,#9a6a1f 50%,#7c4a12); }
-    .tracker-field.is-fight { background:linear-gradient(90deg,#2b2f36,#3a3f47 50%,#2b2f36); }
-    .tracker-field.is-baseball { background:linear-gradient(90deg,#1d3a2a,#7c5a2e 50%,#1d3a2a); }
-    .tracker-field.is-football { background:linear-gradient(90deg,#173d24,#1f5130 50%,#173d24); }
-    .tracker-svg { position:absolute; inset:0; width:100%; height:100%; color:rgba(255,255,255,.6); z-index:1; }
+    .tracker-field { position:relative; height:clamp(112px,36vw,152px); margin-top:5px; border:7px solid #1479b8; border-radius:4px; overflow:hidden; box-sizing:border-box;
+      background:repeating-linear-gradient(90deg,#2e7d46 0 34px,#359152 34px 68px); }
+    .tracker-field.is-court { border-color:#1479b8;
+      background:repeating-linear-gradient(0deg,rgba(146,90,32,.16) 0 2px,transparent 2px 11px),
+        repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 46px,rgba(146,90,32,.08) 46px 92px),
+        linear-gradient(90deg,#e9bc7d,#f0c98c 50%,#e6b473); }
+    .tracker-field.is-rink { border-color:#7fb6d9; background:linear-gradient(90deg,#eef7fb,#dceef7 50%,#eef7fb); }
+    .tracker-field.is-table { border-color:#0d2c52; background:linear-gradient(90deg,#1b4f9c,#2263bd 50%,#1b4f9c); }
+    .tracker-field.is-tennis { border-color:#1e5c3a; background:linear-gradient(90deg,#2e7d46,#359152 50%,#2e7d46); }
+    .tracker-field.is-volley { border-color:#1479b8;
+      background:repeating-linear-gradient(0deg,rgba(146,90,32,.14) 0 2px,transparent 2px 11px),
+        linear-gradient(90deg,#eebd7f,#f4cf96 50%,#eebd7f); }
+    .tracker-field.is-fight { border-color:#22262c; background:linear-gradient(90deg,#cfd6dd,#e2e8ee 50%,#cfd6dd); }
+    .tracker-field.is-baseball { border-color:#1e5c3a; background:repeating-linear-gradient(90deg,#2e7d46 0 34px,#359152 34px 68px); }
+    .tracker-field.is-football { border-color:#14532d; background:repeating-linear-gradient(90deg,#2e7d46 0 30px,#359152 30px 60px); }
+    .tracker-shade { position:absolute; inset:0; z-index:2; pointer-events:none; background:rgba(62,36,8,.34); transition:clip-path .8s ease,opacity .8s ease; }
+    .tracker-field.is-rink .tracker-shade, .tracker-field.is-fight .tracker-shade { background:rgba(20,40,60,.22); }
+    .tracker-svg { position:absolute; inset:0; width:100%; height:100%; color:rgba(255,255,255,.88); z-index:1; }
     .tracker-svg * { vector-effect:non-scaling-stroke; }
-    .tracker-side { position:absolute; top:3px; z-index:3; max-width:38%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgba(255,255,255,.75); font-size:9.5px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.7); }
-    .tracker-side.left { left:6px; } .tracker-side.right { right:6px; text-align:right; }
-    .tracker-side.is-active { color:#7dd3fc; }
-    .tracker-pressure { position:absolute; top:0; bottom:0; width:3px; margin-left:-1.5px; background:#38bdf8; box-shadow:0 0 8px rgba(56,189,248,.9); z-index:2; transition:left .8s ease; }
-    .tracker-pressure:after { content:'pressão'; position:absolute; bottom:2px; left:50%; transform:translateX(-50%); color:#bae6fd; font-size:8.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.8); }
+    .tracker-side { position:absolute; top:4px; z-index:3; max-width:36%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      color:#fff; background:rgba(20,24,30,.42); border-radius:4px; padding:1px 5px; font-size:9px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; }
+    .tracker-side.left { left:5px; } .tracker-side.right { right:5px; text-align:right; }
+    .tracker-side.is-active { background:rgba(20,121,184,.78); }
+    .tracker-marker { position:absolute; z-index:4; transform:translate(-50%,-50%); transition:left .8s ease,top .8s ease; pointer-events:none; }
+    .tracker-dot { width:13px; height:13px; border-radius:50%; background:#0b84e3; border:2.5px solid #fff;
+      box-shadow:0 0 0 6px rgba(255,255,255,.35),0 0 0 11px rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.35); }
+    .tracker-dot.is-shot { background:#f59e0b; }
+    .tracker-dot.is-serve { background:#fb923c; }
+    .tracker-tag { position:absolute; left:16px; top:50%; transform:translateY(-50%); max-width:118px; padding:4px 8px 4px 9px;
+      background:rgba(38,28,16,.82); border-left:3px solid #0b84e3; border-radius:3px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; }
+    .tracker-marker.is-flip .tracker-tag { left:auto; right:16px; border-left:none; border-right:3px solid #0b84e3; text-align:right; }
+    .tracker-tag b { display:block; font-size:11.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
+    .tracker-tag span { display:block; font-size:9px; color:rgba(255,255,255,.75); overflow:hidden; text-overflow:ellipsis; }
     .tracker-updated { color:#7d8590; font-weight:600; text-transform:none; letter-spacing:0; }
     .tracker-momentum { display:flex; height:7px; margin-top:5px; border-radius:99px; overflow:hidden; background:#3a4149; }
     .tracker-momentum i { display:block; height:100%; transition:width .8s ease; }
@@ -5590,89 +5600,103 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function trackerMarkingsHtml(kind, op) {
-        const open = '<svg class="tracker-svg" viewBox="0 0 188 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">';
+        const open = '<svg class="tracker-svg" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">';
         const close = '</svg>';
+        const hoop = (x, dir) => '<line x1="'+x+'" y1="40" x2="'+x+'" y2="60" stroke="#fff" stroke-width="2.6"/>'
+          + '<circle cx="'+(x+dir*6)+'" cy="50" r="4.4" stroke="#c2410c" stroke-width="1.8" fill="rgba(255,255,255,.25)"/>'
+          + '<path d="M'+(x+dir*2.5)+' 47 L'+(x+dir*6)+' 54 L'+(x+dir*9.5)+' 47 M'+(x+dir*2.5)+' 53 L'+(x+dir*6)+' 46 L'+(x+dir*9.5)+' 53" stroke="rgba(194,65,12,.75)" stroke-width=".8"/>';
         if (kind === 'basketball') {
           return open
-            + '<rect x="2" y="2" width="184" height="96"/>'
-            + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="12"/>'
-            + '<rect x="2" y="33" width="38" height="34" fill="rgba(56,189,248,.18)"/>'
-            + '<rect x="148" y="33" width="38" height="34" fill="rgba(248,113,113,.18)"/>'
-            + '<circle cx="40" cy="50" r="12"/><circle cx="148" cy="50" r="12"/>'
-            + '<path d="M2 8 L22 8 A46 46 0 0 1 22 92 L2 92"/>'
-            + '<path d="M186 8 L166 8 A46 46 0 0 0 166 92 L186 92"/>'
-            + '<path d="M14 42 A9 9 0 0 1 14 58"/><path d="M174 42 A9 9 0 0 0 174 58"/>'
-            + '<line x1="9" y1="41" x2="9" y2="59" stroke="#fff" stroke-width="2.4"/>'
-            + '<line x1="179" y1="41" x2="179" y2="59" stroke="#fff" stroke-width="2.4"/>'
-            + '<circle cx="14" cy="50" r="3.2" stroke="#fb923c" stroke-width="2"/>'
-            + '<circle cx="174" cy="50" r="3.2" stroke="#fb923c" stroke-width="2"/>'
-            + close;
+            + '<rect x="2" y="2" width="236" height="96"/>'
+            + '<line x1="120" y1="2" x2="120" y2="98"/><circle cx="120" cy="50" r="13"/>'
+            + '<rect x="2" y="33" width="46" height="34"/>'
+            + '<rect x="2" y="33" width="46" height="6" fill="#1479b8" stroke="none"/>'
+            + '<rect x="2" y="61" width="46" height="6" fill="#1479b8" stroke="none"/>'
+            + '<rect x="192" y="33" width="46" height="34"/>'
+            + '<rect x="192" y="33" width="46" height="6" fill="#26555c" stroke="none"/>'
+            + '<rect x="192" y="61" width="46" height="6" fill="#26555c" stroke="none"/>'
+            + '<circle cx="48" cy="50" r="11"/><circle cx="192" cy="50" r="11"/>'
+            + '<path d="M2 7 L26 7 A52 52 0 0 1 26 93 L2 93"/>'
+            + '<path d="M238 7 L214 7 A52 52 0 0 0 214 93 L238 93"/>'
+            + '<path d="M16 41 A10 10 0 0 1 16 59" stroke-dasharray="3 3"/>'
+            + '<path d="M224 41 A10 10 0 0 0 224 59" stroke-dasharray="3 3"/>'
+            + hoop(10, 1) + hoop(230, -1) + close;
         }
         if (kind === 'soccer') {
-          return open + '<rect x="2" y="2" width="184" height="96"/>'
-            + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="14"/>'
-            + '<rect x="2" y="24" width="28" height="52"/><rect x="158" y="24" width="28" height="52"/>'
-            + '<rect x="2" y="38" width="10" height="24"/><rect x="176" y="38" width="10" height="24"/>'
-            + '<circle cx="20" cy="50" r="1.6" fill="currentColor"/><circle cx="168" cy="50" r="1.6" fill="currentColor"/>'
-            + '<path d="M30 38 A14 14 0 0 1 30 62"/><path d="M158 38 A14 14 0 0 0 158 62"/>' + close;
+          return open + '<rect x="3" y="3" width="234" height="94"/>'
+            + '<line x1="120" y1="3" x2="120" y2="97"/><circle cx="120" cy="50" r="15"/>'
+            + '<circle cx="120" cy="50" r="1.6" fill="currentColor"/>'
+            + '<rect x="3" y="22" width="34" height="56"/><rect x="203" y="22" width="34" height="56"/>'
+            + '<rect x="3" y="37" width="13" height="26"/><rect x="224" y="37" width="13" height="26"/>'
+            + '<rect x="0" y="43" width="3" height="14" fill="#fff"/><rect x="237" y="43" width="3" height="14" fill="#fff"/>'
+            + '<circle cx="25" cy="50" r="1.6" fill="currentColor"/><circle cx="215" cy="50" r="1.6" fill="currentColor"/>'
+            + '<path d="M37 38 A15 15 0 0 1 37 62"/><path d="M203 38 A15 15 0 0 0 203 62"/>' + close;
         }
         if (kind === 'hockey') {
-          return open + '<rect x="2" y="2" width="184" height="96" rx="16"/>'
-            + '<line x1="94" y1="2" x2="94" y2="98" stroke="rgba(248,113,113,.8)"/>'
-            + '<line x1="62" y1="2" x2="62" y2="98" stroke="rgba(56,189,248,.85)" stroke-width="4"/>'
-            + '<line x1="126" y1="2" x2="126" y2="98" stroke="rgba(56,189,248,.85)" stroke-width="4"/>'
-            + '<circle cx="94" cy="50" r="13"/><circle cx="34" cy="26" r="10"/><circle cx="34" cy="74" r="10"/>'
-            + '<circle cx="154" cy="26" r="10"/><circle cx="154" cy="74" r="10"/>'
-            + '<path d="M8 42 A9 9 0 0 1 8 58" fill="rgba(56,189,248,.25)"/><path d="M180 42 A9 9 0 0 0 180 58" fill="rgba(56,189,248,.25)"/>'
-            + '<rect x="4" y="45" width="5" height="10" stroke="#f87171"/><rect x="179" y="45" width="5" height="10" stroke="#f87171"/>' + close;
+          const face = (x,y) => '<circle cx="'+x+'" cy="'+y+'" r="10" stroke="rgba(220,38,38,.65)"/><circle cx="'+x+'" cy="'+y+'" r="1.8" fill="rgba(220,38,38,.8)" stroke="none"/>';
+          return open + '<rect x="2" y="2" width="236" height="96" rx="18" stroke="rgba(100,150,190,.8)"/>'
+            + '<line x1="120" y1="2" x2="120" y2="98" stroke="rgba(220,38,38,.75)" stroke-width="2.4"/>'
+            + '<line x1="80" y1="2" x2="80" y2="98" stroke="rgba(37,99,235,.8)" stroke-width="7"/>'
+            + '<line x1="160" y1="2" x2="160" y2="98" stroke="rgba(37,99,235,.8)" stroke-width="7"/>'
+            + '<circle cx="120" cy="50" r="14" stroke="rgba(37,99,235,.8)"/><circle cx="120" cy="50" r="2" fill="rgba(37,99,235,.9)" stroke="none"/>'
+            + face(42,26) + face(42,74) + face(198,26) + face(198,74)
+            + '<path d="M10 41 A10 10 0 0 1 10 59" fill="rgba(125,211,252,.55)" stroke="rgba(220,38,38,.7)"/>'
+            + '<path d="M230 41 A10 10 0 0 0 230 59" fill="rgba(125,211,252,.55)" stroke="rgba(220,38,38,.7)"/>'
+            + '<rect x="5" y="44" width="6" height="12" stroke="#dc2626" stroke-width="1.8"/><rect x="229" y="44" width="6" height="12" stroke="#dc2626" stroke-width="1.8"/>' + close;
         }
         if (kind === 'tabletennis') {
-          return open + '<rect x="14" y="10" width="160" height="80" fill="rgba(255,255,255,.05)"/>'
-            + '<line x1="14" y1="50" x2="174" y2="50"/>'
-            + '<line x1="94" y1="4" x2="94" y2="96" stroke="#fff" stroke-width="3"/>'
-            + '<line x1="94" y1="4" x2="94" y2="96" stroke="rgba(0,0,0,.35)" stroke-width="1" stroke-dasharray="3 3"/>' + close;
+          return open + '<rect x="16" y="9" width="208" height="82" fill="rgba(255,255,255,.06)" stroke="#fff" stroke-width="2.2"/>'
+            + '<line x1="16" y1="50" x2="224" y2="50"/>'
+            + '<rect x="117" y="3" width="6" height="94" fill="rgba(15,23,42,.55)" stroke="none"/>'
+            + '<line x1="120" y1="3" x2="120" y2="97" stroke="#fff" stroke-width="2.4"/>' + close;
         }
         if (kind === 'tennis') {
-          return open + '<rect x="8" y="8" width="172" height="84"/>'
-            + '<line x1="8" y1="20" x2="180" y2="20"/><line x1="8" y1="80" x2="180" y2="80"/>'
-            + '<line x1="56" y1="20" x2="56" y2="80"/><line x1="132" y1="20" x2="132" y2="80"/>'
-            + '<line x1="56" y1="50" x2="132" y2="50"/>'
-            + '<line x1="94" y1="4" x2="94" y2="96" stroke="#fff" stroke-width="3"/>' + close;
+          return open + '<rect x="22" y="6" width="196" height="88" fill="#2b6cb0" stroke="none"/>'
+            + '<rect x="22" y="6" width="196" height="88"/><rect x="22" y="17" width="196" height="66"/>'
+            + '<line x1="72" y1="17" x2="72" y2="83"/><line x1="168" y1="17" x2="168" y2="83"/>'
+            + '<line x1="72" y1="50" x2="168" y2="50"/>'
+            + '<rect x="117.5" y="2" width="5" height="96" fill="rgba(15,23,42,.6)" stroke="none"/>'
+            + '<line x1="120" y1="2" x2="120" y2="98" stroke="#fff" stroke-width="2.4"/>' + close;
         }
         if (kind === 'volleyball') {
-          return open + '<rect x="14" y="8" width="160" height="84"/>'
-            + '<line x1="67" y1="8" x2="67" y2="92" stroke-dasharray="4 3"/>'
-            + '<line x1="121" y1="8" x2="121" y2="92" stroke-dasharray="4 3"/>'
-            + '<line x1="94" y1="3" x2="94" y2="97" stroke="#fff" stroke-width="3.4"/>' + close;
+          return open + '<rect x="18" y="7" width="204" height="86" fill="rgba(20,121,184,.20)"/>'
+            + '<line x1="86" y1="7" x2="86" y2="93"/><line x1="154" y1="7" x2="154" y2="93"/>'
+            + '<rect x="117" y="2" width="6" height="96" fill="rgba(15,23,42,.5)" stroke="none"/>'
+            + '<line x1="120" y1="2" x2="120" y2="98" stroke="#fff" stroke-width="2.6"/>' + close;
         }
         if (kind === 'mma') {
           if (/boxe|boxing/i.test(String(op?.sport || ''))) {
-            return open + '<rect x="54" y="6" width="80" height="88"/>'
-              + '<rect x="60" y="12" width="68" height="76" stroke="rgba(248,113,113,.75)"/>'
-              + '<rect x="66" y="18" width="56" height="64" stroke="rgba(255,255,255,.4)"/>' + close;
+            return open + '<rect x="62" y="5" width="116" height="90" fill="#2563eb" stroke="#1e3a5f" stroke-width="2"/>'
+              + '<rect x="70" y="12" width="100" height="76" stroke="#dc2626" stroke-width="1.8"/>'
+              + '<rect x="76" y="18" width="88" height="64" stroke="#fff"/>'
+              + '<rect x="82" y="24" width="76" height="52" stroke="rgba(37,99,235,.9)"/>'
+              + '<circle cx="120" cy="50" r="13" stroke="rgba(255,255,255,.55)"/>' + close;
           }
-          return open + '<polygon points="70,4 118,4 152,26 152,74 118,96 70,96 36,74 36,26" fill="rgba(255,255,255,.05)"/>'
-            + '<polygon points="76,14 112,14 140,32 140,68 112,86 76,86 48,68 48,32" stroke="rgba(248,113,113,.65)"/>' + close;
+          return open + '<polygon points="84,3 156,3 204,27 204,73 156,97 84,97 36,73 36,27" fill="#e8edf2" stroke="#22262c" stroke-width="2.4"/>'
+            + '<polygon points="90,13 150,13 190,33 190,67 150,87 90,87 50,67 50,33" stroke="rgba(220,38,38,.65)"/>'
+            + '<circle cx="120" cy="50" r="14" stroke="rgba(34,38,44,.35)"/>' + close;
         }
         if (kind === 'baseball') {
-          return open + '<path d="M94 92 L14 14"/><path d="M94 92 L174 14"/>'
-            + '<polygon points="94,92 126,58 94,24 62,58" fill="rgba(255,255,255,.06)"/>'
-            + '<circle cx="94" cy="58" r="6"/>'
-            + '<circle cx="94" cy="92" r="2.6" fill="#fff"/><circle cx="126" cy="58" r="2.6" fill="#fff"/>'
-            + '<circle cx="94" cy="24" r="2.6" fill="#fff"/><circle cx="62" cy="58" r="2.6" fill="#fff"/>'
-            + '<path d="M40 34 A72 72 0 0 1 148 34"/>' + close;
+          return open + '<path d="M120 94 L18 12"/><path d="M120 94 L222 12"/>'
+            + '<path d="M28 26 A118 118 0 0 1 212 26"/>'
+            + '<polygon points="120,94 156,58 120,22 84,58" fill="#c98d54" stroke="#fff"/>'
+            + '<polygon points="120,84 144,58 120,34 96,58" fill="rgba(46,125,70,.85)" stroke="none"/>'
+            + '<circle cx="120" cy="58" r="6" fill="#c98d54"/>'
+            + '<rect x="117" y="91" width="6" height="5" fill="#fff"/><rect x="153" y="55" width="6" height="6" fill="#fff"/>'
+            + '<rect x="117" y="19" width="6" height="6" fill="#fff"/><rect x="81" y="55" width="6" height="6" fill="#fff"/>' + close;
         }
         if (kind === 'football') {
           let lines = '';
-          for (let i = 0; i <= 10; i++) { const x = 24 + i * 14; lines += '<line x1="'+x+'" y1="8" x2="'+x+'" y2="92"/>'; }
-          return open + '<rect x="4" y="8" width="180" height="84"/>'
-            + '<rect x="4" y="8" width="20" height="84" fill="rgba(56,189,248,.22)"/>'
-            + '<rect x="164" y="8" width="20" height="84" fill="rgba(248,113,113,.22)"/>'
-            + lines + '<line x1="24" y1="42" x2="164" y2="42" stroke-dasharray="3 5"/>'
-            + '<line x1="24" y1="58" x2="164" y2="58" stroke-dasharray="3 5"/>' + close;
+          for (let i = 0; i <= 10; i++) { const x = 30 + i * 18; lines += '<line x1="'+x+'" y1="7" x2="'+x+'" y2="93"/>'; }
+          return open + '<rect x="4" y="7" width="232" height="86"/>'
+            + '<rect x="4" y="7" width="26" height="86" fill="rgba(20,121,184,.75)" stroke="none"/>'
+            + '<rect x="210" y="7" width="26" height="86" fill="rgba(220,38,38,.65)" stroke="none"/>'
+            + lines
+            + '<line x1="30" y1="40" x2="210" y2="40" stroke-dasharray="3 6"/><line x1="30" y1="60" x2="210" y2="60" stroke-dasharray="3 6"/>'
+            + '<text x="120" y="36" fill="#fff" stroke="none" font-size="10" font-weight="800" text-anchor="middle">50</text>' + close;
         }
-        return open + '<rect x="2" y="2" width="184" height="96"/>'
-          + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="14"/>' + close;
+        return open + '<rect x="3" y="3" width="234" height="94"/>'
+          + '<line x1="120" y1="3" x2="120" y2="97"/><circle cx="120" cy="50" r="15"/>' + close;
       }
       function trackerHtml(op, board) {
         const info = board.info || {};
@@ -5714,22 +5738,40 @@ const updatedSnapshot = readFormLegsSnapshot();
         const updated = tr.fetchedAt ? new Date(tr.fetchedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '';
         const hasCoord = tr.x !== null && tr.x !== undefined && tr.y !== null && tr.y !== undefined
           && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.y));
-        let dot = '';
+        // Sombra diagonal no lado defendido (estilo print) + bolinha
+        // azul com halo e etiqueta do time pressionando/em posse.
+        // Posicao do indicador = pressao/momentum da fonte (ou saque/
+        // ultimo ponto); ponto de arremesso so com coordenada real.
+        const px = mom !== null ? Math.max(8, Math.min(92, 50 + mom / 2))
+          : serveSide !== null ? (serveSide === 0 ? 16 : 84)
+          : pointSide !== null ? (pointSide === 0 ? 68 : 32)
+          : playSide !== null ? (playSide === 0 ? 68 : 32) : null;
+        let shade = '';
+        if (side !== null) {
+          const strength = mom !== null ? Math.min(1, .45 + Math.abs(mom) / 140) : .7;
+          const poly = side === 0
+            ? 'polygon(57% 0,100% 0,100% 100%,41% 100%)'
+            : 'polygon(0 0,43% 0,59% 100%,0 100%)';
+          shade = '<div class="tracker-shade" style="clip-path:' + poly + ';opacity:' + strength.toFixed(2) + '"></div>';
+        }
+        const tagSub = serveSide !== null ? 'sacando'
+          : pointSide !== null ? 'último ponto'
+          : mom !== null && Math.abs(mom) >= 8 ? 'pressionando'
+          : playSide !== null ? 'último lance' : 'pressão';
+        let marker = '';
         if (hasCoord) {
-          const dotX = Math.max(3, Math.min(97, Number(tr.x)));
-          const dotY = Math.max(8, Math.min(92, Number(tr.y)));
-          dot = '<div class="tracker-dot is-shot" title="Local do último arremesso (fonte)" style="left:'+dotX+'%;top:'+dotY+'%"></div>';
-        } else if (serveSide !== null) {
-          dot = '<div class="tracker-dot is-serve" title="Saque: '+escapeHtml(board.teams[serveSide])+' (fonte)" style="left:'+(serveSide===0?10:90)+'%;top:50%"></div>';
+          const dotX = Math.max(4, Math.min(96, Number(tr.x)));
+          const dotY = Math.max(10, Math.min(90, Number(tr.y)));
+          const tagSide = playSide !== null ? playSide : side;
+          marker = '<div class="tracker-marker' + (dotX > 60 ? ' is-flip' : '') + '" title="Local do último arremesso (fonte)" style="left:' + dotX + '%;top:' + dotY + '%">'
+            + '<div class="tracker-dot is-shot"></div>'
+            + (tagSide !== null ? '<div class="tracker-tag"><b>' + escapeHtml(short(tagSide)) + '</b><span>último arremesso</span></div>' : '')
+            + '</div>';
+        } else if (px !== null && side !== null) {
+          marker = '<div class="tracker-marker' + (px > 60 ? ' is-flip' : '') + '" title="Pressão/posse (fonte) — não é posição exata da bola" style="left:' + px + '%;top:50%">'
+            + '<div class="tracker-dot' + (serveSide !== null ? ' is-serve' : '') + '"></div>'
+            + '<div class="tracker-tag"><b>' + escapeHtml(short(side)) + '</b><span>' + tagSub + '</span></div></div>';
         }
-        let pressure = '';
-        if (!isSet && kind !== 'mma' && kind !== 'baseball') {
-          const px = mom !== null ? Math.max(6, Math.min(94, 50 + mom / 2))
-            : playSide !== null ? (playSide === 0 ? 72 : 28) : null;
-          if (px !== null) pressure = '<div class="tracker-pressure" style="left:'+px+'%"></div>';
-        }
-        const zone = (side !== null && kind !== 'mma' && kind !== 'baseball')
-          ? '<div class="tracker-zone" style="left:'+(side===0?50:0)+'%;width:50%"></div>' : '';
         const playClock = tr.playClock ? ' (' + escapeHtml(tr.playClock) + ')' : '';
         const playLine = tr.lastPlay
           ? (isSet && tr.lastPlayKind === 'point' ? 'Último ponto' : 'Último lance') + playClock + ': ' + escapeHtml(tr.lastPlay)
@@ -5737,7 +5779,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         return '<div class="tracker"><div class="tracker-head"><span>'+label
           + (updated ? ' <span class="tracker-updated">· atualizado '+updated+'</span>' : '')
           + '</span><b>'+escapeHtml(headRight)+'</b></div>'
-          + '<div class="tracker-field is-svg'+fieldCls+'">' + zone + trackerMarkingsHtml(kind, op) + pressure + dot
+          + '<div class="tracker-field is-svg'+fieldCls+'">' + trackerMarkingsHtml(kind, op) + shade + marker
           + '<span class="tracker-side left'+(side===0?' is-active':'')+'">'+escapeHtml(short(0))+'</span>'
           + '<span class="tracker-side right'+(side===1?' is-active':'')+'">'+escapeHtml(short(1))+'</span></div>'
           + (mom === null ? '' : '<div class="tracker-momentum" title="Momentum Sofascore"><i class="is-a" style="width:'+shareA+'%"></i><i class="is-b" style="width:'+(100-shareA)+'%"></i></div>')
