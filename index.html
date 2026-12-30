@@ -2194,6 +2194,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261230-magramo-ozaki-rounds-85-2', match:'Arvin Magramo – Yuga Ozaki', sport:'Boxe / U-NEXT Boxing 8', market:'Magramo x Ozaki — total de rounds 8.5 (luta de 10 rounds, eliminatória WBC minimosca; horário estimado) — 2ª entrada', gameTime:'31/12 03:30', gamePhase:'auto', surebetPct:6.18, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Acima 8.5 rounds', odd:2.240, stake:148.00, currency:'USD', profit:19.52, profitCurrency:'USD' },
             { id:'l2', house:'Winna', selection:'Abaixo 8.5 rounds', odd:2.020, stake:164.00, currency:'USD', profit:19.28, profitCurrency:'USD' } ] },
+          { id:'op-20261230-sudario-ed-polo-king-vencedor', match:'Tsuyoshi Sudario – Ed Polo King', sport:'MMA / Super RIZIN 6', market:'Sudario x Ed Polo King — vencedor/DNB (empate devolve; cobertura dividida BC.Game + Winna)', gameTime:'31/12 01:00', gamePhase:'auto', surebetPct:6.25, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Tsuyoshi Sudario vencedor (moneyline)', odd:4.830, stake:70.00, currency:'USD', profit:20.00, profitCurrency:'USD' },
+            { id:'l2', house:'BC.Game', selection:'Ed Polo King vencedor', odd:1.360, stake:150.00, currency:'USD', profit:20.00, profitCurrency:'USD' },
+            { id:'l3', house:'Winna', selection:'Ed Polo King vencedor', odd:1.360, stake:100.00, currency:'USD', profit:20.00, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_30])) operationsByDay[SEED_DATE_KEY_30] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_30) {
@@ -2390,6 +2394,21 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_magramo_time_20261230_v1', '1'); } catch (e) {}
+        }
+        // Sudario x Ed Polo King: lucro cravado declarado pelo usuário = 20.00 USD
+        let sudarioProfitApplied = false;
+        try { sudarioProfitApplied = localStorage.getItem('surebets_sudario_profit_20261230_v1') === '1'; } catch (e) {}
+        if (!sudarioProfitApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261230-sudario-ed-polo-king-vencedor') {
+                op.surebetPct = 6.25;
+                if (Array.isArray(op.legs)) for (const leg of op.legs) { if (leg) { leg.profit = 20.00; leg.profitCurrency = 'USD'; } }
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_sudario_profit_20261230_v1', '1'); } catch (e) {}
         }
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
