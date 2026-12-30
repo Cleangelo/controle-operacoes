@@ -4582,6 +4582,15 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function getOperationSingleProfitUsd(op) {
+        // Finalizada: lucro da perna vencedora (igual à Progressão).
+        // Pendente/ao vivo: menor lucro entre as pernas = travado garantido.
+        const legsAll = op.legs || [];
+        const wIdx = Number(op.winnerLegIndex);
+        if (op.status === 'concluida' && Number.isInteger(wIdx) && legsAll[wIdx]
+            && (Number(legsAll[wIdx].profit) || 0) !== 0) {
+          const wCur = (legsAll[wIdx].profitCurrency || legsAll[wIdx].currency || 'USD').toUpperCase();
+          return convertBetweenCurrencies(Number(legsAll[wIdx].profit) || 0, wCur, 'USD');
+        }
         const candidates = [];
         for (const leg of op.legs || []) {
           const val = Number(leg.profit) || 0;
@@ -4607,6 +4616,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       function getUsdAndBrlSummary() {
         let stakedUsd = 0;
         let profitUsd = 0;
+        let closedProfitUsd = 0;
+        let pendingProfitUsd = 0;
+        let pendingCount = 0;
         let stakedBrl = 0;
 
         for (const op of operations) {
@@ -4622,8 +4634,15 @@ const updatedSnapshot = readFormLegsSnapshot();
             stakedBrl += convertBetweenCurrencies(stakeVal, cur, 'BRL');
           }
 
-          // Lucro da operação sempre contado uma única vez em USD (escolhendo aleatoriamente entre as pernas quando houver mais de uma)
-          if (op.status !== 'empate') profitUsd += getOperationSingleProfitUsd(op);
+          // Lucro do dia = fechadas + travado das pendentes/ao vivo (VOID fora).
+          // Contado uma única vez por operação; ao decidir, sai do travado e
+          // entra no fechado sem duplicar.
+          if (op.status !== 'empate') {
+            const opProfitUsd = getOperationSingleProfitUsd(op);
+            profitUsd += opProfitUsd;
+            if (op.status === 'concluida') closedProfitUsd += opProfitUsd;
+            else { pendingProfitUsd += opProfitUsd; pendingCount += 1; }
+          }
         }
 
         const profitBrl = convertBetweenCurrencies(profitUsd, 'USD', 'BRL');
@@ -4631,6 +4650,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         return {
           stakedUsd: Number(stakedUsd.toFixed(2)),
           profitUsd: Number(profitUsd.toFixed(2)),
+          closedProfitUsd: Number(closedProfitUsd.toFixed(2)),
+          pendingProfitUsd: Number(pendingProfitUsd.toFixed(2)),
+          pendingCount,
+          closedProfitBrl: Number(convertBetweenCurrencies(closedProfitUsd, 'USD', 'BRL').toFixed(2)),
+          pendingProfitBrl: Number(convertBetweenCurrencies(pendingProfitUsd, 'USD', 'BRL').toFixed(2)),
           stakedBrl: Number(stakedBrl.toFixed(2)),
           profitBrl: Number(profitBrl.toFixed(2)),
         };
@@ -4687,10 +4711,11 @@ const updatedSnapshot = readFormLegsSnapshot();
               </div>
             </div>
             <div class="summary-side text-right">
-              <span class="summary-side-label block text-[11px] text-[#ffffff]">Lucro</span>
+              <span class="summary-side-label block text-[11px] text-[#ffffff]">Lucro do dia</span>
               <span class="summary-side-value text-sm sm:text-base font-semibold tabular-nums ${usdProfitClass}">
                 ${usdPrefix}${formatAmount(data.profitUsd)} USD
               </span>
+              ${data.pendingCount ? `<span class="block text-[10px] leading-tight text-[#ffffff]/75 tabular-nums">fechado ${formatAmount(data.closedProfitUsd)} · <span class="text-amber-300 font-semibold">+${formatAmount(data.pendingProfitUsd)} travado</span> (${data.pendingCount} pend.)</span>` : ''}
             </div>
           </div>
 
@@ -4706,6 +4731,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               <span class="summary-side-value text-sm sm:text-base font-semibold tabular-nums ${brlProfitClass}">
                 ${brlPrefix}${formatAmount(data.profitBrl)} BRL
               </span>
+              ${data.pendingCount ? `<span class="block text-[10px] leading-tight text-[#ffffff]/75 tabular-nums">fechado ${formatAmount(data.closedProfitBrl)} · <span class="text-amber-300 font-semibold">+${formatAmount(data.pendingProfitBrl)} travado</span></span>` : ''}
             </div>
           </div>
 
@@ -10079,9 +10105,18 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (!dk.startsWith(monthKey + '-') || !Array.isArray(ops) || !ops.length) continue;
             const dayNum = parseInt(dk.slice(8, 10), 10);
             const valid = ops.filter((op) => op && op.status !== 'empate');
+            const fechadoBrl = valid.filter((op) => op.status === 'concluida')
+              .reduce((sum, op) => sum + lucroOpProfitBrl(op), 0);
+            const pendenteBrl = valid.filter((op) => op.status !== 'concluida')
+              .reduce((sum, op) => sum + lucroOpProfitBrl(op), 0);
             opsDays.set(dayNum, {
               dayNum,
-              lucroBrl: valid.reduce((sum, op) => sum + lucroOpProfitBrl(op), 0),
+              // Lucro do dia já conta o travado das pendentes/ao vivo (VOID fora);
+              // ao decidir, migra de pendente p/ fechado sem duplicar.
+              lucroBrl: fechadoBrl + pendenteBrl,
+              lucroFechadoBrl: fechadoBrl,
+              lucroPendenteBrl: pendenteBrl,
+              pendentes: valid.filter((op) => op.status !== 'concluida').length,
               operacoes: ops.length,
               source: 'operacoes',
               listaOperacoes: lucroOpsListForDay(ops),
@@ -10109,9 +10144,9 @@ const updatedSnapshot = readFormLegsSnapshot();
             const fromOps = opsDays.get(dayNum);
             let chosen;
             if (fromSheet && fromOps && dayNum >= todayNum) {
-              chosen = fromOps.lucroBrl >= fromSheet.lucroBrl
-                ? { ...fromOps, operacoes: Math.max(fromOps.operacoes, fromSheet.operacoes) }
-                : fromSheet;
+              // Hoje/futuro: operações do HTML mandam (incluem travado pendente);
+              // planilha pode estar só com finalizadas e esconder o pendente.
+              chosen = { ...fromOps, operacoes: Math.max(fromOps.operacoes, fromSheet.operacoes) };
             } else {
               chosen = fromSheet || fromOps;
             }
@@ -10325,6 +10360,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               </div>
               <div id="lucro-kpi-dia" title="Clique no saldo para ${lucroHiddenDia ? 'mostrar' : 'ocultar'}" class="lucro-kpi-value ${(selectedEntry?.lucroBrl || 0) >= 0 ? 'text-[#4ade80]' : 'text-rose-400'}">${lucroMaskDia(lucroFmtBrl(selectedEntry?.lucroBrl || 0))}${eyeDia}</div>
               <div class="${kpiSub} tabular-nums">${lucroSelectedDay !== '__TODAY__' ? `Dia selecionado (${dayLabel(selectedEntry)})` : data.isCurrent ? `Hoje (${dayLabel(selectedEntry)})` : `Último dia (${dayLabel(selectedEntry)})`} • ${lucroMaskDia(lucroFmtUsd((selectedEntry?.lucroBrl || 0) / rate))} • ${selectedEntry?.operacoes || 0} ops</div>
+              ${selectedEntry?.pendentes ? `<div class="text-[11px] text-[#ffffff]/80 tabular-nums mt-0.5">fechado ${lucroMaskDia(lucroFmtBrl(selectedEntry.lucroFechadoBrl || 0))} · <span class="text-amber-300 font-semibold">+${lucroMaskDia(lucroFmtBrl(selectedEntry.lucroPendenteBrl || 0))} travado</span> (${selectedEntry.pendentes} pendente${selectedEntry.pendentes === 1 ? '' : 's'})</div>` : ''}
               <select id="lucro-day-select" class="mt-2.5 w-full rounded-lg bg-[#16202b] border border-[#3a4a5c] px-2.5 py-2 text-xs text-[#ffffff] outline-none cursor-pointer">
                 <option value="__TODAY__" ${lucroSelectedDay === '__TODAY__' ? 'selected' : ''}>Dia atual (hoje)</option>
                 ${data.dias.map((d) => `<option value="${d.dayNum}" ${String(lucroSelectedDay) === String(d.dayNum) ? 'selected' : ''}>Dia ${dayLabel(d)}</option>`).join('')}
@@ -10393,7 +10429,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                     return `<tr data-lucro-day="${d.dayNum}" class="${sel ? 'lucro-day-selected' : ''} ${isToday ? 'lucro-day-today' : ''}" title="Clique para exibir ${dayLabel(d)} no cartão principal">
                       <td>${dayLabel(d)}${isToday ? '<span class="lucro-today-tag">hoje</span>' : ''}</td>
                       <td>${d.operacoes}</td>
-                      <td class="font-semibold ${d.lucroBrl >= 0 ? 'text-[#ffffff]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}</td>
+                      <td class="font-semibold ${d.lucroBrl >= 0 ? 'text-[#ffffff]' : 'text-rose-400'}">${lucroMaskAcum(conv(d.lucroBrl))}${d.pendentes ? `<span class="block text-[10px] font-medium text-amber-300 tabular-nums">+${lucroMaskAcum(conv(d.lucroPendenteBrl || 0))} travado</span>` : ''}</td>
                       <td>${lucroMaskAcum(conv(d.acumuladoBrl))}</td>
                       <td class="lucro-col-source lucro-daily-source">${d.source === 'planilha' ? 'Planilha' : d.source === 'base' ? 'Base embutida' : 'Operações'}</td>
                     </tr>`;
