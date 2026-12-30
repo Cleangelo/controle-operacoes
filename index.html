@@ -5175,23 +5175,49 @@ const updatedSnapshot = readFormLegsSnapshot();
         return label.length > 18 ? label.slice(0, 18) : label;
       }
 
+      // Cronometro REAL (29/12/2026): formato unico "2º quarto · 05:30"
+      // no placar, no mapa, na caixa e no overlay. O relogio local so
+      // anda quando a fonte diz que ele esta andando (clockRunning) ou
+      // quando leituras seguidas mostram ele descendo; em timeout/falta
+      // (fonte segura o mesmo relogio) ele congela em vez de adiantar e
+      // depois voltar. Extrapolacao local tem teto: sem leitura nova em
+      // ~12s, congela no teto em vez de descolar da fonte.
+      function formatClockMMSS(sec) {
+        const v = Math.max(0, Math.ceil(Number(sec) || 0));
+        return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+      }
+      function displayedClockSec(info, nowMs) {
+        if (!info || typeof info.clockSec !== 'number') return null;
+        if (!info.running) return Math.max(0, info.clockSec);
+        const anchorAt = typeof info.clockAnchorAt === 'number' ? info.clockAnchorAt : info.fetchedAt;
+        if (!anchorAt) return Math.max(0, info.clockSec);
+        const capSec = typeof info.clockCapSec === 'number' ? info.clockCapSec : 12;
+        // Teto conta da ultima busca: ancora antiga da fonte
+        // (Sofascore playedLastUpdated) ja traz idade legitima.
+        const fetchedAt = typeof info.fetchedAt === 'number' ? info.fetchedAt : anchorAt;
+        const maxElapsed = Math.max(0, (fetchedAt - anchorAt) / 1000) + capSec;
+        const elapsed = Math.min(maxElapsed, Math.max(0, ((nowMs || Date.now()) - anchorAt) / 1000));
+        return Math.max(0, info.clockSec - elapsed);
+      }
+      function periodDisplayLabel(kind, pl) {
+        const t = String(pl || '').replace(/\s*·\s*faltam\s*$/i, '').trim();
+        if (/intervalo/i.test(t)) return 'Intervalo';
+        if (/^fim do/i.test(t)) return t.replace(/Q(\d)/i, (m, n) => n + 'º quarto').replace(/P(\d)/i, (m, n) => n + 'º período').replace(/^fim/i, 'Fim');
+        const q = t.match(/^Q(\d)$/i); if (q) return q[1] + 'º quarto';
+        const ot = t.match(/^OT(\d*)$/i); if (ot) return 'prorrogação' + (ot[1] && ot[1] !== '1' ? ' ' + ot[1] : '');
+        const pp = t.match(/^P(\d)$/i); if (pp) return pp[1] + 'º período';
+        if (/^prorroga/i.test(t)) return 'prorrogação';
+        return t;
+      }
       function liveScoreTextForMatch(match) {
         const key = normalizeTeamText(match);
         const info = liveScoreInfoByMatch[key];
-        // Relogio do quarto interpolado: a ESPN so atualiza a cada busca
-        // (15s), entao desconta o tempo desde a busca a cada segundo pra
-        // o cronometro nao ficar parado entre uma busca e outra.
-        if (info && info.running && typeof info.clockSec === 'number') {
-          // clockAnchorAt: instante em que o relogio da fonte valia
-          // clockSec (Sofascore hockey atualiza em lote com atraso;
-          // ancorar na busca faria o cronometro voltar a cada ciclo).
-          const anchorAt = typeof info.clockAnchorAt === 'number' ? info.clockAnchorAt : info.fetchedAt;
-          const remaining = Math.max(0, info.clockSec - (Date.now() - anchorAt) / 1000);
-          const m = Math.floor(remaining / 60);
-          const sec = Math.floor(remaining % 60);
-          const clockText = m + ':' + String(sec).padStart(2, '0');
-          return info.scorePart + ' · ' + info.periodLabel + ' ' + clockText;
+        if (info && typeof info.clockSec === 'number' && info.state === 'in'
+            && !/intervalo|fim do|final/i.test(String(info.periodLabel || ''))) {
+          const period = periodDisplayLabel(info.kind || '', info.periodLabel);
+          return info.scorePart + ' · ' + (period ? period + ' · ' : '') + formatClockMMSS(displayedClockSec(info));
         }
+        if (info && /intervalo/i.test(String(info.periodLabel || ''))) return info.scorePart + ' · Intervalo';
         return liveScoreByMatch[key] || '';
       }
 
@@ -5251,7 +5277,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const n = cols && cols.length ? cols.length : (pl.match(/(\d+)/)||[])[1];
           return n ? n+'º set' : 'Ao vivo';
         }
-        if (kind==='basketball') return /^OT/.test(pl) ? pl : (/^Q\d/.test(pl) ? pl : (pl || 'Ao vivo'));
+        if (kind==='basketball' || kind==='football') return periodDisplayLabel(kind, pl) || 'Ao vivo';
         if (kind==='hockey') return /^P\d/.test(pl) ? pl.replace('P','')+'º período' : (pl || 'Ao vivo');
         if (kind==='soccer') return pl || 'Ao vivo';
         return pl || 'Ao vivo';
@@ -5386,7 +5412,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         // restante do round tickando local, recalibra na busca.
         if (typeof f.clockRemainingSec === 'number' && typeof f.clockAnchorAt === 'number') {
           const remaining = Math.max(0, f.clockRemainingSec - (Date.now() - f.clockAnchorAt) / 1000);
-          clock = Math.floor(remaining / 60) + ':' + String(Math.floor(remaining % 60)).padStart(2, '0');
+          clock = formatClockMMSS(remaining);
         }
         if (roundLabel && clock) return roundLabel + ' · ' + clock;
         return roundLabel || clock || 'AO VIVO';
@@ -5493,10 +5519,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           + fighterBlock(1) + '</div>' + trackerHtml(op, board) + '</div>';
       }
       function scoreBoardClockText(info) {
-        if (!info || !info.running || typeof info.clockSec !== 'number') return '';
-        const anchorAt = typeof info.clockAnchorAt==='number' ? info.clockAnchorAt : info.fetchedAt;
-        const remaining = Math.max(0, Math.ceil(info.clockSec - (Date.now()-anchorAt)/1000));
-        return Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
+        if (!info || typeof info.clockSec !== 'number') return '';
+        if (/intervalo|fim do|final/i.test(String(info.periodLabel || ''))) return '';
+        return formatClockMMSS(displayedClockSec(info));
       }
       function basketballBoardHtml(op, board, dayKey) {
         const leagueRaw = scoreBoardLeague(op.sport);
@@ -5537,8 +5562,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         const clockLine = isFinal
           ? '<div class="bb-clockline is-final">Encerrado</div>'
           : '<div class="bb-clockline"><span class="bb-live-dot"></span>'
-            + (clock ? '<span data-board-clock>'+escapeHtml(clock)+'</span> ' : '')
-            + escapeHtml(periodText)+'</div>';
+            + escapeHtml(periodText)
+            + (clock && periodText !== 'Intervalo' && !/^Fim/.test(periodText) ? ' · <span data-board-clock>'+escapeHtml(clock)+'</span>' : '')
+            + '</div>';
         const gridCols = 'minmax(0,1fr)' + (labels.length ? ' repeat('+labels.length+',32px)' : '') + ' 52px';
         const isFuture = (l) => {
           if (isFinal || !current) return false;
@@ -5717,8 +5743,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         else if (kind === 'mma') { const t = fightClockText(board); if (t && t !== 'AO VIVO') return t; }
         const clock = scoreBoardClockText(info);
         let period = '';
-        if (kind === 'basketball') period = /^OT/.test(pl) ? pl : (/^Q\d/.test(pl) ? pl : pl);
-        else if (kind === 'hockey') period = /^P\d/.test(pl) ? pl.replace('P', '') + 'º período' : pl;
+        if (kind === 'basketball' || kind === 'hockey' || kind === 'football') period = periodDisplayLabel(kind, pl);
         else if (['tabletennis','tennis','volleyball'].includes(kind)) {
           const cols = Array.isArray(board?.cols) ? board.cols : [];
           const n = cols.length || (pl.match(/(\d+)/) || [])[1];
@@ -5732,12 +5757,13 @@ const updatedSnapshot = readFormLegsSnapshot();
         return period || 'Ao vivo';
       }
       function trackerAgeText(tr) {
-        const changedAt = Number(tr?.changedAt) || Number(tr?.fetchedAt) || 0;
-        if (!changedAt) return '';
-        const when = new Date(changedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        const fetchedAt = Number(tr?.fetchedAt) || 0;
+        const changedAt = Number(tr?.changedAt) || fetchedAt;
+        if (!fetchedAt && !changedAt) return '';
+        const when = new Date(fetchedAt || changedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
         const ageSec = Math.max(0, Math.floor((Date.now() - changedAt) / 1000));
         const age = ageSec < 60 ? ageSec + 's' : Math.floor(ageSec / 60) + 'min' + String(ageSec % 60).padStart(2, '0') + 's';
-        return 'atualizado ' + when + ' · fonte há ' + age;
+        return 'atualizado ' + when + (ageSec >= 20 ? ' · lance há ' + age : ' · fonte há ' + age);
       }
       function trackerHtml(op, board) {
         const info = board.info || {};
@@ -5813,10 +5839,20 @@ const updatedSnapshot = readFormLegsSnapshot();
             + '<div class="tracker-dot' + (serveSide !== null ? ' is-serve' : '') + '"></div>'
             + '<div class="tracker-tag"><b>' + escapeHtml(short(side)) + '</b><span>' + tagSub + '</span></div></div>';
         }
+        // Lance incoerente com o placar (periodo a frente, ou fim de
+        // quarto com relogio andando no placar) nao mistura: mostra
+        // busca ate a leitura sincronizar.
+        const playPeriodM = String(tr.playClock || '').match(/Q(\d)/i);
+        const boardPeriodM = String(info.periodLabel || '').match(/[QP](\d)/i);
+        const incoherentPlay = !!tr.lastPlay && (
+          (playPeriodM && boardPeriodM && Number(playPeriodM[1]) > Number(boardPeriodM[1]))
+          || (/end of the \d+(?:st|nd|rd|th) quarter/i.test(tr.lastPlay)
+              && typeof info.clockSec === 'number' && info.clockSec > 0
+              && !/intervalo|fim do/i.test(String(info.periodLabel || ''))));
         const playClock = tr.playClock ? ' (' + escapeHtml(tr.playClock) + ')' : '';
         const hasTrackerData = mom !== null || !!tr.lastPlay || !!tr.detail || hasCoord
           || serveSide !== null || pointSide !== null;
-        const playLine = tr.lastPlay
+        const playLine = tr.lastPlay && !incoherentPlay
           ? (isSet && tr.lastPlayKind === 'point' ? 'Último ponto' : 'Último lance') + playClock + ': ' + escapeHtml(tr.lastPlay)
           : (tr.detail || (hasTrackerData ? derived : '') || 'buscando dados do mapa nas fontes reserva…');
         return '<div class="tracker"><div class="tracker-head"><span>'+label
@@ -5998,9 +6034,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         return {
           text: scorePart + (when ? ' · ' + when : ''),
           scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state, eventId:String(ev?.id||''),
-          periodLabel: period > 4 ? 'OT' + (period - 4) : 'Q' + period,
-          clockSec,
-          running,
+          periodLabel: when === 'intervalo' ? 'intervalo' : /^fim do/.test(when) ? when : when === 'final' ? 'final' : (period > 4 ? 'OT' + (period - 4) : 'Q' + period),
+          clockSec: when === 'intervalo' || /^fim do/.test(when) ? null : clockSec,
+          running, clockRunning: null,
         };
       }
 
@@ -6042,8 +6078,9 @@ const updatedSnapshot = readFormLegsSnapshot();
         let clockSec = null;
         const cm = clock.match(/^(\d+):(\d{1,2})(?:\.\d+)?$/);
         if (cm) clockSec = parseInt(cm[1], 10) * 60 + parseInt(cm[2], 10);
-        const running = (wanted.kind === 'basketball' || wanted.kind === 'hockey') && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
-        const periodLabel = wanted.kind === 'hockey'
+        const running = (wanted.kind === 'basketball' || wanted.kind === 'hockey' || wanted.kind === 'football') && state === 'in' && !!period && clockSec !== null && !/halftime|end of/i.test(detail);
+        const periodLabel = when === 'intervalo' ? 'intervalo'
+          : wanted.kind === 'hockey'
           ? (period > 3 ? 'prorrogação' : 'P' + period)
           : wanted.kind === 'mma'
             ? (period >= 1 && period <= 15 ? period + 'º round' : '')
@@ -6108,7 +6145,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             : round ? round + 'º round' + (fight.clockText ? ' · ' + fight.clockText : '')
             : when;
         }
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], boardCols, state, eventId:String(ev?.id||''), periodLabel: wanted.kind === 'mma' ? when : soccerPeriodLabel, clockSec, running, soccerClock, soccerStats, fight };
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(best.cA.score)||0, Number(best.cB.score)||0], boardCols, state, eventId:String(ev?.id||''), periodLabel: wanted.kind === 'mma' ? when : soccerPeriodLabel, clockSec: when === 'intervalo' ? null : clockSec, running, clockRunning: null, soccerClock, soccerStats, fight };
       }
 
       // Nome curto de jogador: card vem "Taichman, Ivo" ou "Ivo Taichman",
@@ -6238,14 +6275,19 @@ const updatedSnapshot = readFormLegsSnapshot();
               : played - (perNum - 1) * periodLength;
             const remaining = Math.min(len, Math.max(0, len - elapsedInPeriod));
             const anchorMs = typeof t.playedLastUpdatedTimestamp === 'number' ? t.playedLastUpdatedTimestamp * 1000 : NaN;
-            const anchorAt = Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
+            const clockRunning = typeof t.clockRunning === 'boolean' ? t.clockRunning : null;
+            // clockRunning=false: relogio parado na fonte (timeout/
+            // falta/intervalo de periodo) — congela no valor da fonte,
+            // NAO desconta a idade do lote (era o relogio adiantando
+            // minutos quando o lote vinha velho).
+            const anchorAt = clockRunning === false ? Date.now()
+              : Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
               ? anchorMs : Date.now();
-            const liveRemaining = Math.max(0, remaining - (Date.now() - anchorAt) / 1000);
-            const mm = Math.floor(liveRemaining / 60);
-            const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
+            const liveRemaining = clockRunning === false ? remaining
+              : Math.max(0, remaining - Math.min(12, (Date.now() - anchorAt) / 1000));
             const periodLabel = (isOvertime ? 'prorrogação' : 'P' + perNum) + ' · faltam';
-            const detail = periodLabel + ' ' + mm + ':' + ss;
-            return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+            const detail = periodLabel + ' ' + formatClockMMSS(liveRemaining);
+            return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 && clockRunning !== false, clockRunning, sourceUpdatedAt: Number.isFinite(anchorMs) ? anchorMs : null };
           }
           // Sem relogio na fonte (ex.: intervalo): periodo + aviso honesto.
           const detail = [when, when === 'intervalo' ? '' : 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
@@ -6287,15 +6329,17 @@ const updatedSnapshot = readFormLegsSnapshot();
                 return { text: scorePart + ' · ' + endLabel, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel: endLabel, clockSec: null, running: false };
               }
               const anchorMs = typeof t.playedLastUpdatedTimestamp === 'number' ? t.playedLastUpdatedTimestamp * 1000 : NaN;
-              const anchorAt = Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
+              const clockRunning = typeof t.clockRunning === 'boolean' ? t.clockRunning : null;
+              // clockRunning=false (timeout/falta): congela no valor
+              // da fonte sem descontar idade do lote. Andando: ancora
+              // no timestamp da fonte com teto de extrapolacao.
+              const anchorAt = clockRunning === false ? Date.now()
+                : Number.isFinite(anchorMs) && Date.now() - anchorMs < 15 * 60 * 1000 && anchorMs - Date.now() < 60000
                 ? anchorMs : Date.now();
-              // Tica sempre (igual ESPN): em timeout o relogio local
-              // adianta uns segundos e recalibra na busca de 15s.
-              const liveRemaining = Math.max(0, remaining - (Date.now() - anchorAt) / 1000);
-              const mm = Math.floor(liveRemaining / 60);
-              const ss = String(Math.floor(liveRemaining % 60)).padStart(2, '0');
-              const detail = periodLabel + ' ' + mm + ':' + ss;
-              return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 };
+              const liveRemaining = clockRunning === false ? remaining
+                : Math.max(0, remaining - Math.min(12, (Date.now() - anchorAt) / 1000));
+              const detail = periodLabel + ' ' + formatClockMMSS(liveRemaining);
+              return { text: scorePart + ' · ' + detail, scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], boardCols, state:'in', eventId:String(ev?.id||''), periodLabel, clockSec: remaining, clockAnchorAt: anchorAt, running: remaining > 0 && clockRunning !== false, clockRunning, sourceUpdatedAt: Number.isFinite(anchorMs) ? anchorMs : null };
             }
           }
           const detail = [when || periodLabel, 'relógio indisponível na fonte'].filter(Boolean).join(' · ');
@@ -6436,7 +6480,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
         }
         const scorePart = shortTeamLabel(wanted.teams[0]) + ' ' + scoreA + ' x ' + scoreB + ' ' + shortTeamLabel(wanted.teams[1]);
-        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:m.status==='finished'?'post':'in', periodLabel: period, clockSec, running };
+        return { text: scorePart + (when ? ' · ' + when : ''), scorePart, scores:[Number(scoreA)||0, Number(scoreB)||0], state:m.status==='finished'?'post':'in', periodLabel: when === 'intervalo' || /^fim do/.test(when) ? when : period, clockSec: when === 'intervalo' || /^fim do/.test(when) ? null : clockSec, running, clockRunning: running };
       }
 
 
@@ -6953,6 +6997,43 @@ const updatedSnapshot = readFormLegsSnapshot();
             };
             const situation = data?.header?.competitions?.[0]?.situation || {};
             if (situation.possession) side = sideOfTeamId(situation.possession);
+            // Cabecalho da mesma leitura do ultimo lance: se ele esta
+            // a frente do placar guardado (ex. intervalo 44-50 com
+            // "End of the 2nd Quarter" e placar velho 40-50), sincroniza
+            // placar/quarto/relogio dele — nunca mistura leitura antiga
+            // com lance novo.
+            try {
+              const hComp = data?.header?.competitions?.[0] || {};
+              const hStatus = hComp.status || {};
+              const hDetail = String(hStatus.type?.detail || hStatus.type?.shortDetail || '');
+              const hPeriod = Number(hStatus.period) || 0;
+              const hClockTxt = String(hStatus.displayClock || '');
+              const hClockM = hClockTxt.match(/^(\d+):(\d{1,2})/);
+              const hClockSec = hClockM ? Number(hClockM[1]) * 60 + Number(hClockM[2]) : null;
+              const hScores = [null, null];
+              for (const c of comps) {
+                const sd = sideOfTeamId(c?.team?.id || c?.id);
+                if (sd !== null && c.score !== undefined && c.score !== null && c.score !== '') hScores[sd] = Number(c.score);
+              }
+              const curInfo = liveScoreInfoByMatch[key] || {};
+              const curSum = Array.isArray(curInfo.scores) ? curInfo.scores[0] + curInfo.scores[1] : -1;
+              const hSum = hScores[0] !== null && hScores[1] !== null ? hScores[0] + hScores[1] : -1;
+              const isHalftime = /halftime/i.test(hDetail);
+              const isEndPeriod = /end of/i.test(hDetail);
+              const curShown = displayedClockSec(curInfo);
+              const clockOk = isHalftime || isEndPeriod || hClockSec === null || curShown === null
+                || hClockSec <= curShown + 2 || hSum > curSum;
+              if (hSum >= curSum && hPeriod > 0 && curInfo.state !== 'post' && clockOk
+                  && typeof curInfo.clockRunning !== 'boolean') {
+                const periodLabel = isHalftime ? 'intervalo'
+                  : isEndPeriod ? 'fim do Q' + hPeriod
+                  : kind === 'hockey' ? 'P' + hPeriod : 'Q' + hPeriod;
+                liveScoreInfoByMatch[key] = { ...curInfo, scores: hScores, state: 'in',
+                  periodLabel, clockSec: isHalftime || isEndPeriod ? null : hClockSec,
+                  running: !isHalftime && !isEndPeriod && hClockSec !== null,
+                  clockRunning: null, clockAnchorAt: Date.now(), fetchedAt: Date.now() };
+              }
+            } catch {}
             for (let i = plays.length - 1; i >= 0 && i >= plays.length - 40; i--) {
               const pl = plays[i];
               if (!espnPlay && pl?.text) {
@@ -7509,20 +7590,101 @@ const updatedSnapshot = readFormLegsSnapshot();
       // placar so mudava no F5). Pinta o DOM direto a cada fonte que acerta.
       async function fetchLiveScoreBatch(sources, wanted, generation) {
         let foundAny = false;
-        const applyScore = (w, parsedScore, priority, sourceType) => {
+        const applyScore = (w, parsedScore, priority, sourceType, fetchStartedAt) => {
           if (!parsedScore || !parsedScore.text) return false;
           const k = normalizeTeamText(w.match);
           const prev = liveScoreInfoByMatch[k];
+          const nowMs = Date.now();
+          // Relogio Sofascore com clockRunning declarado e a melhor
+          // verdade do cronometro (ancora playedLastUpdated; medido
+          // 29/12: ESPN segurava 3:13 enquanto Sofa ancorado dava
+          // 2:43 e a ESPN corrigiu pra 2:57 depois). Mesmo com
+          // prioridade menor, atualiza SO o relogio do placar guardado.
+          if (prev && typeof parsedScore.clockRunning === 'boolean' && typeof parsedScore.clockSec === 'number'
+              && parsedScore.state === 'in') {
+            const sofaAge = parsedScore.sourceUpdatedAt ? (nowMs - parsedScore.sourceUpdatedAt) / 1000 : 0;
+            const sofaShown = parsedScore.clockRunning
+              ? Math.max(0, parsedScore.clockSec - Math.max(0, sofaAge)) : parsedScore.clockSec;
+            const prevShown = displayedClockSec(prev, nowMs);
+            if (sofaAge < 120 && (prevShown === null || sofaShown <= prevShown + 3)) {
+              liveScoreInfoByMatch[k] = { ...prev, clockSec: parsedScore.clockSec,
+                clockAnchorAt: parsedScore.clockAnchorAt, running: parsedScore.running,
+                clockRunning: parsedScore.clockRunning, sourceUpdatedAt: parsedScore.sourceUpdatedAt,
+                clockFetchedAt: nowMs };
+            }
+          }
           // Fonte de menor prioridade nao sobrescreve placar fresco de
-          // fonte melhor (Sofascore/ESPN > Flashscore > Codere).
-          if (prev && (prev.priority || 0) > priority && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
-          // Fonte sem cronometro nao apaga quarto+relogio fresco de outra
-          // fonte (era o basquete so com placar: Sofascore sem relogio
-          // sobrescrevia a ESPN com Q+clock, mesma prioridade).
+          // fonte melhor (ESPN > Sofascore > Flashscore > Codere).
+          const prevScoreSum = prev && Array.isArray(prev.scores) ? prev.scores[0] + prev.scores[1] : null;
+          const newScoreSum = Array.isArray(parsedScore.scores) ? parsedScore.scores[0] + parsedScore.scores[1] : null;
+          const fresherScore = prevScoreSum !== null && newScoreSum !== null && newScoreSum > prevScoreSum;
+          if (prev && (prev.priority || 0) > priority && nowMs - (prev.fetchedAt || 0) < 25000 && !fresherScore
+              && !/intervalo|fim do|final/i.test(String(parsedScore.periodLabel || ''))) return false;
+          // Fonte sem cronometro nao apaga quarto+relogio fresco de outra.
           if (prev && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec !== 'number'
-              && parsedScore.periodLabel !== 'final' && Date.now() - (prev.fetchedAt || 0) < 60000) return false;
+              && parsedScore.periodLabel !== 'final' && !/intervalo|fim do/i.test(String(parsedScore.periodLabel || ''))
+              && nowMs - (prev.fetchedAt || 0) < 25000) return false;
+          // Coerencia/frescor: leitura velha nao sobrescreve a fresca.
+          // Placar que volta, periodo que volta ou relogio que sobe no
+          // mesmo periodo = lote antigo de outra fonte (era Hawks 40
+          // com ultimo lance "End of the 2nd Quarter"). Correcao real
+          // da fonte entra quando a leitura anterior ja envelheceu.
+          const periodNum = (pl) => {
+            const t = String(pl || '');
+            if (/intervalo/i.test(t)) return 2.5;
+            const m = t.match(/[QP](\d)/i) || t.match(/(\d)º (?:quarto|tempo|período)/i);
+            if (m) return Number(m[1]);
+            if (/prorroga|^OT/i.test(t)) return 5;
+            return null;
+          };
+          if (prev && prev.state === 'in' && parsedScore.state === 'in' && nowMs - (prev.fetchedAt || 0) < 90000) {
+            const prevSum = Array.isArray(prev.scores) ? prev.scores[0] + prev.scores[1] : null;
+            const newSum = Array.isArray(parsedScore.scores) ? parsedScore.scores[0] + parsedScore.scores[1] : null;
+            if (prevSum !== null && newSum !== null && newSum < prevSum
+                && ['basketball','hockey','soccer','football','baseball'].includes(w.kind)) return false;
+            const pp = periodNum(prev.periodLabel), np = periodNum(parsedScore.periodLabel);
+            if (pp !== null && np !== null && np < pp) return false;
+            if (pp !== null && pp === np && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec === 'number'
+                && parsedScore.clockSec > prev.clockSec + 1.5) return false;
+          }
+          // Relogio andando ou parado: fonte que declara (Sofascore/
+          // ScoreBeat) manda; ESPN nao declara, entao infere de
+          // leituras seguidas — mesmo relogio apos segundos = parado
+          // (timeout/falta/lote segurado), congela; descendo = andando.
+          let running = !!parsedScore.running;
+          let clockAnchorAt = typeof parsedScore.clockAnchorAt === 'number' ? parsedScore.clockAnchorAt : null;
+          if (typeof parsedScore.clockSec === 'number' && parsedScore.state === 'in') {
+            if (parsedScore.clockRunning === false) running = false;
+            else if (parsedScore.clockRunning === true) running = true;
+            else if (prev && typeof prev.clockSec === 'number' && periodNum(prev.periodLabel) === periodNum(parsedScore.periodLabel)) {
+              const fetchGap = (nowMs - (prev.fetchedAt || nowMs)) / 1000;
+              if (parsedScore.clockSec >= prev.clockSec - 0.5 && fetchGap >= 4) running = false;
+              else if (parsedScore.clockSec < prev.clockSec - 0.5) running = true;
+            }
+            if (!clockAnchorAt) {
+              // Ancora no meio da busca (snapshot da fonte e de algum
+              // instante entre pedir e receber), nao no fim.
+              clockAnchorAt = fetchStartedAt ? Math.round((fetchStartedAt + nowMs) / 2) : nowMs;
+            }
+            if (!running) clockAnchorAt = nowMs;
+          }
           liveScoreByMatch[k] = parsedScore.text;
-          liveScoreInfoByMatch[k] = { ...parsedScore, fetchedAt: Date.now(), priority, sourceType: sourceType || parsedScore.sourceType || '' };
+          liveScoreInfoByMatch[k] = { ...parsedScore, running, clockAnchorAt, kind: w.kind, fetchedAt: nowMs, priority, sourceType: sourceType || parsedScore.sourceType || '' };
+          // ESPN atualiza placar, mas nao apaga cronometro Sofascore
+          // fresco com clockRunning declarado (mesmo periodo).
+          const curAfter = liveScoreInfoByMatch[k];
+          if (prev && typeof prev.clockRunning === 'boolean' && typeof prev.clockSec === 'number'
+              && typeof parsedScore.clockRunning !== 'boolean'
+              && nowMs - (prev.clockFetchedAt || prev.fetchedAt || 0) < 30000
+              && periodNum(prev.periodLabel) === periodNum(parsedScore.periodLabel)
+              && !/intervalo|fim do/i.test(String(parsedScore.periodLabel || ''))) {
+            curAfter.clockSec = prev.clockSec;
+            curAfter.clockAnchorAt = prev.clockAnchorAt;
+            curAfter.running = prev.running;
+            curAfter.clockRunning = prev.clockRunning;
+            curAfter.sourceUpdatedAt = prev.sourceUpdatedAt;
+            curAfter.clockFetchedAt = prev.clockFetchedAt || prev.fetchedAt;
+          }
           // Futebol: placar novo nao apaga cartoes/escanteios ja
           // buscados; gols acompanham o placar atual.
           if (w.kind === 'soccer') {
@@ -7562,6 +7724,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         };
         const all = Promise.allSettled(sources.map(async (src) => {
           const priority = src.priority || 1;
+          const fetchStartedAt = Date.now();
           // Codere: 2 passos (lista -> pagina do evento), HTML via proxy.
           if (src.type === 'codere') {
             const listHtml = await fetchTextTimeout(src.url, src.timeout || 8000);
@@ -7570,7 +7733,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               const evUrl = codereEventUrlFromList(listHtml, w);
               if (!evUrl) continue;
               const evHtml = await fetchTextTimeout('https://corsproxy.link/?' + encodeURIComponent(evUrl), src.timeout || 8000);
-              applyScore(w, parseCodereScoreboard(evHtml, w), priority, 'codere');
+              applyScore(w, parseCodereScoreboard(evHtml, w), priority, 'codere', fetchStartedAt);
             }
             return;
           }
@@ -7581,7 +7744,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             for (const w of wanted) {
               if (w.kind !== src.kind) continue;
               for (const item of items) {
-                if (applyScore(w, formatFlashscoreLiveScore(item, w), priority, 'flashscore')) break;
+                if (applyScore(w, formatFlashscoreLiveScore(item, w), priority, 'flashscore', fetchStartedAt)) break;
               }
             }
             return;
@@ -7592,7 +7755,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (item) {
               for (const w of wanted) {
                 if (normalizeTeamText(w.match) !== src.matchKey) continue;
-                if (applyScore(w, formatSofascoreLiveScore(item, w), priority, 'sofa')) break;
+                if (applyScore(w, formatSofascoreLiveScore(item, w), priority, 'sofa', fetchStartedAt)) break;
               }
             }
             return;
@@ -7612,7 +7775,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
               if (parsedScore && src.espnPath) parsedScore.espnPath = src.espnPath; parsedScore.espnEventId = parsedScore.eventId;
-              if (applyScore(w, parsedScore, priority, src.type)) break;
+              if (applyScore(w, parsedScore, priority, src.type, fetchStartedAt)) break;
             }
           }
         }));
@@ -7647,7 +7810,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const now = Date.now();
         // Watchdog: busca travada ha >10s nao bloqueia os proximos ciclos.
         if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 10000) return false;
-        if (!force && now - liveScoreLastFetchAt < 5000) return false;
+        if (!force && now - liveScoreLastFetchAt < 4000) return false;
         if (force) {
           // Botao/force destrava: cancela fetches pendurados do ciclo anterior.
           for (const c of [...liveScoreAbortControllers]) { try{c.abort();}catch{} }
@@ -7732,7 +7895,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             espnDates.add(fmt(today)); espnDates.add(fmt(yesterday));
             for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
-              for (const d of [...espnDates].slice(0, 6)) sources.push({ url: base + d, type: 'espn', kind, priority: 3, espnPath: path });
+              for (const d of [...espnDates].slice(0, 6)) sources.push({ url: base + d, type: 'espn', kind, priority: 4, espnPath: path });
             }
             // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
@@ -7801,7 +7964,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       // Timer sempre ativo: a cada 15s busca placar novo e pinta o DOM
       // direto, sem F5, sem depender de render ou de aba visivel.
-      setInterval(() => refreshLiveScores(false), 10000);
+      setInterval(() => refreshLiveScores(false), 7000);
       // Tracker em ciclo proprio de 6s: momentum/ultimo lance/coordenada
       // nao esperam o ciclo do placar. So jogos visiveis e ao vivo;
       // fetchTracker deduplica por jogo e respeita o throttle de 6s.
