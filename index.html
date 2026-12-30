@@ -2155,7 +2155,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-ryan-conwell-bolas-de-tres-2', match:'Dallas Mavericks – Miami Heat', sport:'Basquete / NBA', market:'Ryan Conwell bolas de três 1.5 (incl. prorrogação) (2ª entrada)', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:3.75, status:'pendente', legs:[
             { id:'l1', house:'Winna', selection:'Ryan Conwell total 2+ bolas de três (acima 1.5, incl. prorrogação)', odd:1.890, stake:118.04, currency:'USD', profit:8.06, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Ryan Conwell abaixo 1.5 bolas de três (incl. prorrogação)', odd:2.300, stake:97.00, currency:'USD', profit:8.06, profitCurrency:'USD' } ] },
-          { id:'op-20261229-miami-ncstate-total-1h', match:'Miami Hurricanes – NC State Wolfpack', sport:'Basquete / NCAA', market:'Total 71.5 pontos na 1ª metade', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:5.36, status:'pendente', legs:[
+          { id:'op-20261229-miami-ncstate-total-1h', match:'Miami Hurricanes – NC State Wolfpack', sport:'Basquete / NCAA', market:'Total 71.5 pontos na 1ª metade — intervalo 39-37, total 76, bateu acima 71.5 na BetOnline', gameTime:'29/12 22:00', gamePhase:'auto', surebetPct:5.36, status:'concluida', winnerHouse:'BetOnline', winnerLegIndex:0, finalScore:'Miami Hurricanes 39 x 37 NC State Wolfpack · intervalo (1ª metade) · total 76 pontos', legs:[
             { id:'l1', house:'BetOnline', selection:'Acima 71.5 pontos na 1ª metade', odd:1.910, stake:163.64, currency:'USD', profit:15.91, profitCurrency:'USD' },
             { id:'l2', house:'Vavada', selection:'Abaixo 71.5 pontos na 1ª metade', odd:2.350, stake:133.00, currency:'USD', profit:15.91, profitCurrency:'USD' } ] },
           { id:'op-20261229-buchinger-aksu-vencedor', match:'Ivan Buchinger – Gokhan Aksu', sport:'MMA / OKTAGON 100', market:'Buchinger x Aksu — vencedor — Buchinger venceu por finalização (mata-leão) no R2 aos 4:06, bateu na Vavada', gameTime:'29/12 16:00', gamePhase:'auto', surebetPct:4.56, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'Ivan Buchinger venceu Gokhan Aksu · finalização (mata-leão) · Round 2, 4:06', legs:[
@@ -2315,6 +2315,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261229-sisu-yliniemi-pontos': { house: 'BC.Game', legIndex: 0 },
           'op-20261229-buchinger-aksu-vencedor': { house: 'Vavada', legIndex: 0 },
           'op-20261229-friedrichshafen-rottenburg-pontos': { house: 'Vavada', legIndex: 1 },
+          'op-20261229-miami-ncstate-total-1h': { house: 'BetOnline', legIndex: 0 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -3066,6 +3067,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_finalscore_rottenburg_20261229_v1', '1'); } catch (e) {}
+        }
+
+        // Resultado 29/12: Miami 39-37 NC State no intervalo,
+        // total 76 na 1a metade, acima de 71.5, bateu over na BetOnline.
+        let miamiNcStateFinalApplied = false;
+        try { miamiNcStateFinalApplied = localStorage.getItem('surebets_finalscore_miamincstate_20261229_v1') === '1'; } catch (e) {}
+        if (!miamiNcStateFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-miami-ncstate-total-1h') {
+                op.market = 'Total 71.5 pontos na 1\u00aa metade \u2014 intervalo 39-37, total 76, bateu acima 71.5 na BetOnline';
+                op.finalScore = 'Miami Hurricanes 39 x 37 NC State Wolfpack \u00b7 intervalo (1\u00aa metade) \u00b7 total 76 pontos';
+                op.status = 'concluida';
+                op.winnerHouse = 'BetOnline';
+                op.winnerLegIndex = 0;
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_finalscore_miamincstate_20261229_v1', '1'); } catch (e) {}
         }
 
         // Correcao placar 29/12 v2: parciais estruturadas (boardCols)
