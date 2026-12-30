@@ -2161,7 +2161,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261229-buchinger-aksu-vencedor', match:'Ivan Buchinger – Gokhan Aksu', sport:'MMA / OKTAGON 100', market:'Buchinger x Aksu — vencedor — Buchinger venceu por finalização (mata-leão) no R2 aos 4:06, bateu na Vavada', gameTime:'29/12 16:00', gamePhase:'auto', surebetPct:4.56, status:'concluida', winnerHouse:'Vavada', winnerLegIndex:0, finalScore:'Ivan Buchinger venceu Gokhan Aksu · finalização (mata-leão) · Round 2, 4:06', legs:[
             { id:'l1', house:'Vavada', selection:'Ivan Buchinger vencedor', odd:1.720, stake:199.99, currency:'USD', profit:15.45, profitCurrency:'USD' },
             { id:'l2', house:'BetOnline', selection:'Gokhan Aksu vencedor (moneyline)', odd:2.650, stake:130.00, currency:'USD', profit:14.51, profitCurrency:'USD' } ] },
-          { id:'op-20261229-jake-laravia-rebotes', match:'LA Lakers – Houston Rockets', sport:'Basquete / NBA', market:'Jake LaRavia rebotes 4.5 (incl. prorrogação)', gameTime:'30/12 00:30', gamePhase:'auto', surebetPct:5.19, status:'pendente', legs:[
+          { id:'op-20261229-jake-laravia-rebotes', match:'LA Lakers – Houston Rockets', sport:'Basquete / NBA', market:'Jake LaRavia rebotes 4.5 (incl. prorrogação) — final 4 rebotes, bateu abaixo 4.5 na BC.Game', gameTime:'30/12 00:30', gamePhase:'auto', surebetPct:5.19, status:'concluida', winnerHouse:'BC.Game', winnerLegIndex:1, finalScore:'LA Lakers 131 x 113 Houston Rockets · final · Q1 36-27 · Q2 24-32 · Q3 34-24 · Q4 37-30 · Jake LaRavia 4 rebotes', boardCols:[['Q1',36,27],['Q2',24,32],['Q3',34,24],['Q4',37,30]], legs:[
             { id:'l1', house:'Vavada', selection:'Jake LaRavia acima 4.5 rebotes (incl. prorrogação)', odd:3.000, stake:108.29, currency:'EUR', profit:16.04, profitCurrency:'EUR' },
             { id:'l2', house:'BC.Game', selection:'Jake LaRavia abaixo 4.5 rebotes (incl. prorrogação)', odd:1.620, stake:214.00, currency:'USD', profit:17.12, profitCurrency:'USD' } ] },
           { id:'op-20261229-utah-state-pacific-total', match:'Utah State Aggies – Pacific Tigers', sport:'Basquete / NCAA', market:'Total 158.5 pontos (incl. prorrogação) — final 134 pontos, bateu abaixo 158.5 na SX Bet', gameTime:'29/12 23:00', gamePhase:'auto', surebetPct:3.30, status:'concluida', winnerHouse:'SX Bet', winnerLegIndex:1, finalScore:'Utah State Aggies 81 x 53 Pacific Tigers · final · total 134 pontos', boardCols:[['H1',31,16],['H2',50,37]], legs:[
@@ -2178,6 +2178,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
         for (const seedOp of SEED_OPERATIONS_2026_12_29) {
           const existingIdx = operationsByDay[SEED_DATE_KEY_29].findIndex((o) => o && o.id === seedOp.id);
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_29].push(JSON.parse(JSON.stringify(seedOp)));
+        }
+
+        const SEED_DATE_KEY_30 = '2026-12-30';
+        const SEED_OPERATIONS_2026_12_30 = [
+          { id:'op-20261230-muramoto-yamamoto-vencedor', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve)', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:8.68, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Yutaro Muramoto vencedor (moneyline)', odd:2.450, stake:118.00, currency:'USD', profit:23.10, profitCurrency:'USD' },
+            { id:'l2', house:'Winna', selection:'Erson Yamamoto vencedor', odd:1.960, stake:148.00, currency:'USD', profit:24.08, profitCurrency:'USD' } ] },
+        ];
+        if (!Array.isArray(operationsByDay[SEED_DATE_KEY_30])) operationsByDay[SEED_DATE_KEY_30] = [];
+        for (const seedOp of SEED_OPERATIONS_2026_12_30) {
+          const existingIdx = operationsByDay[SEED_DATE_KEY_30].findIndex((o) => o && o.id === seedOp.id);
+          if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_30].push(JSON.parse(JSON.stringify(seedOp)));
         }
 
         // ===== Operações SIMULADAS (preenchimento visual) =====
@@ -2336,6 +2348,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
           }
         }
         try { localStorage.setItem('surebets_winners_20261227c', '1'); } catch (e) {}
+        // LaRavia rebotes 4.5 fechou: 4 rebotes, under bateu na BC.Game (Lakers 131-113 Rockets)
+        let laraviaApplied = false;
+        try { laraviaApplied = localStorage.getItem('surebets_laravia_20261230') === '1'; } catch (e) {}
+        if (!laraviaApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && op.id === 'op-20261229-jake-laravia-rebotes') {
+                op.status = 'concluida';
+                op.winnerHouse = 'BC.Game';
+                op.winnerLegIndex = 1;
+                op.market = 'Jake LaRavia rebotes 4.5 (incl. prorrogação) — final 4 rebotes, bateu abaixo 4.5 na BC.Game';
+                op.finalScore = 'LA Lakers 131 x 113 Houston Rockets · final · Q1 36-27 · Q2 24-32 · Q3 34-24 · Q4 37-30 · Jake LaRavia 4 rebotes';
+                op.boardCols = [['Q1',36,27],['Q2',24,32],['Q3',34,24],['Q4',37,30]];
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_laravia_20261230', '1'); } catch (e) {}
+        }
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
         try { gobertPointsApplied = localStorage.getItem('surebets_gobert_points_20261226_v1') === '1'; } catch (e) {}
