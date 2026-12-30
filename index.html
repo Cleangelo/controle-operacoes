@@ -248,6 +248,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tracker-zone { position:absolute; top:0; bottom:0; background:rgba(56,189,248,.16); transition:left .8s ease,width .8s ease; }
     .tracker-dot { position:absolute; width:11px; height:11px; border-radius:50%; background:#fff; border:2px solid #0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.35); transform:translate(-50%,-50%); transition:left .8s ease,top .8s ease; z-index:2; }
     .tracker-dot.is-shot { background:#facc15; border-color:#fff; }
+    .tracker-dot.is-serve { background:#fb923c; border-color:#fff; }
+    .tracker-field.is-svg:before, .tracker-field.is-svg:after { display:none; }
+    .tracker-field.is-court { background:linear-gradient(90deg,#4a3418,#6b4a1f 50%,#4a3418); }
+    .tracker-field.is-table { background:linear-gradient(90deg,#173a5e,#1d4e79 50%,#173a5e); }
+    .tracker-field.is-tennis { background:linear-gradient(90deg,#1d4e79,#276749 50%,#1d4e79); }
+    .tracker-field.is-volley { background:linear-gradient(90deg,#7c4a12,#9a6a1f 50%,#7c4a12); }
+    .tracker-field.is-fight { background:linear-gradient(90deg,#2b2f36,#3a3f47 50%,#2b2f36); }
+    .tracker-field.is-baseball { background:linear-gradient(90deg,#1d3a2a,#7c5a2e 50%,#1d3a2a); }
+    .tracker-field.is-football { background:linear-gradient(90deg,#173d24,#1f5130 50%,#173d24); }
+    .tracker-svg { position:absolute; inset:0; width:100%; height:100%; color:rgba(255,255,255,.6); z-index:1; }
+    .tracker-svg * { vector-effect:non-scaling-stroke; }
+    .tracker-side { position:absolute; top:3px; z-index:3; max-width:38%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgba(255,255,255,.75); font-size:9.5px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.7); }
+    .tracker-side.left { left:6px; } .tracker-side.right { right:6px; text-align:right; }
+    .tracker-side.is-active { color:#7dd3fc; }
+    .tracker-pressure { position:absolute; top:0; bottom:0; width:3px; margin-left:-1.5px; background:#38bdf8; box-shadow:0 0 8px rgba(56,189,248,.9); z-index:2; transition:left .8s ease; }
+    .tracker-pressure:after { content:'pressão'; position:absolute; bottom:2px; left:50%; transform:translateX(-50%); color:#bae6fd; font-size:8.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.8); }
+    .tracker-updated { color:#7d8590; font-weight:600; text-transform:none; letter-spacing:0; }
     .tracker-momentum { display:flex; height:7px; margin-top:5px; border-radius:99px; overflow:hidden; background:#3a4149; }
     .tracker-momentum i { display:block; height:100%; transition:width .8s ease; }
     .tracker-momentum .is-a { background:#38bdf8; } .tracker-momentum .is-b { background:#f87171; }
@@ -5094,10 +5111,10 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (/tenis de mesa|table tennis/.test(t)) return 'tabletennis';
         if (/voleibol|volleyball|volei/.test(t)) return 'volleyball';
         if (/basquete|basketball|nba|wnba|wnbl|nbl|ncaa/.test(t)) return 'basketball';
-        if (/futebol|soccer/.test(t)) return 'soccer';
+        if (/futebol americano|nfl|ncaaf/.test(t)) return 'football';
+        if (/futebol|soccer|futsal/.test(t)) return 'soccer';
         if (/hoquei|hockey|nhl|vhl|khl/.test(t)) return 'hockey';
         if (/beisebol|baseball|mlb/.test(t)) return 'baseball';
-        if (/futebol americano|nfl/.test(t)) return 'football';
         if (/mma|ufc|boxe|boxing|eboxe/.test(t)) return 'mma';
         if (/tenis|tennis|atp|wta/.test(t)) return 'tennis';
         return 'other';
@@ -5264,7 +5281,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const fight = fightInfoFromLive(op, info);
           return { teams, kind, cols: [], total: fight.rounds || [null,null],
             period: fight.label || 'AO VIVO', info, fight,
-            soccerStats: null, soccerClock: null };
+            soccerStats: null, soccerClock: null, tracker: info.tracker || null };
         }
         if (!total && !cols.length) return null;
         return { teams, kind, cols, total: boardTotalFromCols(kind, cols, total || [0,0]), period: scoreBoardPeriodText(kind, info, cols), info,
@@ -5459,7 +5476,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           + '<div class="fight-score-wrap"><div class="fight-score">' + box(0)
           + '<div class="fight-score-sep">:</div>' + box(1) + '</div>'
           + '<div class="fight-score-label">' + escapeHtml(f.scoreLabel || '') + '</div></div>'
-          + fighterBlock(1) + '</div></div>';
+          + fighterBlock(1) + '</div>' + trackerHtml(op, board) + '</div>';
       }
       function scoreBoardClockText(info) {
         if (!info || !info.running || typeof info.clockSec !== 'number') return '';
@@ -5572,29 +5589,159 @@ const updatedSnapshot = readFormLegsSnapshot();
         return '<div class="soccer-stats">' + items.join('') + '</div>';
       }
 
+      function trackerMarkingsHtml(kind, op) {
+        const open = '<svg class="tracker-svg" viewBox="0 0 188 100" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">';
+        const close = '</svg>';
+        if (kind === 'basketball') {
+          return open
+            + '<rect x="2" y="2" width="184" height="96"/>'
+            + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="12"/>'
+            + '<rect x="2" y="33" width="38" height="34" fill="rgba(56,189,248,.18)"/>'
+            + '<rect x="148" y="33" width="38" height="34" fill="rgba(248,113,113,.18)"/>'
+            + '<circle cx="40" cy="50" r="12"/><circle cx="148" cy="50" r="12"/>'
+            + '<path d="M2 8 L22 8 A46 46 0 0 1 22 92 L2 92"/>'
+            + '<path d="M186 8 L166 8 A46 46 0 0 0 166 92 L186 92"/>'
+            + '<path d="M14 42 A9 9 0 0 1 14 58"/><path d="M174 42 A9 9 0 0 0 174 58"/>'
+            + '<line x1="9" y1="41" x2="9" y2="59" stroke="#fff" stroke-width="2.4"/>'
+            + '<line x1="179" y1="41" x2="179" y2="59" stroke="#fff" stroke-width="2.4"/>'
+            + '<circle cx="14" cy="50" r="3.2" stroke="#fb923c" stroke-width="2"/>'
+            + '<circle cx="174" cy="50" r="3.2" stroke="#fb923c" stroke-width="2"/>'
+            + close;
+        }
+        if (kind === 'soccer') {
+          return open + '<rect x="2" y="2" width="184" height="96"/>'
+            + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="14"/>'
+            + '<rect x="2" y="24" width="28" height="52"/><rect x="158" y="24" width="28" height="52"/>'
+            + '<rect x="2" y="38" width="10" height="24"/><rect x="176" y="38" width="10" height="24"/>'
+            + '<circle cx="20" cy="50" r="1.6" fill="currentColor"/><circle cx="168" cy="50" r="1.6" fill="currentColor"/>'
+            + '<path d="M30 38 A14 14 0 0 1 30 62"/><path d="M158 38 A14 14 0 0 0 158 62"/>' + close;
+        }
+        if (kind === 'hockey') {
+          return open + '<rect x="2" y="2" width="184" height="96" rx="16"/>'
+            + '<line x1="94" y1="2" x2="94" y2="98" stroke="rgba(248,113,113,.8)"/>'
+            + '<line x1="62" y1="2" x2="62" y2="98" stroke="rgba(56,189,248,.85)" stroke-width="4"/>'
+            + '<line x1="126" y1="2" x2="126" y2="98" stroke="rgba(56,189,248,.85)" stroke-width="4"/>'
+            + '<circle cx="94" cy="50" r="13"/><circle cx="34" cy="26" r="10"/><circle cx="34" cy="74" r="10"/>'
+            + '<circle cx="154" cy="26" r="10"/><circle cx="154" cy="74" r="10"/>'
+            + '<path d="M8 42 A9 9 0 0 1 8 58" fill="rgba(56,189,248,.25)"/><path d="M180 42 A9 9 0 0 0 180 58" fill="rgba(56,189,248,.25)"/>'
+            + '<rect x="4" y="45" width="5" height="10" stroke="#f87171"/><rect x="179" y="45" width="5" height="10" stroke="#f87171"/>' + close;
+        }
+        if (kind === 'tabletennis') {
+          return open + '<rect x="14" y="10" width="160" height="80" fill="rgba(255,255,255,.05)"/>'
+            + '<line x1="14" y1="50" x2="174" y2="50"/>'
+            + '<line x1="94" y1="4" x2="94" y2="96" stroke="#fff" stroke-width="3"/>'
+            + '<line x1="94" y1="4" x2="94" y2="96" stroke="rgba(0,0,0,.35)" stroke-width="1" stroke-dasharray="3 3"/>' + close;
+        }
+        if (kind === 'tennis') {
+          return open + '<rect x="8" y="8" width="172" height="84"/>'
+            + '<line x1="8" y1="20" x2="180" y2="20"/><line x1="8" y1="80" x2="180" y2="80"/>'
+            + '<line x1="56" y1="20" x2="56" y2="80"/><line x1="132" y1="20" x2="132" y2="80"/>'
+            + '<line x1="56" y1="50" x2="132" y2="50"/>'
+            + '<line x1="94" y1="4" x2="94" y2="96" stroke="#fff" stroke-width="3"/>' + close;
+        }
+        if (kind === 'volleyball') {
+          return open + '<rect x="14" y="8" width="160" height="84"/>'
+            + '<line x1="67" y1="8" x2="67" y2="92" stroke-dasharray="4 3"/>'
+            + '<line x1="121" y1="8" x2="121" y2="92" stroke-dasharray="4 3"/>'
+            + '<line x1="94" y1="3" x2="94" y2="97" stroke="#fff" stroke-width="3.4"/>' + close;
+        }
+        if (kind === 'mma') {
+          if (/boxe|boxing/i.test(String(op?.sport || ''))) {
+            return open + '<rect x="54" y="6" width="80" height="88"/>'
+              + '<rect x="60" y="12" width="68" height="76" stroke="rgba(248,113,113,.75)"/>'
+              + '<rect x="66" y="18" width="56" height="64" stroke="rgba(255,255,255,.4)"/>' + close;
+          }
+          return open + '<polygon points="70,4 118,4 152,26 152,74 118,96 70,96 36,74 36,26" fill="rgba(255,255,255,.05)"/>'
+            + '<polygon points="76,14 112,14 140,32 140,68 112,86 76,86 48,68 48,32" stroke="rgba(248,113,113,.65)"/>' + close;
+        }
+        if (kind === 'baseball') {
+          return open + '<path d="M94 92 L14 14"/><path d="M94 92 L174 14"/>'
+            + '<polygon points="94,92 126,58 94,24 62,58" fill="rgba(255,255,255,.06)"/>'
+            + '<circle cx="94" cy="58" r="6"/>'
+            + '<circle cx="94" cy="92" r="2.6" fill="#fff"/><circle cx="126" cy="58" r="2.6" fill="#fff"/>'
+            + '<circle cx="94" cy="24" r="2.6" fill="#fff"/><circle cx="62" cy="58" r="2.6" fill="#fff"/>'
+            + '<path d="M40 34 A72 72 0 0 1 148 34"/>' + close;
+        }
+        if (kind === 'football') {
+          let lines = '';
+          for (let i = 0; i <= 10; i++) { const x = 24 + i * 14; lines += '<line x1="'+x+'" y1="8" x2="'+x+'" y2="92"/>'; }
+          return open + '<rect x="4" y="8" width="180" height="84"/>'
+            + '<rect x="4" y="8" width="20" height="84" fill="rgba(56,189,248,.22)"/>'
+            + '<rect x="164" y="8" width="20" height="84" fill="rgba(248,113,113,.22)"/>'
+            + lines + '<line x1="24" y1="42" x2="164" y2="42" stroke-dasharray="3 5"/>'
+            + '<line x1="24" y1="58" x2="164" y2="58" stroke-dasharray="3 5"/>' + close;
+        }
+        return open + '<rect x="2" y="2" width="184" height="96"/>'
+          + '<line x1="94" y1="2" x2="94" y2="98"/><circle cx="94" cy="50" r="14"/>' + close;
+      }
       function trackerHtml(op, board) {
         const info = board.info || {};
-        if (info.state === 'post' || info.periodLabel === 'final' || board.period === 'Final') return '';
-        if (!['basketball','soccer','hockey'].includes(board.kind)) return '';
-        const tr = board.tracker || info.tracker || null;
-        const fieldCls = board.kind === 'basketball' ? ' is-court' : board.kind === 'hockey' ? ' is-rink' : '';
-        const label = board.kind === 'basketball' ? 'Quadra · pressão/último lance' : board.kind === 'hockey' ? 'Gelo · pressão/último lance' : 'Campo · pressão/último lance';
-        if (!tr) return '<div class="tracker"><div class="tracker-head"><span>'+label+'</span><b>buscando tracker…</b></div><div class="tracker-field'+fieldCls+'"><div class="tracker-box left"></div><div class="tracker-box right"></div></div></div>';
-        const mom = Number.isFinite(Number(tr.momentum)) ? Math.max(-100, Math.min(100, Number(tr.momentum))) : null;
+        if (info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final' || board.period === 'Final') return '';
+        const kind = board.kind || 'other';
+        const tr = board.tracker || info.tracker || {};
+        const isSet = ['tabletennis','tennis','volleyball'].includes(kind);
+        const fieldCls = { basketball:' is-court', hockey:' is-rink', tabletennis:' is-table', tennis:' is-tennis',
+          volleyball:' is-volley', mma:' is-fight', baseball:' is-baseball', football:' is-football' }[kind] || '';
+        const label = { basketball:'Quadra · pressão/último lance', soccer:'Campo · pressão/último lance',
+          hockey:'Gelo · pressão/último lance', tabletennis:'Mesa · saque/último ponto',
+          tennis:'Quadra · saque/último ponto', volleyball:'Quadra · saque/último ponto',
+          mma:(/boxe|boxing/i.test(String(op?.sport||'')) ? 'Ringue · último lance' : 'Octógono · último lance'),
+          baseball:'Diamante · último lance', football:'Campo · pressão/último lance' }[kind] || 'Mapa · último lance';
+        const short = (idx) => isSet ? playerShortLabel(board.teams[idx]) : shortTeamLabel(board.teams[idx]);
+        const mom = (tr.momentum === null || tr.momentum === undefined || !Number.isFinite(Number(tr.momentum)))
+          ? null : Math.max(-100, Math.min(100, Number(tr.momentum)));
         const shareA = mom === null ? 50 : Math.round(50 + mom / 2);
-        const side = tr.side === 0 || tr.side === 1 ? tr.side : (mom === null ? null : mom >= 0 ? 0 : 1);
-        const attacking = side === null ? 'pressão equilibrada' : board.teams[side] + ' pressionando';
-        const hasCoord = tr.x !== null && tr.x !== undefined && tr.y !== null && tr.y !== undefined && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.y));
-        const dotX = hasCoord ? Math.max(3, Math.min(97, Number(tr.x))) : (side === 0 ? 72 : side === 1 ? 28 : 50);
-        const dotY = hasCoord ? Math.max(8, Math.min(92, Number(tr.y))) : 50;
-        const zoneLeft = side === 0 ? 50 : 0;
-        const dotTitle = hasCoord ? 'Local do último arremesso/lance (fonte)' : 'Indicador de pressão, não é posição exata da bola';
-        return '<div class="tracker"><div class="tracker-head"><span>'+label+'</span><b>'+escapeHtml(attacking)+'</b></div>'
-          + '<div class="tracker-field'+fieldCls+'"><div class="tracker-zone" style="left:'+zoneLeft+'%;width:50%"></div><div class="tracker-box left"></div><div class="tracker-box right"></div>'
-          + '<div class="tracker-dot'+(hasCoord?' is-shot':'')+'" title="'+dotTitle+'" style="left:'+dotX+'%;top:'+dotY+'%"></div></div>'
+        const serveSide = (tr.serveSide === 0 || tr.serveSide === 1) ? tr.serveSide : null;
+        const pointSide = (tr.pointSide === 0 || tr.pointSide === 1) ? tr.pointSide : null;
+        const playSide = (tr.side === 0 || tr.side === 1) ? tr.side : null;
+        const side = serveSide !== null ? serveSide : pointSide !== null ? pointSide
+          : playSide !== null ? playSide : (mom === null ? null : mom >= 0 ? 0 : 1);
+        const cols = Array.isArray(board.cols) ? board.cols : [];
+        let derived = '';
+        if (isSet && cols.length) {
+          const last = cols[cols.length - 1];
+          derived = cols.length + 'º set · ' + last[1] + '-' + last[2] + ' no set · sets ' + board.total[0] + '-' + board.total[1];
+        } else if (kind === 'mma') {
+          derived = fightClockText(board);
+        } else if (board.period && board.period !== 'Ao vivo') {
+          derived = board.period + ' · ' + board.total[0] + ' x ' + board.total[1];
+        }
+        const headRight = serveSide !== null ? short(serveSide) + ' sacando'
+          : pointSide !== null ? 'último ponto: ' + short(pointSide)
+          : mom !== null && Math.abs(mom) >= 8 ? short(mom >= 0 ? 0 : 1) + ' pressionando'
+          : playSide !== null ? 'último lance: ' + short(playSide)
+          : derived || 'ao vivo';
+        const updated = tr.fetchedAt ? new Date(tr.fetchedAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '';
+        const hasCoord = tr.x !== null && tr.x !== undefined && tr.y !== null && tr.y !== undefined
+          && Number.isFinite(Number(tr.x)) && Number.isFinite(Number(tr.y));
+        let dot = '';
+        if (hasCoord) {
+          const dotX = Math.max(3, Math.min(97, Number(tr.x)));
+          const dotY = Math.max(8, Math.min(92, Number(tr.y)));
+          dot = '<div class="tracker-dot is-shot" title="Local do último arremesso (fonte)" style="left:'+dotX+'%;top:'+dotY+'%"></div>';
+        } else if (serveSide !== null) {
+          dot = '<div class="tracker-dot is-serve" title="Saque: '+escapeHtml(board.teams[serveSide])+' (fonte)" style="left:'+(serveSide===0?10:90)+'%;top:50%"></div>';
+        }
+        let pressure = '';
+        if (!isSet && kind !== 'mma' && kind !== 'baseball') {
+          const px = mom !== null ? Math.max(6, Math.min(94, 50 + mom / 2))
+            : playSide !== null ? (playSide === 0 ? 72 : 28) : null;
+          if (px !== null) pressure = '<div class="tracker-pressure" style="left:'+px+'%"></div>';
+        }
+        const zone = (side !== null && kind !== 'mma' && kind !== 'baseball')
+          ? '<div class="tracker-zone" style="left:'+(side===0?50:0)+'%;width:50%"></div>' : '';
+        const playClock = tr.playClock ? ' (' + escapeHtml(tr.playClock) + ')' : '';
+        const playLine = tr.lastPlay
+          ? (isSet && tr.lastPlayKind === 'point' ? 'Último ponto' : 'Último lance') + playClock + ': ' + escapeHtml(tr.lastPlay)
+          : (tr.detail || derived || 'buscando último lance nas fontes…');
+        return '<div class="tracker"><div class="tracker-head"><span>'+label
+          + (updated ? ' <span class="tracker-updated">· atualizado '+updated+'</span>' : '')
+          + '</span><b>'+escapeHtml(headRight)+'</b></div>'
+          + '<div class="tracker-field is-svg'+fieldCls+'">' + zone + trackerMarkingsHtml(kind, op) + pressure + dot
+          + '<span class="tracker-side left'+(side===0?' is-active':'')+'">'+escapeHtml(short(0))+'</span>'
+          + '<span class="tracker-side right'+(side===1?' is-active':'')+'">'+escapeHtml(short(1))+'</span></div>'
           + (mom === null ? '' : '<div class="tracker-momentum" title="Momentum Sofascore"><i class="is-a" style="width:'+shareA+'%"></i><i class="is-b" style="width:'+(100-shareA)+'%"></i></div>')
-          + (tr.lastPlay ? '<div class="tracker-play">Último lance: '+escapeHtml(tr.lastPlay)+'</div>' : '')
-          + '</div>';
+          + '<div class="tracker-play">'+playLine+'</div></div>';
       }
       function soccerBoardHtml(op, board, dayKey) {
         const info = board.info || {};
@@ -6332,8 +6479,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         [/cestas de 3|cestas de tres|bolas de 3|bolas de tres|3 pontos|tres pontos|3pt/, ['3PT'], 'bolas de três'],
         [/assistencias/, ['AST'], 'assistências'],
         [/rebotes|ressaltos/, ['REB'], 'rebotes'],
-        [/bloqueios|tocos/, ['BLK'], 'bloqueios'],
-        [/roubos/, ['STL'], 'roubos'],
+        [/bloqueios|tocos|toques|blocks/, ['BLK'], 'bloqueios'],
+        [/desarmes|roubos|steals/, ['STL'], 'roubos'],
         [/turnovers|perdas de bola/, ['TO'], 'turnovers'],
         [/gols/, ['GOALS'], 'gols'],
         [/pontos/, ['PTS'], 'pontos'],
@@ -6351,10 +6498,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             || nums.find((n) => !new RegExp('de\\s*' + n + '\\b').test(market.toLowerCase()))
             || nums[0];
           if (!lineRaw) return null;
-          const statWords = ['pontos','rebotes','assistências','assistencias','bolas de três','bolas de tres','cestas de 3','cestas de três','bloqueios','roubos','turnovers','gols'];
+          const statWords = ['pontos','rebotes','assistências','assistencias','bolas de três','bolas de tres','cestas de 3','cestas de três','bloqueios','toques','tocos','desarmes','roubos','steals','blocks','turnovers','gols'];
           let cut = market.length;
           for (const w of statWords) { const i = market.toLowerCase().indexOf(w); if (i > 0) cut = Math.min(cut, i); }
-          let player = market.slice(0, cut).replace(/[-–—:]+$/,'').trim();
+          let player = market.slice(0, cut).replace(/[-–—:\/]+$/,'').trim();
           if (!player || player.split(/\s+/).length < 2) {
             const sel = String(op.legs?.[0]?.selection || '');
             player = sel.replace(/\b(acima|abaixo|mais de|menos de|over|under|total)\b.*$/i,'').trim();
@@ -6377,16 +6524,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       function playerStatsKey(info) {
         if (!info?.eventId) return '';
-        return info.espnPath ? 'espn:' + info.espnPath + ':' + info.eventId : 'sofa:' + info.eventId;
+        return info.espnPath ? 'espn:' + info.espnPath + ':' + (info.espnEventId || info.eventId) : 'sofa:' + info.eventId;
       }
       async function fetchEspnPlayerStats(info) {
-        if (!info?.eventId || !info?.espnPath) return;
+        if (!(info?.espnEventId || info?.eventId) || !info?.espnPath) return;
         const id = playerStatsKey(info);
         if (playerStatsInFlight.has(id)) return;
         if (playerStatsCacheFresh(id)) return;
         playerStatsInFlight.add(id);
         try {
-          const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.eventId), 6000);
+          const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.espnEventId || info.eventId), 6000);
           const players = {};
           for (const team of (data?.boxscore?.players || [])) {
             for (const group of (team.statistics || [])) {
@@ -6633,19 +6780,23 @@ const updatedSnapshot = readFormLegsSnapshot();
       // texto do ultimo lance e, em arremesso, coordenada do local.
       const trackerCache = {}; const trackerInFlight = new Set();
       async function fetchTracker(w, info) {
-        if (!w || !['basketball','soccer','hockey'].includes(w.kind) || !info) return;
-        if (info.state === 'post' || info.periodLabel === 'final') return;
+        if (!w || !info) return;
+        if (info.state === 'post' || info.state === 'pre' || info.periodLabel === 'final') return;
+        const kind = w.kind || liveScoreKind(w.sport);
         const key = normalizeTeamText(w.match);
         const cache = trackerCache[key];
         if (trackerInFlight.has(key)) return;
-        if (cache && Date.now() - cache.fetchedAt < 20000) return;
+        // 10s: acompanha o ciclo de placar de 15s, nao parece travado.
+        if (cache && Date.now() - cache.fetchedAt < 10000) return;
         trackerInFlight.add(key);
         try {
-          let momentum = null, lastPlay = '', x = null, y = null, side = null;
+          let momentum = null, espnPlay = '', sofaPlay = '', x = null, y = null;
+          let side = null, serveSide = null, pointSide = null, detail = '';
+          let playClock = '', lastPlayKind = '';
           const jobs = [];
-          // ESPN: ultimo lance + coordenada do arremesso.
-          if (info.espnPath && info.eventId) jobs.push((async () => {
-            const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.eventId), 6000);
+          // ESPN: ultimo lance + relogio + coordenada do arremesso.
+          if (info.espnPath && (info.espnEventId || info.eventId)) jobs.push((async () => {
+            const data = await fetchJsonTimeout('https://site.api.espn.com/apis/site/v2/sports/' + info.espnPath + '/summary?event=' + encodeURIComponent(info.espnEventId || info.eventId), 6000);
             const plays = Array.isArray(data?.plays) ? data.plays : [];
             const teams = splitMatchTeams(w.match) || [];
             const comps = data?.header?.competitions?.[0]?.competitors || [];
@@ -6657,45 +6808,99 @@ const updatedSnapshot = readFormLegsSnapshot();
               if (teams[1] && teamNameScore(teams[1], names) >= 0.5) return 1;
               return null;
             };
-            for (let i = plays.length - 1; i >= 0; i--) {
+            const situation = data?.header?.competitions?.[0]?.situation || {};
+            if (situation.possession) side = sideOfTeamId(situation.possession);
+            for (let i = plays.length - 1; i >= 0 && i >= plays.length - 40; i--) {
               const pl = plays[i];
-              if (!lastPlay && pl?.text) { lastPlay = String(pl.text); side = sideOfTeamId(pl.team?.id); }
-              const cx = Number(pl?.coordinate?.x), cy = Number(pl?.coordinate?.y);
-              if (x === null && Number.isFinite(cx) && Number.isFinite(cy) && (cx || cy)) {
-                // ESPN basquete: x 0..50 (largura), y 0..47 (meia quadra)
-                // ou x 0..94 quadra inteira conforme liga; normaliza.
-                x = cx > 50 ? cx / 94 * 100 : cx * 2;
-                y = cy > 50 ? cy : cy / 47 * 100;
-                if (side === null) side = sideOfTeamId(pl.team?.id);
-                break;
+              if (!espnPlay && pl?.text) {
+                espnPlay = String(pl.text);
+                const sd = sideOfTeamId(pl.team?.id);
+                if (sd !== null) side = sd;
+                const per = pl.period?.number ? 'Q' + pl.period.number : '';
+                const clk = pl.clock?.displayValue || '';
+                playClock = [per, clk].filter(Boolean).join(' ');
               }
-              if (lastPlay && i < plays.length - 12) break;
+              // Coordenada ESPN basquete: x = largura 0..50,
+              // y = comprimento 0..94. So de arremesso recente;
+              // lance sem coordenada nao vira ponto no centro.
+              if (kind === 'basketball' && x === null && i >= plays.length - 6) {
+                const cx = Number(pl?.coordinate?.x), cy = Number(pl?.coordinate?.y);
+                const isShot = /shot|jumper|layup|dunk|three|free throw/i.test(String(pl?.type?.text || '') + ' ' + String(pl?.text || ''));
+                if (isShot && Number.isFinite(cx) && Number.isFinite(cy) && (cx || cy)) {
+                  x = Math.max(0, Math.min(100, cy / 94 * 100));
+                  y = Math.max(0, Math.min(100, cx / 50 * 100));
+                }
+              }
+              if (espnPlay && x !== null) break;
+              if (espnPlay && i < plays.length - 6) break;
             }
+            if (!espnPlay && situation.lastPlay?.text) espnPlay = String(situation.lastPlay.text);
+            if (!espnPlay && situation.downDistanceText) espnPlay = String(situation.downDistanceText);
           })());
-          // Sofascore graph: momentum.
+          // Sofascore: momentum (graph), ultimo incidente, saque.
           jobs.push((async () => {
             let eventId = (info.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) ? String(info.eventId) : (sofaEventIdByMatch[key] || '');
             let direct = info.sofaDirect !== false && sofaDirectByMatch[key] !== false;
             if (!eventId) {
-              eventId = await resolveSofaEventId({ match: w.match, kind: w.kind, sport: '' });
+              eventId = await resolveSofaEventId({ match: w.match, kind, sport: w.sport || '' });
               direct = sofaDirectByMatch[key] !== false;
             }
             if (!eventId) return;
-            const data = await fetchSofaJson('event/' + eventId + '/graph');
-            const pts = data?.graphPoints || data?.points || [];
-            const vals = pts.map((pt) => Number(pt?.value)).filter(Number.isFinite);
-            if (vals.length) {
-              const tail = vals.slice(-3);
-              momentum = tail.reduce((a,b)=>a+b,0) / tail.length;
-              if (!direct) momentum = -momentum;
-              momentum = Math.max(-100, Math.min(100, momentum));
+            const orient = (homeSide) => direct ? homeSide : 1 - homeSide;
+            const [graphRes, incRes, evRes] = await Promise.allSettled([
+              fetchSofaJson('event/' + eventId + '/graph'),
+              fetchSofaJson('event/' + eventId + '/incidents'),
+              fetchSofaJson('event/' + eventId),
+            ]);
+            if (graphRes.status === 'fulfilled') {
+              const pts = graphRes.value?.graphPoints || graphRes.value?.points || [];
+              const vals = pts.map((pt) => Number(pt?.value)).filter(Number.isFinite);
+              if (vals.length) {
+                momentum = vals[vals.length - 1];
+                if (!direct) momentum = -momentum;
+                momentum = Math.max(-100, Math.min(100, momentum));
+              }
+            }
+            if (evRes.status === 'fulfilled') {
+              const ev = evRes.value?.event || evRes.value || {};
+              const serving = ev.serving ?? ev.serve ?? ev.homeScore?.serving ?? null;
+              if (serving === 1 || serving === 'home' || serving === true) serveSide = orient(0);
+              else if (serving === 2 || serving === 'away') serveSide = orient(1);
+              const hp = ev.homeScore?.point, ap = ev.awayScore?.point;
+              if (hp !== undefined && ap !== undefined && (kind === 'tennis' || kind === 'tabletennis')) {
+                const a = direct ? hp : ap, b = direct ? ap : hp;
+                detail = 'Game atual: ' + a + ' x ' + b;
+              }
+            }
+            if (incRes.status === 'fulfilled' && Array.isArray(incRes.value?.incidents)) {
+              const labelOf = { goal:'Gol', card:'Cartão', substitution:'Substituição', penalty:'Pênalti',
+                point:'Ponto', score:'Ponto', touchdown:'Touchdown', fieldgoal:'Field goal',
+                homeRun:'Home run', strikeout:'Strikeout', knockout:'Nocaute', submission:'Finalização' };
+              const meaningful = incRes.value.incidents.filter((inc) =>
+                inc && labelOf[inc.incidentType] && (typeof inc.isHome === 'boolean' || inc.player));
+              meaningful.sort((a, b) => (Number(b.timeSeconds) || Number(b.time) * 60 || 0) - (Number(a.timeSeconds) || Number(a.time) * 60 || 0));
+              const inc = meaningful[0];
+              if (inc) {
+                const who = inc.player?.name || inc.player?.shortName || '';
+                sofaPlay = labelOf[inc.incidentType] + (who ? ' · ' + who : '');
+                if (typeof inc.isHome === 'boolean') {
+                  const sd = orient(inc.isHome ? 0 : 1);
+                  if (side === null) side = sd;
+                  if (inc.incidentType === 'point' || inc.incidentType === 'score') {
+                    pointSide = sd; lastPlayKind = 'point';
+                  }
+                }
+                if (!playClock && inc.time) playClock = inc.time + "'";
+              }
             }
           })());
           await Promise.allSettled(jobs);
           trackerCache[key] = { fetchedAt: Date.now() };
-          if (momentum === null && !lastPlay && x === null) return;
+          const lastPlay = espnPlay || sofaPlay;
+          if (momentum === null && !lastPlay && x === null && serveSide === null && pointSide === null && !detail) return;
           const cur = liveScoreInfoByMatch[key] || info;
-          liveScoreInfoByMatch[key] = { ...cur, tracker: { momentum, lastPlay, x, y, side, fetchedAt: Date.now() } };
+          liveScoreInfoByMatch[key] = { ...cur, tracker: { momentum, lastPlay, lastPlayKind, playClock,
+            x, y, side, serveSide, pointSide, detail, fetchedAt: Date.now() } };
           persistLiveScoreCache();
           paintLiveScores();
         } catch { trackerCache[key] = { fetchedAt: Date.now() }; }
@@ -6709,8 +6914,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const key = normalizeTeamText(op?.match || '');
         if (!key) return '';
         if (sofaEventIdByMatch[key]) return sofaEventIdByMatch[key];
-        const kind = liveScoreKind(op.sport);
-        const slug = { basketball:'basketball', soccer:'football', hockey:'ice-hockey', tennis:'tennis', tabletennis:'table-tennis', mma:'mma', baseball:'baseball', football:'american-football' }[kind];
+        const kind = op.kind || liveScoreKind(op.sport);
+        const slug = { basketball:'basketball', soccer:'football', hockey:'ice-hockey', tennis:'tennis', tabletennis:'table-tennis', volleyball:'volleyball', mma:'mma', baseball:'baseball', football:'american-football' }[kind];
         if (!slug) return '';
         const teams = splitMatchTeams(op.match);
         if (!teams || teams.length < 2) return '';
@@ -6731,7 +6936,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         return '';
       }
       function fetchPlayerStats(info, op) {
-        if (info?.espnPath && info?.eventId) { fetchEspnPlayerStats(info); return; }
+        if (info?.espnPath && (info?.espnEventId || info?.eventId)) { fetchEspnPlayerStats(info); return; }
         if (info?.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) {
           fetchSofaPlayerStats(info); return;
         }
@@ -6749,7 +6954,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       // info efetivo p/ ler o cache: usa o eventId resolvido quando o
       // placar veio de outra fonte.
       function statsInfoFor(op, info) {
-        if (info?.espnPath && info?.eventId) return info;
+        if (info?.espnPath && (info?.espnEventId || info?.eventId)) return info;
         if (info?.eventId && /^\d+$/.test(String(info.eventId)) && (!info.sourceType || info.sourceType === 'sofa')) return info;
         const known = op ? sofaEventIdByMatch[normalizeTeamText(op.match || '')] : '';
         return known ? { ...(info || {}), eventId: known, sourceType: 'sofa' } : info;
@@ -6757,9 +6962,18 @@ const updatedSnapshot = readFormLegsSnapshot();
       function findPlayerStats(info, player) {
         const cache = info?.eventId ? playerStatsCache[playerStatsKey(info)] : null;
         if (!cache) return null;
-        const key = normalizeTeamText(player);
+        const stop = new Set(['desarmes','roubos','steals','bloqueios','toques','tocos','blocks','pontos','rebotes','assistencias','turnovers','gols','de','bola']);
+        const toks = normalizeTeamText(player).split(' ').filter((w) => w && !stop.has(w));
+        const key = toks.join(' ');
         if (cache.players[key]) return cache.players[key];
-        const last = key.split(' ').pop();
+        if (toks.length >= 2) {
+          const hits = Object.entries(cache.players).filter(([k]) => {
+            const kt = k.split(' ');
+            return kt.includes(toks[0]) && kt.includes(toks[toks.length - 1]);
+          });
+          if (hits.length === 1) return hits[0][1];
+        }
+        const last = toks[toks.length - 1];
         const hits = Object.entries(cache.players).filter(([k]) => k.split(' ').pop() === last);
         return hits.length === 1 ? hits[0][1] : null;
       }
@@ -7154,6 +7368,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             fetchSoccerStats(w, liveScoreInfoByMatch[k]);
           }
           if (prev?.tracker && !parsedScore.tracker) liveScoreInfoByMatch[k].tracker = prev.tracker;
+          if (prev?.espnPath && !parsedScore.espnPath) {
+            liveScoreInfoByMatch[k].espnPath = prev.espnPath;
+            liveScoreInfoByMatch[k].espnEventId = prev.espnEventId || prev.eventId;
+          }
           fetchTracker(w, liveScoreInfoByMatch[k]);
           // Placar final: persiste na(s) operação(ões) do dia (campo
           // finalScore), pra continuar aparecendo ao reabrir sem depender
@@ -7228,7 +7446,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               else if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
-              if (parsedScore && src.espnPath) parsedScore.espnPath = src.espnPath;
+              if (parsedScore && src.espnPath) parsedScore.espnPath = src.espnPath; parsedScore.espnEventId = parsedScore.eventId;
               if (applyScore(w, parsedScore, priority, src.type)) break;
             }
           }
