@@ -2188,9 +2188,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20261230-muramoto-yamamoto-vencedor-2', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve) — 2ª entrada', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:9.63, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Yutaro Muramoto vencedor (moneyline)', odd:2.490, stake:156.00, currency:'USD', profit:34.44, profitCurrency:'USD' },
             { id:'l2', house:'BC.Game', selection:'Erson Yamamoto vencedor', odd:1.960, stake:198.00, currency:'USD', profit:34.08, profitCurrency:'USD' } ] },
-          { id:'op-20261230-magramo-ozaki-rounds-85', match:'Arvin Magramo – Yuga Ozaki', sport:'Boxe / U-NEXT Boxing 8', market:'Magramo x Ozaki — total de rounds 8.5 (luta de 10 rounds, eliminatória WBC minimosca)', gameTime:'31/12 02:00', gamePhase:'auto', surebetPct:4.62, status:'pendente', legs:[
+          { id:'op-20261230-magramo-ozaki-rounds-85', match:'Arvin Magramo – Yuga Ozaki', sport:'Boxe / U-NEXT Boxing 8', market:'Magramo x Ozaki — total de rounds 8.5 (luta de 10 rounds, eliminatória WBC minimosca; horário estimado)', gameTime:'31/12 03:30', gamePhase:'auto', surebetPct:4.62, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Acima 8.5 rounds', odd:2.170, stake:250.00, currency:'USD', profit:23.94, profitCurrency:'USD' },
             { id:'l2', house:'BC.Game', selection:'Abaixo 8.5 rounds', odd:2.020, stake:268.56, currency:'USD', profit:23.93, profitCurrency:'USD' } ] },
+          { id:'op-20261230-magramo-ozaki-rounds-85-2', match:'Arvin Magramo – Yuga Ozaki', sport:'Boxe / U-NEXT Boxing 8', market:'Magramo x Ozaki — total de rounds 8.5 (luta de 10 rounds, eliminatória WBC minimosca; horário estimado) — 2ª entrada', gameTime:'31/12 03:30', gamePhase:'auto', surebetPct:6.18, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Acima 8.5 rounds', odd:2.240, stake:148.00, currency:'USD', profit:19.52, profitCurrency:'USD' },
+            { id:'l2', house:'Winna', selection:'Abaixo 8.5 rounds', odd:2.020, stake:164.00, currency:'USD', profit:19.28, profitCurrency:'USD' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_30])) operationsByDay[SEED_DATE_KEY_30] = [];
         for (const seedOp of SEED_OPERATIONS_2026_12_30) {
@@ -2372,6 +2375,21 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_laravia_20261230', '1'); } catch (e) {}
+        }
+        // Magramo x Ozaki: horário estimado 03:30 Fortaleza (bilhetes BetOnline 01:30 EST / Winna 04:00)
+        let magramoTimeApplied = false;
+        try { magramoTimeApplied = localStorage.getItem('surebets_magramo_time_20261230_v1') === '1'; } catch (e) {}
+        if (!magramoTimeApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && (op.id === 'op-20261230-magramo-ozaki-rounds-85' || op.id === 'op-20261230-magramo-ozaki-rounds-85-2')) {
+                op.gameTime = '31/12 03:30';
+                if (typeof op.market === 'string' && !op.market.includes('horário estimado')) op.market = op.market.replace('minimosca)', 'minimosca; horário estimado)');
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_magramo_time_20261230_v1', '1'); } catch (e) {}
         }
         // Correção Gobert 12.5: era pontos, não rebotes (vencedor Vavada via KNOWN_WINNERS)
         let gobertPointsApplied = false;
