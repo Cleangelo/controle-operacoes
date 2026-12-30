@@ -5084,6 +5084,17 @@ const updatedSnapshot = readFormLegsSnapshot();
       let liveScoreTriedAtByMatch = {}; // match -> 1a tentativa (fallback honesto)
       let liveScoreMissedAtByMatch = {}; // match -> ultimo ciclo completo sem placar
       const liveScoreAbortControllers = new Set();
+      // Correcao estrutural 29/12/2026 (decorrido no lugar do placar):
+      // ciclos se sobrepunham (guarda de 10s < ciclo de ate 19s com
+      // onda 2), fontes mortas (Sofascore 403, Flashscore via proxy
+      // pendurado) repetiam a cada ciclo e o tracker competia pela
+      // rede do celular — a ESPN, que respondia 200, estourava o
+      // timeout no 4G e o card caia no mapa sintetico/decorrido.
+      let liveScoreRerunQueued = false; // single-flight de verdade
+      const liveSourceHostCooldownUntil = {}; // host -> ts (403/timeout)
+      const liveScoreOfficialAtByMatch = {}; // match -> ultimo placar oficial aplicado
+      const liveScoreLiveSinceByMatch = {}; // match -> 1a vez visto ao vivo sem oficial
+      let liveScoreLastForceAt = 0;
       const LIVE_SCORE_CACHE_KEY = 'surebets_live_score_cache_v1';
       try {
         const cached = JSON.parse(localStorage.getItem(LIVE_SCORE_CACHE_KEY) || '{}');
@@ -7132,10 +7143,19 @@ const updatedSnapshot = readFormLegsSnapshot();
                 const periodLabel = isHalftime ? 'intervalo'
                   : isEndPeriod ? 'fim do Q' + hPeriod
                   : kind === 'hockey' ? 'P' + hPeriod : 'Q' + hPeriod;
+                // displayClock "0.0"/vazio do summary NAO apaga o
+                // relogio oficial do scoreboard (era uma via do
+                // "decorrido": clockSec virava null com quarto vivo).
+                const keepClock = !isHalftime && !isEndPeriod && hClockSec === null
+                  && typeof curInfo.clockSec === 'number';
                 liveScoreInfoByMatch[key] = { ...curInfo, scores: hScores, state: 'in',
-                  periodLabel, clockSec: isHalftime || isEndPeriod ? null : hClockSec,
-                  running: !isHalftime && !isEndPeriod && hClockSec !== null,
-                  clockRunning: null, clockAnchorAt: Date.now(), fetchedAt: Date.now() };
+                  periodLabel: keepClock ? (curInfo.periodLabel || periodLabel) : periodLabel,
+                  clockSec: isHalftime || isEndPeriod ? null : (keepClock ? curInfo.clockSec : hClockSec),
+                  running: keepClock ? !!curInfo.running : (!isHalftime && !isEndPeriod && hClockSec !== null),
+                  clockRunning: keepClock ? (curInfo.clockRunning ?? null) : null,
+                  clockAnchorAt: keepClock ? (curInfo.clockAnchorAt || Date.now()) : Date.now(),
+                  fetchedAt: Date.now() };
+                liveScoreOfficialAtByMatch[key] = Date.now();
               }
             } catch {}
             for (let i = plays.length - 1; i >= 0 && i >= plays.length - 40; i--) {
@@ -7698,6 +7718,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         let foundAny = false;
         const applyScore = (w, parsedScore, priority, sourceType, fetchStartedAt) => {
           if (!parsedScore || !parsedScore.text) return false;
+          if (generation !== liveScoreGeneration) return false; // ciclo velho nao pinta
           const k = normalizeTeamText(w.match);
           const prev = liveScoreInfoByMatch[k];
           const nowMs = Date.now();
@@ -7826,6 +7847,15 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
             fetchSoccerStats(w, liveScoreInfoByMatch[k]);
           }
+          if (prev && typeof prev.clockSec === 'number' && typeof parsedScore.clockSec !== 'number'
+              && parsedScore.state === 'in' && !/intervalo|fim do|final/i.test(String(parsedScore.periodLabel || ''))
+              && periodNum(prev.periodLabel) === periodNum(parsedScore.periodLabel)
+              && nowMs - (prev.clockFetchedAt || prev.fetchedAt || 0) < 90000) {
+            const cur2 = liveScoreInfoByMatch[k];
+            cur2.clockSec = prev.clockSec; cur2.clockAnchorAt = prev.clockAnchorAt;
+            cur2.running = prev.running; cur2.clockRunning = prev.clockRunning ?? cur2.clockRunning;
+            cur2.clockFetchedAt = prev.clockFetchedAt || prev.fetchedAt;
+          }
           if (prev?.tracker && !parsedScore.tracker) liveScoreInfoByMatch[k].tracker = prev.tracker;
           if (prev?.espnPath && !parsedScore.espnPath) {
             liveScoreInfoByMatch[k].espnPath = prev.espnPath;
@@ -7849,6 +7879,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
           }
           delete liveScoreMissedAtByMatch[k];
+          if (Array.isArray(parsedScore.scores)) liveScoreOfficialAtByMatch[k] = nowMs;
           persistLiveScoreCache();
           foundAny = true;
           paintLiveScores(); // atualiza DOM sem reload/render
@@ -7857,6 +7888,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         const runSources = (list) => Promise.allSettled(list.map(async (src) => {
           const priority = src.priority || 1;
           const fetchStartedAt = Date.now();
+          // Disjuntor por host: fonte que deu 403/timeout descansa
+          // 60s em vez de pendurar todo ciclo (Sofascore/Flashscore).
+          // ESPN nunca entra no disjuntor: e a fonte oficial principal.
+          const srcHost = (() => { try { return new URL(src.url).host; } catch { return ''; } })();
+          const breakerApplies = src.type !== 'espn';
+          if (breakerApplies && Date.now() < (liveSourceHostCooldownUntil[srcHost] || 0)) return;
+          try { await runOneSource(src, priority, fetchStartedAt); }
+          catch (e) { if (breakerApplies) liveSourceHostCooldownUntil[srcHost] = Date.now() + 60000; }
+        }));
+        const runOneSource = async (src, priority, fetchStartedAt) => {
           // Codere: 2 passos (lista -> pagina do evento), HTML via proxy.
           if (src.type === 'codere') {
             const listHtml = await fetchTextTimeout(src.url, src.timeout || 8000);
@@ -7906,11 +7947,14 @@ const updatedSnapshot = readFormLegsSnapshot();
               else if (src.type === 'sofa') parsedScore = formatSofascoreLiveScore(item, w);
               else if (w.abbrs) parsedScore = formatEspnLiveScore(item, w.abbrs) || formatEspnGenericLiveScore(item, w);
               else parsedScore = formatEspnGenericLiveScore(item, w);
-              if (parsedScore && src.espnPath) parsedScore.espnPath = src.espnPath; parsedScore.espnEventId = parsedScore.eventId;
+              if (parsedScore && typeof parsedScore === 'object') {
+                if (src.espnPath) parsedScore.espnPath = src.espnPath;
+                parsedScore.espnEventId = parsedScore.eventId;
+              }
               if (applyScore(w, parsedScore, priority, src.type, fetchStartedAt)) break;
             }
           }
-        }));
+        };
         // Duas ondas (29/12/2026): onda 1 = ESPN + Sofascore www (as
         // que entregam placar+quarto+cronometro); reservas (.ro,
         // Flashscore, proxies, ScoreBeat allorigins) so entram na
@@ -7921,13 +7965,20 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Hawks congelado, mesmo com a ESPN respondendo 200 CORS *.
         const wave1 = sources.filter((src) => (src.wave || 1) === 1);
         const wave2 = sources.filter((src) => (src.wave || 1) === 2);
-        await Promise.race([runSources(wave1), new Promise((r)=>setTimeout(r,10000))]);
+        await Promise.race([runSources(wave1), new Promise((r)=>setTimeout(r,8000))]);
         const stillMissing = wanted.some((w) => {
+          if (w.isFinal) return false;
           const info = liveScoreInfoByMatch[normalizeTeamText(w.match)];
-          return !info || !info.text || (info.state === 'in' && Date.now() - (info.fetchedAt || 0) > 25000);
+          if (!info || !info.text || !Array.isArray(info.scores)) return true;
+          if (info.state === 'in' && Date.now() - (info.fetchedAt || 0) > 25000) return true;
+          // Placar sem cronometro oficial (fora intervalo/fim) tambem
+          // merece a onda 2 — e o que virava "decorrido" na tela.
+          return info.state === 'in' && typeof info.clockSec !== 'number'
+            && !/intervalo|fim do|final/i.test(String(info.periodLabel || ''))
+            && ['basketball','hockey','football'].includes(w.kind);
         });
         if (wave2.length && stillMissing) {
-          await Promise.race([runSources(wave2), new Promise((r)=>setTimeout(r,9000))]);
+          await Promise.race([runSources(wave2), new Promise((r)=>setTimeout(r,6000))]);
         }
         for (const w of wanted) {
           const k=normalizeTeamText(w.match);
@@ -7955,16 +8006,26 @@ const updatedSnapshot = readFormLegsSnapshot();
         });
         if (!targets.length) return false;
         const now = Date.now();
-        // Watchdog: busca travada ha >10s nao bloqueia os proximos ciclos.
-        if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 10000) return false;
+        // Single-flight de verdade: ciclo em andamento NAO ganha um
+        // segundo ciclo por cima (era a saturacao do 4G). Quem pediu
+        // durante o ciclo entra na fila e roda logo que ele termina.
+        // Watchdog so destrava ciclo realmente travado (>25s).
+        if (!force && liveScoreFetchInFlight && now - liveScoreFetchStartedAt < 25000) {
+          liveScoreRerunQueued = true;
+          return false;
+        }
         if (!force && now - liveScoreLastFetchAt < 4000) return false;
-        if (force) {
-          // Botao/force destrava: cancela fetches pendurados do ciclo anterior.
+        if (force || (liveScoreFetchInFlight && now - liveScoreFetchStartedAt >= 25000)) {
+          // Botao/force/autodiagnostico: cancela pendurados, limpa
+          // cache de falha e disjuntores — cascata completa do zero.
           for (const c of [...liveScoreAbortControllers]) { try{c.abort();}catch{} }
           liveScoreAbortControllers.clear();
           liveScoreFetchInFlight = false;
           for (const k of Object.keys(liveScoreMissedAtByMatch)) delete liveScoreMissedAtByMatch[k];
+          for (const k of Object.keys(liveSourceHostCooldownUntil)) delete liveSourceHostCooldownUntil[k];
+          for (const k of Object.keys(sofaHostCooldownUntil)) delete sofaHostCooldownUntil[k];
           liveScoreTriedAtByMatch = {};
+          liveScoreLastForceAt = now;
         }
         const generation = ++liveScoreGeneration;
         liveScoreFetchInFlight = true;
@@ -8052,7 +8113,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (!espnDates.size) { espnDates.add(fmt(today)); espnDates.add(fmt(yesterday)); }
             for (const path of paths) {
               const base = 'https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=';
-              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 4, espnPath: path, timeout: 9000, wave: 1 });
+              for (const d of [...espnDates].slice(0, 4)) sources.push({ url: base + d, type: 'espn', kind, priority: 4, espnPath: path, timeout: 7000, wave: 1 });
             }
             // Sofascore ao vivo: unica fonte gratuita que cobre WNBL e
             // ligas menores. Sem chave; pode tomar 403 anti-bot em algumas
@@ -8118,6 +8179,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (generation === liveScoreGeneration) {
             liveScoreFetchInFlight = false;
             paintLiveScores();
+            if (liveScoreRerunQueued) {
+              liveScoreRerunQueued = false;
+              setTimeout(() => refreshLiveScores(false), 300);
+            }
           }
         }
       }
@@ -8137,6 +8202,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (seen.has(key)) return; seen.add(key);
           const info = liveScoreInfoByMatch[key];
           if (info && (info.state === 'post' || info.periodLabel === 'final')) return;
+          // Sem placar oficial ainda, a rede e do scoreboard: tracker
+          // (summary ESPN por jogo + cascata Sofascore) so entra com
+          // placar fresco, senao ele mesmo derruba o placar no 4G.
+          if (!info || !Array.isArray(info.scores) || Date.now() - (info.fetchedAt || 0) > 45000) return;
           fetchTracker({ match, sport: el.getAttribute('data-live-score-sport') || '',
             kind: liveScoreKind(el.getAttribute('data-live-score-sport') || '') }, info || {});
         });
@@ -8144,6 +8213,37 @@ const updatedSnapshot = readFormLegsSnapshot();
       // Placar que falhou num ciclo: re-tenta em 5s nas fontes reserva
       // sozinho, sem esperar o ciclo de 15s nem o usuario tocar nada.
       setInterval(() => { if (Object.keys(liveScoreMissedAtByMatch).length) refreshLiveScores(false); }, 5000);
+      // Autodiagnostico (29/12/2026): jogo ao vivo ha >30s sem placar
+      // oficial (ou sem cronometro oficial fora de intervalo) forca
+      // cascata completa ignorando cache/disjuntor, no maximo 1x/30s.
+      // O usuario nao precisa avisar nem tocar em RECARREGAR PLACAR.
+      setInterval(() => {
+        if (document.hidden) return;
+        const nowMs = Date.now();
+        let needForce = false;
+        const seenDiag = new Set();
+        document.querySelectorAll('[data-live-score-match]').forEach((el) => {
+          if (el.getAttribute('data-final-score') === '1') return;
+          const key = normalizeTeamText(el.getAttribute('data-live-score-match'));
+          if (seenDiag.has(key)) return; seenDiag.add(key);
+          const info = liveScoreInfoByMatch[key];
+          const hasOfficial = !!(info && Array.isArray(info.scores) && info.text);
+          const hasClock = hasOfficial && (typeof info.clockSec === 'number'
+            || /intervalo|fim do|final/i.test(String(info.periodLabel || ''))
+            || info.state === 'post');
+          const kindDiag = liveScoreKind(el.getAttribute('data-live-score-sport') || '');
+          const clockMatters = ['basketball','hockey','football'].includes(kindDiag);
+          if (hasOfficial && (hasClock || !clockMatters)) {
+            delete liveScoreLiveSinceByMatch[key];
+            return;
+          }
+          if (!liveScoreLiveSinceByMatch[key]) liveScoreLiveSinceByMatch[key] = nowMs;
+          const officialAt = liveScoreOfficialAtByMatch[key] || 0;
+          if (nowMs - liveScoreLiveSinceByMatch[key] > 30000
+              && nowMs - officialAt > 30000) needForce = true;
+        });
+        if (needForce && nowMs - liveScoreLastForceAt > 30000) refreshLiveScores(true);
+      }, 5000);
       setTimeout(() => refreshLiveScores(true), 1000);
       setInterval(paintLiveScores, 5000); // fallback aparece mesmo com fetch pendurado
       document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveScores(false); });
