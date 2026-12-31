@@ -2182,10 +2182,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
         const SEED_DATE_KEY_30 = '2026-12-30';
         const SEED_OPERATIONS_2026_12_30 = [
-          { id:'op-20261230-muramoto-yamamoto-vencedor', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve)', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:8.68, status:'pendente', legs:[
+          { id:'op-20261230-muramoto-yamamoto-vencedor', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve)', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:8.68, status:'concluida', winnerHouse:'BetOnline', winnerLegIndex:0, finalScore:'Yutaro Muramoto venceu Erson Yamamoto · TKO (socos) · R2', legs:[
             { id:'l1', house:'BetOnline', selection:'Yutaro Muramoto vencedor (moneyline)', odd:2.450, stake:118.00, currency:'USD', profit:23.10, profitCurrency:'USD' },
             { id:'l2', house:'Winna', selection:'Erson Yamamoto vencedor', odd:1.960, stake:148.00, currency:'USD', profit:24.08, profitCurrency:'USD' } ] },
-          { id:'op-20261230-muramoto-yamamoto-vencedor-2', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve) — 2ª entrada', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:9.63, status:'pendente', legs:[
+          { id:'op-20261230-muramoto-yamamoto-vencedor-2', match:'Yutaro Muramoto – Erson Yamamoto', sport:'MMA / Super RIZIN 6', market:'Muramoto x Yamamoto — vencedor/DNB (empate devolve) — 2ª entrada', gameTime:'31/12 01:45', gamePhase:'auto', surebetPct:9.63, status:'concluida', winnerHouse:'BetOnline', winnerLegIndex:0, finalScore:'Yutaro Muramoto venceu Erson Yamamoto · TKO (socos) · R2', legs:[
             { id:'l1', house:'BetOnline', selection:'Yutaro Muramoto vencedor (moneyline)', odd:2.490, stake:156.00, currency:'USD', profit:34.44, profitCurrency:'USD' },
             { id:'l2', house:'BC.Game', selection:'Erson Yamamoto vencedor', odd:1.960, stake:198.00, currency:'USD', profit:34.08, profitCurrency:'USD' } ] },
           { id:'op-20261230-magramo-ozaki-rounds-85', match:'Arvin Magramo – Yuga Ozaki', sport:'Boxe / U-NEXT Boxing 8', market:'Magramo x Ozaki — total de rounds 8.5 (luta de 10 rounds, eliminatória WBC minimosca; horário estimado)', gameTime:'31/12 03:30', gamePhase:'auto', surebetPct:4.62, status:'pendente', legs:[
@@ -2347,6 +2347,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
           'op-20261229-ryan-conwell-bolas-de-tres': { house: 'Vavada', legIndex: 1 },
           'op-20261229-ryan-conwell-bolas-de-tres-2': { house: 'Vavada', legIndex: 1 },
           'op-20261229-utah-state-pacific-total': { house: 'SX Bet', legIndex: 1 },
+          'op-20261230-muramoto-yamamoto-vencedor': { house: 'BetOnline', legIndex: 0 },
+          'op-20261230-muramoto-yamamoto-vencedor-2': { house: 'BetOnline', legIndex: 0 },
         };
         let winnersApplied = false;
         try { winnersApplied = localStorage.getItem('surebets_winners_20261227c') === '1'; } catch (e) {}
@@ -2379,6 +2381,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_laravia_20261230', '1'); } catch (e) {}
+        }
+        // Muramoto x Yamamoto fechou: Muramoto venceu por TKO R2, bateu BetOnline nas duas entradas
+        let muramotoApplied = false;
+        try { muramotoApplied = localStorage.getItem('surebets_muramoto_20261231_v1') === '1'; } catch (e) {}
+        if (!muramotoApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (op && (op.id === 'op-20261230-muramoto-yamamoto-vencedor' || op.id === 'op-20261230-muramoto-yamamoto-vencedor-2')) {
+                op.status = 'concluida';
+                op.winnerHouse = 'BetOnline';
+                op.winnerLegIndex = 0;
+                op.finalScore = 'Yutaro Muramoto venceu Erson Yamamoto · TKO (socos) · R2';
+              }
+            }
+          }
+          try { localStorage.setItem('surebets_muramoto_20261231_v1', '1'); } catch (e) {}
         }
         // Magramo x Ozaki: horário estimado 03:30 Fortaleza (bilhetes BetOnline 01:30 EST / Winna 04:00)
         let magramoTimeApplied = false;
