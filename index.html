@@ -2222,7 +2222,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20270101-big-1113-handicap-mapas', match:'BIG – 1113', sport:'Counter-Strike / RES Showdown Europe', market:'Handicap de mapas 1.5 (MD3)', gameTime:'02/01 07:00', gamePhase:'auto', surebetPct:2.21, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'BIG -1.5 mapas', odd:1.330, stake:82.00, currency:'USD', profit:2.36, profitCurrency:'USD' },
             { id:'l2', house:'Polymarket', selection:'1113 +1.5 mapas', odd:4.543, stake:23.42, currency:'EUR', profit:2.21, profitCurrency:'EUR' } ] },
-          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 2', gameTime:'', gamePhase:'auto', surebetPct:5.85, status:'pendente', legs:[
+          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 2', gameTime:'02/01 08:30', gamePhase:'auto', surebetPct:5.85, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'Framberk -2 sets', odd:1.820, stake:70.09, currency:'USD', profit:7.05, profitCurrency:'USD' },
             { id:'l2', house:'Sbobet', selection:'Barta +2 sets', odd:2.530, stake:288.00, currency:'BRL', profit:40.28, profitCurrency:'BRL' } ] },
         ];
@@ -3394,6 +3394,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_board_audit_20261229_v5', '1'); } catch (e) {}
+        }
+
+        // Correcao Wizards x Spurs Q4 01/01: lucro 3.42 USD dos dois
+        // lados (Overtime e Sportmarket), confirmado pelo usuario.
+        // Horario Framberk x Barta: 02/01 08:30.
+        let wizardsSpursProfitApplied = false;
+        try { wizardsSpursProfitApplied = localStorage.getItem('surebets_wizards_spurs_profit_20270101_v1') === '1'; } catch (e) {}
+        if (!wizardsSpursProfitApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op) continue;
+              if (op.id === 'op-20270101-wizards-spurs-total-q4' && Array.isArray(op.legs)) {
+                for (const leg of op.legs) { if (leg) { leg.profit = 3.42; leg.profitCurrency = 'USD'; } }
+              }
+              if (op.id === 'op-20270101-framberk-barta-handicap-sets') op.gameTime = '02/01 08:30';
+            }
+          }
+          try { localStorage.setItem('surebets_wizards_spurs_profit_20270101_v1', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
