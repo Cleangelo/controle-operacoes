@@ -2222,15 +2222,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20270101-big-1113-handicap-mapas', match:'BIG – 1113', sport:'Counter-Strike / RES Showdown Europe', market:'Handicap de mapas 1.5 (MD3)', gameTime:'02/01 07:00', gamePhase:'auto', surebetPct:2.21, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'BIG -1.5 mapas', odd:1.330, stake:82.00, currency:'USD', profit:2.36, profitCurrency:'USD' },
             { id:'l2', house:'Polymarket', selection:'1113 +1.5 mapas', odd:4.543, stake:23.42, currency:'EUR', profit:2.21, profitCurrency:'EUR' } ] },
-          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Handicap de sets 2', gameTime:'01/01 18:30', gamePhase:'auto', surebetPct:5.85, status:'pendente', legs:[
-            { id:'l1', house:'BetOnline', selection:'Framberk -2 sets', odd:1.820, stake:70.09, currency:'USD', profit:7.05, profitCurrency:'USD' },
-            { id:'l2', house:'Sbobet', selection:'Barta +2 sets', odd:2.530, stake:288.00, currency:'BRL', profit:40.28, profitCurrency:'BRL' } ] },
-          { id:'op-20270101-zientek-zurek-handicap-sets', match:'Zbynek Zientek – Karel Zurek', sport:'Tênis de mesa / Czechia Liga Pro', market:'Handicap de sets 2', gameTime:'02/01 08:30', gamePhase:'auto', surebetPct:3.23, status:'pendente', legs:[
-            { id:'l1', house:'Sbobet', selection:'Zientek -2 sets', odd:1.880, stake:440.00, currency:'BRL', profit:25.62, profitCurrency:'BRL' },
-            { id:'l2', house:'BetOnline', selection:'Zurek +2 sets', odd:2.320, stake:61.76, currency:'USD', profit:4.49, profitCurrency:'USD' } ] },
-          { id:'op-20270101-hruska-priesol-handicap-sets', match:'Vaclav Hruska Sr – Daniel Priesol', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor x handicap de sets +2', gameTime:'02/01 13:00', gamePhase:'auto', surebetPct:7.43, status:'pendente', legs:[
-            { id:'l1', house:'BetOnline', selection:'Hruska vencedor (moneyline)', odd:2.890, stake:45.58, currency:'USD', profit:9.12, profitCurrency:'USD' },
-            { id:'l2', house:'Sbobet', selection:'Priesol +2 sets', odd:1.710, stake:440.00, currency:'BRL', profit:52.04, profitCurrency:'BRL' } ] },
+          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor', gameTime:'01/01 18:30', gamePhase:'auto', surebetPct:5.85, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Framberk vencedor', odd:1.820, stake:70.09, currency:'USD', profit:7.05, profitCurrency:'USD' },
+            { id:'l2', house:'Sbobet', selection:'Barta vencedor', odd:2.530, stake:288.00, currency:'BRL', profit:40.28, profitCurrency:'BRL' } ] },
+          { id:'op-20270101-zientek-zurek-handicap-sets', match:'Zbynek Zientek – Karel Zurek', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor', gameTime:'02/01 08:30', gamePhase:'auto', surebetPct:3.23, status:'pendente', legs:[
+            { id:'l1', house:'Sbobet', selection:'Zientek vencedor', odd:1.880, stake:440.00, currency:'BRL', profit:25.62, profitCurrency:'BRL' },
+            { id:'l2', house:'BetOnline', selection:'Zurek vencedor', odd:2.320, stake:61.76, currency:'USD', profit:4.49, profitCurrency:'USD' } ] },
+          { id:'op-20270101-hruska-priesol-handicap-sets', match:'Vaclav Hruska Sr – Daniel Priesol', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor', gameTime:'02/01 13:00', gamePhase:'auto', surebetPct:7.43, status:'pendente', legs:[
+            { id:'l1', house:'BetOnline', selection:'Hruska vencedor', odd:2.890, stake:45.58, currency:'USD', profit:9.12, profitCurrency:'USD' },
+            { id:'l2', house:'Sbobet', selection:'Priesol vencedor', odd:1.710, stake:440.00, currency:'BRL', profit:52.04, profitCurrency:'BRL' } ] },
         ];
         if (!Array.isArray(operationsByDay[SEED_DATE_KEY_20270101])) operationsByDay[SEED_DATE_KEY_20270101] = [];
         for (const seedOp of SEED_OPERATIONS_2027_01_01) {
@@ -3406,7 +3406,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         // lados (Overtime e Sportmarket), confirmado pelo usuario.
         // Horario Framberk x Barta: 02/01 08:30.
         let wizardsSpursProfitApplied = false;
-        try { wizardsSpursProfitApplied = localStorage.getItem('surebets_wizards_spurs_profit_20270101_v4') === '1'; } catch (e) {}
+        try { wizardsSpursProfitApplied = localStorage.getItem('surebets_wizards_spurs_profit_20270101_v5') === '1'; } catch (e) {}
         if (!wizardsSpursProfitApplied) {
           for (const dayOps of Object.values(operationsByDay)) {
             if (!Array.isArray(dayOps)) continue;
@@ -3415,12 +3415,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
               if (op.id === 'op-20270101-wizards-spurs-total-q4' && Array.isArray(op.legs)) {
                 for (const leg of op.legs) { if (leg) { leg.profit = 3.42; leg.profitCurrency = 'USD'; } }
               }
-              if (op.id === 'op-20270101-framberk-barta-handicap-sets') op.gameTime = '01/01 18:30';
-              if (op.id === 'op-20270101-zientek-zurek-handicap-sets') op.gameTime = '02/01 08:30';
-              if (op.id === 'op-20270101-hruska-priesol-handicap-sets') { op.gameTime = '02/01 13:00'; op.market = 'Vencedor x handicap de sets +2'; if (Array.isArray(op.legs) && op.legs[0]) op.legs[0].selection = 'Hruska vencedor (moneyline)'; }
+              if (op.id === 'op-20270101-framberk-barta-handicap-sets') { op.gameTime = '01/01 18:30'; op.market = 'Vencedor'; if (Array.isArray(op.legs)) { if (op.legs[0]) op.legs[0].selection = 'Framberk vencedor'; if (op.legs[1]) op.legs[1].selection = 'Barta vencedor'; } }
+              if (op.id === 'op-20270101-zientek-zurek-handicap-sets') { op.gameTime = '02/01 08:30'; op.market = 'Vencedor'; if (Array.isArray(op.legs)) { if (op.legs[0]) op.legs[0].selection = 'Zientek vencedor'; if (op.legs[1]) op.legs[1].selection = 'Zurek vencedor'; } }
+              if (op.id === 'op-20270101-hruska-priesol-handicap-sets') { op.gameTime = '02/01 13:00'; op.market = 'Vencedor'; if (Array.isArray(op.legs)) { if (op.legs[0]) op.legs[0].selection = 'Hruska vencedor'; if (op.legs[1]) op.legs[1].selection = 'Priesol vencedor'; } }
             }
           }
-          try { localStorage.setItem('surebets_wizards_spurs_profit_20270101_v4', '1'); } catch (e) {}
+          try { localStorage.setItem('surebets_wizards_spurs_profit_20270101_v5', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
