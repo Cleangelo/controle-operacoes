@@ -2205,6 +2205,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_30].push(JSON.parse(JSON.stringify(seedOp)));
         }
 
+        const SEED_DATE_KEY_20270101 = '2027-01-01';
+        const SEED_OPERATIONS_2027_01_01 = [
+          { id:'op-20270101-sergio-de-larrea-rebotes', match:'Houston Rockets – Dallas Mavericks', sport:'Basquete / NBA', market:'Sergio De Larrea rebotes 3.5 (incl. prorrogação)', gameTime:'01/01 22:30', gamePhase:'auto', surebetPct:3.11, status:'pendente', legs:[
+            { id:'l1', house:'Vavada', selection:'Sergio De Larrea acima 3.5 rebotes', odd:2.900, stake:71.00, currency:'USD', profit:6.21, profitCurrency:'USD' },
+            { id:'l2', house:'BC.Game', selection:'Sergio De Larrea abaixo 3.5 rebotes', odd:1.600, stake:128.69, currency:'USD', profit:6.21, profitCurrency:'USD' } ] },
+        ];
+        if (!Array.isArray(operationsByDay[SEED_DATE_KEY_20270101])) operationsByDay[SEED_DATE_KEY_20270101] = [];
+        for (const seedOp of SEED_OPERATIONS_2027_01_01) {
+          const existingIdx = operationsByDay[SEED_DATE_KEY_20270101].findIndex((o) => o && o.id === seedOp.id);
+          if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_20270101].push(JSON.parse(JSON.stringify(seedOp)));
+        }
+
         // ===== Operações SIMULADAS (preenchimento visual) =====
         // Dias out/nov/dez/2026 sem operações reais: gera operações simuladas
         // (casas/jogos plausíveis) cujo lucro soma o lucro REAL do dia na
