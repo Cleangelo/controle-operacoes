@@ -2222,7 +2222,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20270101-big-1113-handicap-mapas', match:'BIG – 1113', sport:'Counter-Strike / RES Showdown Europe', market:'Handicap de mapas 1.5 (MD3)', gameTime:'02/01 07:00', gamePhase:'auto', surebetPct:2.21, status:'pendente', legs:[
             { id:'l1', house:'BetOnline', selection:'BIG -1.5 mapas', odd:1.330, stake:82.00, currency:'USD', profit:2.36, profitCurrency:'USD' },
             { id:'l2', house:'Polymarket', selection:'1113 +1.5 mapas', odd:4.543, stake:23.42, currency:'EUR', profit:2.21, profitCurrency:'EUR' } ] },
-          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor', gameTime:'01/01 18:30', gamePhase:'auto', surebetPct:5.85, status:'pendente', legs:[
+          { id:'op-20270101-framberk-barta-handicap-sets', match:'Jan Framberk – Miroslav Barta', sport:'Tênis de mesa / Czech Liga Pro', market:'Vencedor — Barta venceu 3-0, bateu na Sbobet', gameTime:'01/01 18:30', gamePhase:'auto', surebetPct:5.85, status:'concluida', winnerHouse:'Sbobet', winnerLegIndex:1, finalScore:'Jan Framberk 0 x 3 Miroslav Barta · final · sets: 7-11, 6-11, 10-12', boardCols:[['S1',7,11],['S2',6,11],['S3',10,12]], legs:[
             { id:'l1', house:'BetOnline', selection:'Framberk vencedor', odd:1.820, stake:70.09, currency:'USD', profit:7.05, profitCurrency:'USD' },
             { id:'l2', house:'Sbobet', selection:'Barta vencedor', odd:2.530, stake:288.00, currency:'BRL', profit:40.28, profitCurrency:'BRL' } ] },
           { id:'op-20270101-zientek-zurek-handicap-sets', match:'Zbynek Zientek – Karel Zurek', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor', gameTime:'02/01 08:30', gamePhase:'auto', surebetPct:3.23, status:'pendente', legs:[
@@ -3421,6 +3421,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_wizards_spurs_profit_20270101_v5', '1'); } catch (e) {}
+        }
+
+        // Finalizacao Framberk x Barta 01/01: Barta venceu 3-0
+        // (7-11, 6-11, 10-12), bateu na Sbobet. Fonte: AiScore.
+        let framberkBartaFinalApplied = false;
+        try { framberkBartaFinalApplied = localStorage.getItem('surebets_framberk_barta_final_20270101_v1') === '1'; } catch (e) {}
+        if (!framberkBartaFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || op.id !== 'op-20270101-framberk-barta-handicap-sets') continue;
+              op.status = 'concluida';
+              op.winnerHouse = 'Sbobet';
+              op.winnerLegIndex = 1;
+              op.market = 'Vencedor \u2014 Barta venceu 3-0, bateu na Sbobet';
+              op.finalScore = 'Jan Framberk 0 x 3 Miroslav Barta \u00b7 final \u00b7 sets: 7-11, 6-11, 10-12';
+              op.boardCols = [['S1',7,11],['S2',6,11],['S3',10,12]];
+            }
+          }
+          try { localStorage.setItem('surebets_framberk_barta_final_20270101_v1', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
