@@ -285,64 +285,79 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tracker-play { margin-top:4px; color:#c8ced6; font-size:11px; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
     /* Carrossel bet365 do card AO VIVO de basquete (02/01/2027):
        slides horizontais com snap dentro do bloco de placar. */
-    .bb-carousel { min-width:0; }
-    .bb-car-nav { display:flex; align-items:center; gap:6px; margin:2px 0 5px; }
-    .bb-car-arrow { flex:none; width:22px; height:22px; border-radius:50%; border:1px solid #3a4149; background:#171b1f; color:#c8ced6; font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
-    .bb-car-arrow:active { background:#232a31; }
-    .bb-car-tabs { flex:1; min-width:0; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+    .bb-carousel { min-width:0; font-variant-numeric:tabular-nums; }
+    .bb-car-nav { display:flex; align-items:center; gap:4px; margin:1px 0 6px; border-bottom:1px solid #2a3138; padding-bottom:4px; }
+    .bb-car-arrow { flex:none; width:20px; height:20px; border:none; background:transparent; color:#7d8791; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+    .bb-car-arrow:active { color:#fff; }
+    .bb-car-tabs { flex:1; min-width:0; display:flex; gap:12px; overflow-x:auto; scrollbar-width:none; }
     .bb-car-tabs::-webkit-scrollbar { display:none; }
-    .bb-car-tab { flex:none; border:1px solid #363d45; background:transparent; color:#9aa3ad; border-radius:99px; padding:2px 8px; font-size:10px; font-weight:700; cursor:pointer; white-space:nowrap; }
-    .bb-car-tab.is-on { color:#fff; border-color:#38bdf8; background:rgba(56,189,248,.14); }
+    .bb-car-tab { flex:none; border:none; background:transparent; color:#9aa3ad; padding:2px 1px 4px; font-size:10.5px; font-weight:600; cursor:pointer; white-space:nowrap; border-bottom:2px solid transparent; margin-bottom:-5px; }
+    .bb-car-tab.is-on { color:#fff; border-bottom-color:#2fbf71; }
     .bb-car-dots { flex:none; display:flex; gap:3px; align-items:center; }
-    .bb-car-dot { width:5px; height:5px; border-radius:50%; background:#3a4149; }
-    .bb-car-dot.is-on { background:#38bdf8; }
+    .bb-car-dot { width:4px; height:4px; border-radius:50%; background:#3a4149; }
+    .bb-car-dot.is-on { background:#2fbf71; }
     .bb-car-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
     .bb-car-track::-webkit-scrollbar { display:none; }
     .bb-car-slide { flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
-    .bb-stats { padding:2px 0 1px; font-size:11px; color:#e8ecf0; }
-    .bb-stats-head { display:flex; justify-content:space-between; gap:8px; color:#9aa3ad; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px; }
-    .bb-stats-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42%; }
-    .bb-stat-row { display:grid; grid-template-columns:52px 1fr 52px; align-items:center; gap:6px; padding:3px 0; }
-    .bb-stat-val { font-weight:800; font-variant-numeric:tabular-nums; }
+    .bb-stats { padding:8px 10px 7px; font-size:11px; color:#e8ecf0; background:#161c22; border:1px solid #262e37; border-radius:8px; box-sizing:border-box; }
+    .bb-stats-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; color:#7d8791; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; margin-bottom:7px; }
+    .bb-stats-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-transform:none; letter-spacing:0; }
+    .bb-stats-head b:last-child { text-align:right; }
+    .bb-stats-head b i { font-style:normal; color:#facc15; font-weight:800; margin-left:4px; }
+    .bb-stats-head b:last-child i { margin:0 4px 0 0; }
+    .bb-stat-row { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:8px; padding:4px 0; }
+    .bb-stat-val { font-weight:700; color:#fff; font-size:11px; white-space:nowrap; }
     .bb-stat-val.right { text-align:right; }
+    .bb-stat-val .bb-dots { letter-spacing:1px; font-size:7px; vertical-align:2px; color:#c8ced6; }
     .bb-stat-mid { min-width:0; }
-    .bb-stat-label { text-align:center; color:#c8ced6; font-size:10.5px; margin-bottom:2px; }
-    .bb-stat-bars { display:flex; height:5px; border-radius:99px; overflow:hidden; background:#2a3138; }
+    .bb-stat-label { text-align:center; color:#9aa3ad; font-size:10.5px; margin-bottom:3px; }
+    .bb-stat-bars { display:flex; height:3px; border-radius:99px; overflow:hidden; background:#2a3138; }
     .bb-stat-bars i { display:block; height:100%; }
-    .bb-stat-bars .is-a { background:#38bdf8; margin-left:auto; }
-    .bb-stat-bars .is-b { background:#a78bfa; }
-    .bb-empty { padding:14px 6px; text-align:center; color:#9aa3ad; font-size:11.5px; font-weight:600; }
-    .bb-box-tabs { display:flex; gap:4px; margin-bottom:3px; }
-    .bb-box-tab { flex:1; border:1px solid #363d45; background:transparent; color:#9aa3ad; border-radius:7px; padding:2px 6px; font-size:10.5px; font-weight:700; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .bb-box-tab.is-on { color:#fff; border-color:#38bdf8; background:rgba(56,189,248,.14); }
-    .bb-box-scroll { max-height:238px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
-    .bb-box-table { width:100%; border-collapse:collapse; font-size:10px; line-height:1.15; font-variant-numeric:tabular-nums; }
-    .bb-box-table th { color:#7d8791; font-weight:700; text-align:right; padding:1px 2px; font-size:9px; position:sticky; top:0; background:#1c2127; }
-    .bb-box-table th:first-child { text-align:left; }
-    .bb-box-table td { color:#c8ced6; text-align:right; padding:1.5px 2px; border-top:1px solid #262c33; white-space:nowrap; }
-    .bb-box-table td:first-child { text-align:left; color:#e8ecf0; max-width:132px; overflow:hidden; text-overflow:ellipsis; }
-    .bb-box-group td { color:#9aa3ad; font-weight:800; text-transform:uppercase; font-size:9px; letter-spacing:.05em; border-top:none; padding-top:4px; padding-bottom:0; }
-    .bb-oncourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#34d399; margin-right:4px; vertical-align:1px; }
-    .bb-offcourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#3a4149; margin-right:4px; vertical-align:1px; }
-    .bb-h2h-row { display:grid; grid-template-columns:1fr 40px 1fr; gap:6px; align-items:center; padding:3px 0; border-top:1px solid #262c33; font-size:11px; }
-    .bb-h2h-row:first-of-type { border-top:none; }
-    .bb-h2h-side { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#c8ced6; }
-    .bb-h2h-side.right { text-align:right; }
-    .bb-h2h-side b { color:#fff; font-variant-numeric:tabular-nums; }
-    .bb-h2h-side.is-leader b { color:#34d399; }
-    .bb-h2h-metric { text-align:center; color:#7d8791; font-size:9.5px; font-weight:800; letter-spacing:.04em; }
-    .bb-score-now { display:flex; justify-content:space-between; gap:8px; align-items:baseline; margin-bottom:5px; font-size:11px; color:#9aa3ad; }
-    .bb-score-now b { color:#fff; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-    .bb-score-now .is-half b { color:#38bdf8; }
+    .bb-stat-bars .is-a { background:#2fbf71; margin-left:auto; }
+    .bb-stat-bars .is-b { background:#8b5cf6; }
+    .bb-empty { padding:16px 6px; text-align:center; color:#9aa3ad; font-size:11.5px; font-weight:600; background:#161c22; border:1px solid #262e37; border-radius:8px; }
+    .bb-box-tabs { display:flex; gap:0; margin:-8px -10px 4px; border-radius:8px 8px 0 0; overflow:hidden; }
+    .bb-box-tab { flex:1; border:none; background:#1d242c; color:#9aa3ad; padding:7px 8px; font-size:11px; font-weight:700; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; display:flex; justify-content:space-between; gap:6px; }
+    .bb-box-tab.is-on { color:#fff; background:#14532d; }
+    .bb-box-tab.is-on.is-away { background:#3b1470; }
+    .bb-box-tab i { font-style:normal; font-weight:800; }
+    .bb-box-scroll { max-height:232px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+    .bb-box-table { width:100%; border-collapse:collapse; font-size:10.5px; line-height:1.2; }
+    .bb-box-table th { color:#7d8791; font-weight:600; text-align:right; padding:2px 3px; font-size:9px; letter-spacing:.03em; position:sticky; top:0; background:#161c22; width:34px; }
+    .bb-box-table th:first-child { text-align:left; width:auto; }
+    .bb-box-table td { color:#9aa3ad; text-align:right; padding:2px 3px; white-space:nowrap; }
+    .bb-box-table td.bb-pts { color:#fff; font-weight:700; }
+    .bb-box-table td:first-child { text-align:left; color:#e8ecf0; max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+    .bb-box-table td .bb-pos { color:#6b7681; font-size:9px; margin-left:3px; }
+    .bb-box-group td { color:#fff; font-weight:700; font-size:10.5px; padding-top:6px; padding-bottom:1px; }
+    .bb-oncourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#2fbf71; margin-right:5px; vertical-align:1px; }
+    .bb-offcourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#333c45; margin-right:5px; vertical-align:1px; }
+    .bb-h2h-group { padding:4px 0; border-top:1px solid #232b33; }
+    .bb-h2h-group:first-of-type { border-top:none; padding-top:0; }
+    .bb-h2h-row { display:grid; grid-template-columns:30px 1fr 26px 1fr 26px; gap:5px; align-items:center; padding:1.5px 0; font-size:10.5px; }
+    .bb-h2h-metric { color:#7d8791; font-size:9.5px; font-weight:800; letter-spacing:.04em; }
+    .bb-h2h-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#c8ced6; }
+    .bb-h2h-val { text-align:right; color:#fff; font-weight:700; }
+    .bb-h2h-val.is-leader { color:#2fbf71; }
+    .bb-score-top { text-align:center; margin-bottom:7px; }
+    .bb-score-top .bb-score-teams { display:flex; justify-content:center; align-items:baseline; gap:8px; font-size:12px; font-weight:700; color:#e8ecf0; flex-wrap:wrap; }
+    .bb-score-top .bb-score-big { color:#facc15; font-size:19px; font-weight:800; }
+    .bb-score-top .bb-score-when { color:#7d8791; font-size:10px; margin-top:1px; }
+    .bb-score-half { display:flex; justify-content:center; gap:14px; color:#9aa3ad; font-size:10.5px; margin-bottom:7px; }
+    .bb-score-half b { color:#fff; }
+    .bb-score-half .is-half b { color:#38bdf8; }
     .sb-cell.is-half { color:#38bdf8; font-weight:800; }
-    .bb-stand-group { color:#9aa3ad; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin:7px 0 3px; }
+    .bb-stand-group { color:#fff; font-size:11px; font-weight:700; margin:9px 0 3px; }
     .bb-stand-group:first-child { margin-top:0; }
-    .bb-stand-table { width:100%; border-collapse:collapse; font-size:11px; font-variant-numeric:tabular-nums; }
-    .bb-stand-table th { color:#7d8791; font-size:9.5px; text-align:right; padding:1px 2px; }
-    .bb-stand-table th:first-child { text-align:left; }
-    .bb-stand-table td { color:#c8ced6; text-align:right; padding:2.5px 2px; border-top:1px solid #262c33; }
+    .bb-stand-table { width:100%; border-collapse:collapse; font-size:11px; }
+    .bb-stand-table th { color:#7d8791; font-size:9.5px; font-weight:600; text-align:right; padding:1px 3px; width:36px; }
+    .bb-stand-table th:first-child { text-align:left; width:auto; }
+    .bb-stand-table td { color:#c8ced6; text-align:right; padding:2.5px 3px; }
     .bb-stand-table td:first-child { text-align:left; color:#e8ecf0; }
-    .bb-stand-table tr.is-game td { color:#fff; font-weight:800; background:rgba(56,189,248,.10); }
+    .bb-stand-table td .bb-rank { color:#6b7681; display:inline-block; width:16px; }
+    .bb-stand-table tr.is-game td { color:#fff; font-weight:800; background:rgba(47,191,113,.10); }
+    .bb-stand-table tr.is-game td:first-child { border-radius:4px 0 0 4px; }
+    .bb-stand-table tr.is-game td:last-child { border-radius:0 4px 4px 0; }
     .score-board-fallback { padding:2px 0; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
     /* Basquete estilo print do usuario (igual aos outros placares):
        liga + Hoje/hora/status, relogio+quarto a esquerda em azul,
@@ -6074,24 +6089,21 @@ const updatedSnapshot = readFormLegsSnapshot();
         addRow('3 Pts', pair((t)=>{ const tp = bbMade(t.stats['threePointFieldGoalsMade-threePointFieldGoalsAttempted']); return tp ? tp[0] : null; }));
         const ft = pair((t)=>bbMade(t.stats['freeThrowsMade-freeThrowsAttempted']));
         if (ft.every(Boolean)) {
-          addRow('Free Throws', ft.map((x)=>x[0]), teams.map((t,i)=>{
-            const pct = bbNum(t.stats.freeThrowPct);
-            return ft[i][0] + '/' + ft[i][1] + (pct !== null ? ' (' + Math.round(pct) + '%)' : '');
-          }));
+          addRow('Free Throws', ft.map((x)=>x[0]), ft.map((x)=> x[1] ? x[0] + ' (' + (x[0]/x[1]*100).toFixed(1).replace(/\.0$/,'') + '%)' : '-'));
         }
         const to = pair((t)=>bbNum(t.timeoutsRemaining));
         if (to.every((v)=>v !== null)) {
-          addRow('Time Outs', to, to.map((v)=>'●'.repeat(Math.max(0, Math.min(7, v))) + ' (' + v + ')'));
+          addRow('Time Outs', to, to.map((v)=>'<span class="bb-dots">' + '●'.repeat(Math.max(0, Math.min(7, v))) + '</span> (' + v + ')'));
         }
         if (!rows.length) return bbEmptySlide();
-        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'</b><span>Team Stats</span><b>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>'
+        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'<i>'+escapeHtml(String(board.total[0]))+'</i></b><span>Team Stats</span><b><i>'+escapeHtml(String(board.total[1]))+'</i>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>'
           + rows.map((r)=>{
               const total = Math.max(1, r.vals[0] + r.vals[1]);
               const pctA = Math.round(r.vals[0] / total * 100);
-              return '<div class="bb-stat-row"><span class="bb-stat-val">'+escapeHtml(r.display[0])+'</span>'
+              return '<div class="bb-stat-row"><span class="bb-stat-val">'+(String(r.display[0]).includes('<span') ? r.display[0] : escapeHtml(r.display[0]))+'</span>'
                 + '<span class="bb-stat-mid"><div class="bb-stat-label">'+escapeHtml(r.label)+'</div>'
                 + '<span class="bb-stat-bars"><i class="is-a" style="width:'+pctA+'%"></i><i class="is-b" style="width:'+(100-pctA)+'%"></i></span></span>'
-                + '<span class="bb-stat-val right">'+escapeHtml(r.display[1])+'</span></div>';
+                + '<span class="bb-stat-val right">'+(String(r.display[1]).includes('<span') ? r.display[1] : escapeHtml(r.display[1]))+'</span></div>';
             }).join('') + '</div>';
       }
       function bbBoxScoreSlide(op, board, teams) {
@@ -6100,50 +6112,50 @@ const updatedSnapshot = readFormLegsSnapshot();
         const idx = st.boxTeam === 1 ? 1 : 0;
         const rows = bbPlayerRows(teams[idx]);
         const tabs = '<div class="bb-box-tabs">' + board.teams.map((t,i)=>
-          '<button type="button" class="bb-box-tab'+(i===idx?' is-on':'')+'" data-bb-box-team="'+i+'" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'">'+escapeHtml(shortTeamLabel(t))+'</button>').join('') + '</div>';
+          '<button type="button" class="bb-box-tab'+(i===idx?' is-on':'')+(i===1?' is-away':'')+'" data-bb-box-team="'+i+'" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'"><span>'+escapeHtml(shortTeamLabel(t))+'</span><i>'+escapeHtml(String(board.total[i]))+'</i></button>').join('') + '</div>';
         if (!rows.length) return tabs + bbEmptySlide();
-        const cell = (r, lab) => escapeHtml(String(r.stats[lab] ?? '-'));
+        const cell = (r, lab) => { const v = r.stats[lab]; return escapeHtml(v === undefined || v === '' || v === '0-0' ? '-' : String(v)); };
+        const shortName = (n) => { const parts = String(n).trim().split(/\s+/); return parts.length > 1 ? parts[0][0] + ' ' + parts.slice(1).join(' ') : n; };
         const rowHtml = (r) => '<tr><td title="'+escapeHtml(r.name)+'"><span class="'+(r.active ? 'bb-oncourt' : 'bb-offcourt')+'"></span>'
-          + escapeHtml(r.name) + (r.pos ? ' <span style="color:#7d8791">'+escapeHtml(r.pos)+'</span>' : '') + '</td>'
-          + ['MIN','PTS','FG','3PT','FT'].map((lab)=>'<td>'+cell(r,lab)+'</td>').join('') + '</tr>';
+          + escapeHtml(shortName(r.name)) + (r.pos ? '<span class="bb-pos">'+escapeHtml(r.pos)+'</span>' : '') + '</td>'
+          + ['MIN','PTS','FG','3PT','FT'].map((lab)=>'<td'+(lab==='PTS'?' class="bb-pts"':'')+'>'+cell(r,lab)+'</td>').join('') + '</tr>';
         const starters = rows.filter((r)=>r.starter);
         const bench = rows.filter((r)=>!r.starter && !r.dnp);
         const dnp = rows.filter((r)=>!r.starter && r.dnp);
         const group = (label, list) => list.length
           ? '<tr class="bb-box-group"><td colspan="6">'+label+'</td></tr>' + list.map(rowHtml).join('') : '';
         return '<div class="bb-stats">' + tabs
-          + '<div class="bb-box-scroll"><table class="bb-box-table"><thead><tr><th>Jogador</th><th>MIN</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>'
+          + '<div class="bb-box-scroll"><table class="bb-box-table"><thead><tr><th></th><th>TIME</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>'
           + group('Starters', starters) + group('Bench', bench)
-          + (dnp.length ? '<tr class="bb-box-group"><td colspan="6">Não jogou</td></tr>' + dnp.map((r)=>'<tr><td title="'+escapeHtml(r.name)+'"><span class="bb-offcourt"></span>'+escapeHtml(r.name)+'</td><td colspan="7">-</td></tr>').join('') : '')
+          + (dnp.length ? '<tr class="bb-box-group"><td colspan="6">Não jogou</td></tr>' + dnp.map((r)=>'<tr><td title="'+escapeHtml(r.name)+'"><span class="bb-offcourt"></span>'+escapeHtml(shortName(r.name))+'</td><td>-</td><td class="bb-pts">0</td><td>-</td><td>-</td><td>-</td></tr>').join('') : '')
           + '</tbody></table></div></div>';
       }
       function bbH2hSlide(board, teams) {
         if (!teams) return bbEmptySlide();
         const rowsByTeam = teams.map(bbPlayerRows);
         if (rowsByTeam.some((r)=>!r.length)) return bbEmptySlide();
-        const metrics = [['MIN',1],['PTS',1],['FG',1],['3PT',1],['REB',1],['AST',1],['STL',1],['BLK',1],['TO',-1],['PF',-1]];
+        const shortName = (n) => { const parts = String(n).trim().split(/\s+/); return parts.length > 1 ? parts[0][0] + ' ' + parts.slice(1).join(' ') : n; };
         const val = (r, lab) => { const v = r.stats[lab]; const made = bbMade(v); return made ? made[0] : bbNum(v); };
-        const leaders = rowsByTeam.map((rows)=>{
-          const out = {};
-          for (const [lab] of metrics) {
-            let best = null;
-            for (const r of rows) { const v = val(r, lab); if (v === null) continue; if (!best || v > best.v) best = { name:r.name, v, raw:r.stats[lab] }; }
-            out[lab] = best;
+        const top = (rows, lab, n) => rows.map((r)=>({ name: shortName(r.name), v: val(r, lab), raw: r.stats[lab] }))
+          .filter((x)=>x.v !== null).sort((a,b)=>b.v - a.v).slice(0, n);
+        const groups = [['PTS',3],['3PT',3],['REB',3],['AST',3],['STL',3],['BLK',3],['MIN',1],['TO',1],['PF',1]];
+        const body = groups.map(([lab, n])=>{
+          const a = top(rowsByTeam[0], lab, n), b = top(rowsByTeam[1], lab, n);
+          if (!a.length && !b.length) return '';
+          const rows = [];
+          for (let i=0;i<n;i++) {
+            const x = a[i], y = b[i];
+            if (!x && !y) break;
+            const xLead = i===0 && x && y && x.v > y.v, yLead = i===0 && x && y && y.v > x.v;
+            rows.push('<div class="bb-h2h-row"><span class="bb-h2h-metric">'+(i===0?lab:'')+'</span>'
+              + '<span class="bb-h2h-name">'+escapeHtml(x?.name || '-')+'</span>'
+              + '<span class="bb-h2h-val'+(xLead?' is-leader':'')+'">'+escapeHtml(String(x?.raw ?? '-'))+'</span>'
+              + '<span class="bb-h2h-name">'+escapeHtml(y?.name || '-')+'</span>'
+              + '<span class="bb-h2h-val'+(yLead?' is-leader':'')+'">'+escapeHtml(String(y?.raw ?? '-'))+'</span></div>');
           }
-          return out;
-        });
-        const side = (leader, isLeader, right) => '<span class="bb-h2h-side'+(right?' right':'')+(isLeader?' is-leader':'')+'">'
-          + (right ? '<b>'+escapeHtml(String(leader?.raw ?? '-'))+'</b> ' + escapeHtml(leader?.name || '-')
-                   : escapeHtml(leader?.name || '-') + ' <b>'+escapeHtml(String(leader?.raw ?? '-'))+'</b>') + '</span>';
-        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'</b><span>H2H Leaders</span><b>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>'
-          + metrics.map(([lab, dir])=>{
-              const a = leaders[0][lab], b = leaders[1][lab];
-              if (!a && !b) return '';
-              const aLead = a && b ? (dir > 0 ? a.v > b.v : a.v < b.v) : !!a;
-              const bLead = a && b ? (dir > 0 ? b.v > a.v : b.v < a.v) : !!b;
-              return '<div class="bb-h2h-row">' + side(a, aLead, false)
-                + '<span class="bb-h2h-metric">'+lab+'</span>' + side(b, bLead, true) + '</div>';
-            }).join('') + '</div>';
+          return '<div class="bb-h2h-group">' + rows.join('') + '</div>';
+        }).join('');
+        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'</b><span>Head-to-Head Leaders</span><b>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>' + body + '</div>';
       }
       function bbScoreSlide(op, board, dayKey) {
         const byLabel = {};
@@ -6159,10 +6171,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         const periodText = /intervalo/i.test(pl) ? 'Intervalo'
           : pl && pl !== 'final' ? pl.replace(/Q(\d)/i, (m,n)=>n+'º quarto')
           : 'AO VIVO';
-        const nowLine = '<div class="bb-score-now">'
-          + '<span class="is-half">1º tempo <b>' + (halfDone ? half[0] + ' x ' + half[1] : '—') + '</b></span>'
-          + '<span>Agora · ' + escapeHtml(periodText) + (clock && periodText !== 'Intervalo' ? ' <span data-board-clock>' + escapeHtml(clock) + '</span>' : '')
-          + ' <b>' + escapeHtml(String(board.total[0])) + ' x ' + escapeHtml(String(board.total[1])) + '</b></span></div>';
+        const nowLine = '<div class="bb-score-top"><div class="bb-score-teams"><span>' + escapeHtml(shortTeamLabel(board.teams[0])) + '</span>'
+          + '<span class="bb-score-big">' + escapeHtml(String(board.total[0])) + ' - ' + escapeHtml(String(board.total[1])) + '</span>'
+          + '<span>' + escapeHtml(shortTeamLabel(board.teams[1])) + '</span></div>'
+          + '<div class="bb-score-when">' + escapeHtml(periodText) + (clock && periodText !== 'Intervalo' ? ' <span data-board-clock>' + escapeHtml(clock) + '</span>' : '') + '</div></div>'
+          + '<div class="bb-score-half"><span class="is-half">1º tempo <b>' + (halfDone ? half[0] + ' x ' + half[1] : '—') + '</b></span>'
+          + '<span>Agora <b>' + escapeHtml(String(board.total[0])) + ' x ' + escapeHtml(String(board.total[1])) + '</b></span></div>';
         const gridCols = 'minmax(0,1fr) repeat('+(labels.length + (isHalves?0:1))+',32px) 52px';
         let html = '<div class="bb-stats">' + nowLine + '<div class="sb-grid" style="grid-template-columns:'+gridCols+'">'
           + '<div class="sb-cell sb-head"></div>'
@@ -6189,10 +6203,10 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (!entries.length) return '';
           const title = String(g.header || '').replace(/^\d{4}-\d{2}\s+/, '').replace(/\s+Standings$/i, '');
           return '<div class="bb-stand-group">'+escapeHtml(title)+'</div>'
-            + '<table class="bb-stand-table"><thead><tr><th>Time</th><th>W</th><th>L</th><th>PCT</th></tr></thead><tbody>'
+            + '<table class="bb-stand-table"><thead><tr><th></th><th>W</th><th>L</th><th>PCT</th></tr></thead><tbody>'
             + entries.map((e,i)=>{
                 const stat = (name) => (e.stats || []).find((s)=>s.name === name)?.displayValue ?? '-';
-                return '<tr'+(isGameTeam(e)?' class="is-game"':'')+'><td>'+(i+1)+'. '+escapeHtml(e.team)+'</td><td>'+escapeHtml(stat('wins'))+'</td><td>'+escapeHtml(stat('losses'))+'</td><td>'+escapeHtml(stat('winPercent'))+'</td></tr>';
+                return '<tr'+(isGameTeam(e)?' class="is-game"':'')+'><td><span class="bb-rank">'+(i+1)+'</span>'+escapeHtml(e.team)+'</td><td>'+escapeHtml(stat('wins'))+'</td><td>'+escapeHtml(stat('losses'))+'</td><td>'+escapeHtml(stat('winPercent'))+'</td></tr>';
               }).join('') + '</tbody></table>';
         }).join('') + '</div>';
       }
