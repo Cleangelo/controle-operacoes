@@ -371,7 +371,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-h2h-head .is-right { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .bb-h2h-head .is-mid { color:#7d8791; font-size:8.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
     .bb-h2h-metrics { display:flex; justify-content:space-between; gap:2px; margin-bottom:5px; }
-    .bb-h2h-metric-btn { flex:1 1 0; min-width:0; border:none; background:transparent; color:#c8ced6; font-size:9px; font-weight:700; letter-spacing:.01em; padding:4px 1px; border-radius:8px; cursor:pointer; text-align:center; }
+    .bb-h2h-metric-btn { flex:1 1 0; min-width:0; min-height:30px; border:none; background:transparent; color:#c8ced6; font-size:9px; font-weight:700; letter-spacing:.01em; padding:7px 1px; border-radius:8px; cursor:pointer; text-align:center; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .bb-h2h-metric-btn.is-on { background:#2b3138; color:#fff; }
     .bb-h2h-row { display:grid; grid-template-columns:minmax(0,1fr) 30px 30px minmax(0,1fr); gap:5px; align-items:center; padding:1.5px 0; font-size:10.5px; }
     .bb-h2h-name { min-width:0; display:flex; align-items:center; gap:5px; color:#d6dbe2; }
@@ -2012,6 +2012,165 @@ Check your Browserslist config to be sure that your targets are set up correctly
           localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
         } catch (_) {}
       }
+      // ===== Restauracao exata da tela no reload (02/01/2027) =====
+      // Antes so aba/dia/scrollY eram salvos e o scroll era reaplicado
+      // por 900ms: placar/lucro/backfill mudam a altura depois disso,
+      // scrollTo inicial era limitado pela altura ainda curta e a
+      // pagina "voltava pro inicio". Agora salva tambem busca/filtro,
+      // Por casa, overlay aberto, carrossel e scrolls internos, com
+      // ancora no elemento visivel (sobrevive a mudanca de altura
+      // acima dele) e reaplicacao ate a tela assentar, sem brigar
+      // com o usuario se ele rolar/tocar depois do load.
+      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (_) {}
+      const UI_TABS = ['operacoes', 'lucro', 'casas'];
+      const uiValidTab = (t) => UI_TABS.includes(t) ? t : 'operacoes';
+      let uiCurrentTab = uiValidTab(uiState.tab);
+      let uiLastKnownScrollByTab = { ...(uiState.scrollByTab || {}) };
+      let uiRestoreUntil = 0;
+      let uiRestoreTab = null;
+      let uiRestoreUserInteracted = false;
+      let uiRestoreObserver = null;
+      let uiApplyingScroll = false;
+      function uiAnchorSnapshot() {
+        try {
+          const candidates = document.querySelectorAll(
+            'tr[data-op-row-id], section[id], #lucro-content > *, #casas-tab > *');
+          let best = null;
+          for (const el of candidates) {
+            const r = el.getBoundingClientRect();
+            if (!r.height || r.bottom < 0 || r.top > window.innerHeight) continue;
+            if (!best || Math.abs(r.top) < Math.abs(best.rect.top)) best = { el, rect: r };
+            if (r.top >= 0 && r.top < 80) break;
+          }
+          if (!best) return null;
+          const opId = best.el.getAttribute && best.el.getAttribute('data-op-row-id');
+          if (opId) return { opId, offset: Math.round(best.rect.top) };
+          if (best.el.id) return { id: best.el.id, offset: Math.round(best.rect.top) };
+          return null;
+        } catch (_) { return null; }
+      }
+      function uiAnchorScrollY(anchor) {
+        if (!anchor) return null;
+        try {
+          const el = anchor.opId
+            ? document.querySelector('[data-op-row-id="' + CSS.escape(anchor.opId) + '"]')
+            : (anchor.id ? document.getElementById(anchor.id) : null);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          if (!r.height && !r.top) return null;
+          return Math.max(0, Math.round(window.scrollY + r.top - (Number(anchor.offset) || 0)));
+        } catch (_) { return null; }
+      }
+      function captureUiScroll(tab) {
+        const t = uiValidTab(tab || uiCurrentTab);
+        // Durante a janela de restauracao a posicao ainda pode estar
+        // limitada pela altura curta: nao sobrescrever ancora/scroll
+        // salvos com essa posicao provisoria.
+        if (uiRestoringScroll && !uiRestoreUserInteracted) {
+          return Number(uiLastKnownScrollByTab[t]) || Number(uiState.scrollY) || 0;
+        }
+        // Com overlay aberto o body fica travado e alguns navegadores
+        // zeram window.scrollY: nunca sobrescrever a posicao real
+        // salva com esse zero (causa classica do "voltou pro inicio").
+        const locked = document.body && document.body.style.overflow === 'hidden';
+        const y = locked
+          ? (Number(uiLastKnownScrollByTab[t]) || Number(uiState.scrollY) || 0)
+          : Math.round(window.scrollY || 0);
+        uiLastKnownScrollByTab = { ...uiLastKnownScrollByTab, [t]: y };
+        const anchor = locked ? (uiState.anchorByTab || {})[t] : uiAnchorSnapshot();
+        saveUiState({
+          scrollY: y,
+          scrollByTab: { ...uiLastKnownScrollByTab },
+          anchorByTab: { ...(uiState.anchorByTab || {}), [t]: anchor || null },
+        });
+        return y;
+      }
+      function uiDesiredScroll(tab) {
+        const t = uiValidTab(tab || uiCurrentTab);
+        const anchored = uiAnchorScrollY((uiState.anchorByTab || {})[t]);
+        if (anchored !== null) return anchored;
+        return Number((uiState.scrollByTab || {})[t] ?? uiState.scrollY) || 0;
+      }
+      function applyUiScroll(tab) {
+        if (uiRestoreUserInteracted) return;
+        const y = uiDesiredScroll(tab);
+        if (Math.abs((window.scrollY || 0) - y) <= 1) return;
+        uiApplyingScroll = true;
+        window.scrollTo(0, y);
+        requestAnimationFrame(() => { uiApplyingScroll = false; });
+      }
+      function restoreUiScroll(tab, durationMs) {
+        const t = uiValidTab(tab || uiCurrentTab);
+        uiRestoreTab = t;
+        uiRestoreUserInteracted = false;
+        uiRestoringScroll = true;
+        uiRestoreUntil = Date.now() + (durationMs || 6000);
+        applyUiScroll(t);
+        requestAnimationFrame(() => applyUiScroll(t));
+        [60, 180, 400, 900, 1600, 2800, 4500].forEach((ms) => {
+          setTimeout(() => { if (Date.now() <= uiRestoreUntil) applyUiScroll(t); }, ms);
+        });
+        setTimeout(() => {
+          if (Date.now() >= uiRestoreUntil - 50) {
+            uiRestoringScroll = false;
+            if (uiRestoreObserver) { try { uiRestoreObserver.disconnect(); } catch (_) {} uiRestoreObserver = null; }
+          }
+        }, (durationMs || 6000) + 80);
+        // Altura muda quando placar/stats/lucro chegam: reaplica na
+        // ancora a cada mudanca de tamanho, dentro da janela inicial.
+        try {
+          if (uiRestoreObserver) uiRestoreObserver.disconnect();
+          if (typeof ResizeObserver === 'function') {
+            uiRestoreObserver = new ResizeObserver(() => {
+              if (Date.now() <= uiRestoreUntil && !uiRestoreUserInteracted) applyUiScroll(uiRestoreTab);
+            });
+            if (document.body) uiRestoreObserver.observe(document.body);
+          }
+        } catch (_) {}
+      }
+      ['pointerdown', 'wheel', 'touchmove'].forEach((ev) => {
+        window.addEventListener(ev, () => {
+          if (uiRestoringScroll && Date.now() <= uiRestoreUntil) uiRestoreUserInteracted = true;
+        }, { passive: true, capture: true });
+      });
+      window.addEventListener('keydown', (e) => {
+        if (uiRestoringScroll && Date.now() <= uiRestoreUntil
+            && ['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)) {
+          uiRestoreUserInteracted = true;
+        }
+      }, true);
+      // Busca/filtro restaurados antes do primeiro render da lista.
+      if (typeof uiState.searchTerm === 'string') {
+        searchTerm = uiState.searchTerm;
+        if (searchInput) searchInput.value = searchTerm;
+      }
+      if (['todas','finalizada','ao_vivo','a_comecar'].includes(uiState.statusFilter)) {
+        statusFilter = uiState.statusFilter;
+      }
+      function saveUiInnerScroll(key, top) {
+        saveUiState({ innerScroll: { ...(uiState.innerScroll || {}), [key]: Math.round(Number(top) || 0) } });
+      }
+      function uiInnerScroll(key) {
+        return Number((uiState.innerScroll || {})[key]) || 0;
+      }
+      let uiInnerScrollTimer = null;
+      document.addEventListener('scroll', (ev) => {
+        const el = ev.target;
+        if (!el || el === document || !el.id) return;
+        const keys = {
+          'op-detail-body': 'opDetail',
+          'house-detail-body': 'houseDetail',
+          'next-op-modal-body': 'nextOp',
+          'lucro-ops-modal-body': 'lucroModal',
+        };
+        const key = keys[el.id];
+        if (!key) return;
+        if (uiInnerScrollTimer) return;
+        uiInnerScrollTimer = setTimeout(() => {
+          uiInnerScrollTimer = null;
+          saveUiInnerScroll(key, el.scrollTop);
+        }, 150);
+      }, true);
       const START_DAY_KEY = toDateKey(CALENDAR_START);
       let selectedDateKey = START_DAY_KEY;
       let selectedMonthKey = toMonthKey(CALENDAR_START);
@@ -3882,7 +4041,7 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
         }
         operations = operationsByDay[selectedDateKey];
         statusFilter = 'todas';
-        saveUiState({ dateKey: selectedDateKey, monthKey: selectedMonthKey });
+        saveUiState({ dateKey: selectedDateKey, monthKey: selectedMonthKey, statusFilter, searchTerm });
         renderCalendarTabs();
         renderCurrencySummary();
         renderTable();
@@ -5236,9 +5395,10 @@ const updatedSnapshot = readFormLegsSnapshot();
       // independente do dia selecionado no calendário. Valor principal = total em
       // aberto hoje; finalizadas/VOID de hoje não entram no valor (GREEN/RED do dia
       // aparecem só como contagem). 
-      // Sempre minimizado ao abrir/recarregar; só maximiza tocando no cabeçalho.
-      // Não persiste o estado aberto entre reloads (ignora qualquer estado salvo antigo).
-      let housePanelCollapsed = true;
+      // Minimizado na primeira abertura; no reload volta exatamente
+      // como estava (pedido 02/01/2027: ficar na mesma tela).
+      let housePanelCollapsed = typeof uiState.housePanelCollapsed === 'boolean'
+        ? uiState.housePanelCollapsed : true;
 
       function renderHouseSummary() {
         const body = document.getElementById('house-summary-body');
@@ -5348,12 +5508,14 @@ const updatedSnapshot = readFormLegsSnapshot();
       if (housePanelToggleBtn) {
         housePanelToggleBtn.addEventListener('click', () => {
           housePanelCollapsed = !housePanelCollapsed;
+          saveUiState({ housePanelCollapsed });
           renderHouseSummary();
         });
       }
 
       // Modal "Por casa": entradas EM ABERTO de HOJE da casa clicada + cobertura de cada operação.
       let houseDetailReturnFocus = null;
+      let houseDetailOpenHouse = null;
 
       function houseDetailLegResult(op, legIdx) {
         if (op.status === 'empate') return { label: 'Reembolsado', cls: 'text-amber-300' };
@@ -5390,18 +5552,22 @@ const updatedSnapshot = readFormLegsSnapshot();
           </div>`;
       }
 
+      let houseDetailRestoreScroll = false;
       function closeHouseDetail() {
         const modal = document.getElementById('house-detail-modal');
         if (!modal || modal.classList.contains('hidden')) return;
+        houseDetailOpenHouse = null;
+        saveUiState({ houseDetail: null });
         modal.classList.add('hidden');
         document.body.style.overflow = '';
+        restoreUiScroll(uiCurrentTab, 1200);
         if (houseDetailReturnFocus && typeof houseDetailReturnFocus.focus === 'function') {
           houseDetailReturnFocus.focus();
         }
         houseDetailReturnFocus = null;
       }
 
-      function openHouseDetail(house) {
+      function openHouseDetail(house, restoreScroll) {
         const modal = document.getElementById('house-detail-modal');
         const title = document.getElementById('house-detail-title');
         const subtitle = document.getElementById('house-detail-subtitle');
@@ -5418,7 +5584,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (legHouse === house) entries.push({ op, opIdx, leg, legIdx });
           });
         });
-        if (!entries.length) return;
+        if (!entries.length) { saveUiState({ houseDetail: null }); return; }
         // Mesma ordem da lista principal: operação mais recente primeiro.
         entries.sort((a, b) => (b.opIdx - a.opIdx) || (a.legIdx - b.legIdx));
 
@@ -5452,11 +5618,16 @@ const updatedSnapshot = readFormLegsSnapshot();
           </article>`;
         }).join('');
 
+        captureUiScroll(uiCurrentTab);
+        houseDetailRestoreScroll = !!restoreScroll;
         houseDetailReturnFocus = document.activeElement;
+        houseDetailOpenHouse = house;
+        saveUiState({ houseDetail: { house } });
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
-        body.scrollTop = 0;
-        document.getElementById('house-detail-close')?.focus();
+        body.scrollTop = houseDetailRestoreScroll ? uiInnerScroll('houseDetail') : 0;
+        houseDetailRestoreScroll = false;
+        try { document.getElementById('house-detail-close')?.focus({ preventScroll: true }); } catch (_) {}
       }
 
       const houseSummaryBodyEl = document.getElementById('house-summary-body');
@@ -6218,7 +6389,11 @@ const updatedSnapshot = readFormLegsSnapshot();
       // buscado sob demanda ao abrir slide > 1, cache 60s por evento,
       // single-flight. Estado por jogo (match normalizado) p/ o
       // re-render do placar nao resetar o slide que o usuario abriu.
-      const bbCarouselState = {}; // matchKey -> {slide, h2hMetric, expanded}
+      const bbCarouselState = (uiState.bbCarousel && typeof uiState.bbCarousel === 'object')
+        ? JSON.parse(JSON.stringify(uiState.bbCarousel)) : {}; // opId -> {slide,h2hMetric,expanded,slideScrollTop}
+      function persistBbCarouselState() {
+        try { saveUiState({ bbCarousel: JSON.parse(JSON.stringify(bbCarouselState)) }); } catch (_) {}
+      }
       const BB_H2H_METRICS = ['MIN','PTS','FG','3PT','REB','AST','STL','BLK','TO','PF'];
       const bbStatsCache = {}; // espnPath:eventId -> {fetchedAt, data|null, error}
       const bbStatsInFlight = new Set();
@@ -6232,6 +6407,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Slide salvo de versao com mais abas (Box Score/Standings)
         // cai no ultimo slide atual em vez de apontar pro vazio.
         bbCarouselState[k].slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, bbCarouselState[k].slide || 0));
+        bbCarouselState[k].slideScrollTop = Math.max(0, Number(bbCarouselState[k].slideScrollTop) || 0);
         return bbCarouselState[k];
       }
       function bbStatsKey(info) {
@@ -6547,12 +6723,17 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (!st || !track.clientWidth) return;
           const target = st.slide * track.clientWidth;
           if (Math.abs(track.scrollLeft - target) > 4) track.scrollLeft = target;
+          const slideEl = track.children[st.slide];
+          if (slideEl && st.slideScrollTop && Math.abs(slideEl.scrollTop - st.slideScrollTop) > 2) {
+            slideEl.scrollTop = st.slideScrollTop;
+          }
           bbSyncTrackHeight(track);
         });
       }
       function bbGoToSlide(match, slide, smooth, key) {
         const st = bbState(key || normalizeTeamText(match));
         st.slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, slide));
+        persistBbCarouselState();
         document.querySelectorAll('[data-bb-track]').forEach((track)=>{
           if (key ? track.getAttribute('data-bb-key') !== key : normalizeTeamText(track.getAttribute('data-bb-track')) !== normalizeTeamText(match)) return;
           track.scrollTo({ left: st.slide * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
@@ -6581,6 +6762,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const key = expandBtn.getAttribute('data-bb-key');
           const st = bbState(key);
           st.expanded = !st.expanded;
+          persistBbCarouselState();
           const root = expandBtn.closest('[data-bb-carousel]');
           const track = root?.querySelector('[data-bb-track]');
           if (track) bbSyncTrackHeight(track);
@@ -6592,9 +6774,15 @@ const updatedSnapshot = readFormLegsSnapshot();
           }
         } else if (metricBtn) {
           ev.stopPropagation();
+          ev.preventDefault();
           // Metrica por operacao: repinta so o conteudo dos slides
           // (track/scrollLeft preservados no paint, sem piscar).
-          bbState(metricBtn.getAttribute('data-bb-key')).h2hMetric = metricBtn.getAttribute('data-bb-h2h-metric');
+          // Feedback imediato na pill, antes do repaint.
+          const metric = metricBtn.getAttribute('data-bb-h2h-metric');
+          const metricRoot = metricBtn.closest('[data-bb-carousel]');
+          if (metricRoot) metricRoot.querySelectorAll('[data-bb-h2h-metric]').forEach((b)=>b.classList.toggle('is-on', b === metricBtn));
+          bbState(metricBtn.getAttribute('data-bb-key')).h2hMetric = metric;
+          persistBbCarouselState();
           try { paintLiveScores(); } catch {}
         } else if (navBtn) {
           ev.stopPropagation();
@@ -6609,9 +6797,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
       }, true);
       let bbScrollTimer = null;
+      let bbPersistTimer = null;
       document.addEventListener('scroll', (ev)=>{
         const track = ev.target?.closest?.('[data-bb-track]');
         if (!track || !track.clientWidth) return;
+        // Rolagem vertical interna do slide (H2H): salva p/ reload.
+        if (ev.target && ev.target.classList && ev.target.classList.contains('bb-car-slide')) {
+          const stIn = bbState(track.getAttribute('data-bb-key'));
+          stIn.slideScrollTop = Math.round(ev.target.scrollTop || 0);
+          if (!bbPersistTimer) bbPersistTimer = setTimeout(() => { bbPersistTimer = null; persistBbCarouselState(); }, 200);
+        }
         // Fade de "mais conteudo": acompanha swipe e rolagem vertical
         // interna do slide (H2H no modo normal).
         bbUpdateFade(track);
@@ -6620,6 +6815,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const st = bbState(track.getAttribute('data-bb-key'));
         if (slide !== st.slide) {
           st.slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, slide));
+          persistBbCarouselState();
           bbSyncTrackHeight(track);
           const root = track.closest('[data-bb-carousel]');
           if (root) {
@@ -7108,6 +7304,13 @@ const updatedSnapshot = readFormLegsSnapshot();
         const bbNeedStats = board.kind === 'basketball' && !snapshotBbTeams(op.statsSnapshot);
         if ((op.status === 'concluida' || op.status === 'empate') && ((needCols && board.cols.length < needCols) || soccerNeedStats || bbNeedStats)) {
           return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-backfill="1"'+(detail?' data-board-detail="1"':'')+'>'+html+'</div>';
+        }
+        // Overlay (detail) de basquete finalizado: o carrossel precisa do
+        // conteiner repintavel, senao tocar numa metrica do H2H muda o
+        // estado mas nada redesenha a lista. Estatico = sem busca de
+        // placar (snapshot ja completo), so repaint local.
+        if (detail && board.kind === 'basketball') {
+          return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-static="1" data-board-detail="1">'+html+'</div>';
         }
         return html;
       }
@@ -9120,6 +9323,9 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       async function refreshLiveScores(force) {
         const targets = [...document.querySelectorAll('[data-live-score-match]')].filter((el) => {
+          // Snapshot final completo no overlay: so repaint local
+          // (troca de metrica do H2H), nunca busca de placar.
+          if (el.getAttribute('data-board-static') === '1') return false;
           // Backfill de parciais (basquete finalizado sem Q1-Q4):
           // busca na ESPN por data mesmo com final salvo; se a fonte
           // nao tiver, tenta de novo so apos 5 min (sem loop).
@@ -9388,7 +9594,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       // sobreposicao com todas. O estado aberto vive fora do DOM pra
       // sobreviver aos ticks/re-render; fecha quando o grupo some,
       // cai pra 1 operacao ou troca de aba.
-      let nextOpOverlayOpen = false;
+      let nextOpOverlayOpen = !!(uiState.nextOpOverlay && uiState.nextOpOverlay.open);
+      let nextOpRestoreScroll = nextOpOverlayOpen;
       let nextOpOverlayKeys = new Set();
       let nextOpPrevBodyOverflow = null;
       let nextOpPrevHtmlOverflow = null;
@@ -9540,20 +9747,24 @@ const updatedSnapshot = readFormLegsSnapshot();
         return String(item?.op?.id || ((item?.op?.match || '') + '|' + (item?.startTs || '')));
       }
 
-      function closeNextOpOverlay() {
+      function closeNextOpOverlay(skipScrollRestore) {
         const modal = document.getElementById('next-op-modal');
         if (modal) modal.classList.add('hidden');
         if (!nextOpOverlayOpen) return;
         nextOpOverlayOpen = false;
+        saveUiState({ nextOpOverlay: { open: false } });
         nextOpOverlayKeys = new Set();
         if (nextOpPrevBodyOverflow !== null) document.body.style.overflow = nextOpPrevBodyOverflow;
         if (nextOpPrevHtmlOverflow !== null) document.documentElement.style.overflow = nextOpPrevHtmlOverflow;
         nextOpPrevBodyOverflow = null;
         nextOpPrevHtmlOverflow = null;
+        if (!skipScrollRestore) restoreUiScroll(uiCurrentTab, 1200);
       }
 
       function openNextOpOverlay() {
         if (!nextOpCurrent || !Array.isArray(nextOpCurrent.items) || nextOpCurrent.items.length < 2) return;
+        captureUiScroll(uiCurrentTab);
+        nextOpRestoreScroll = false;
         if (!nextOpOverlayOpen) {
           nextOpPrevBodyOverflow = document.body.style.overflow || '';
           nextOpPrevHtmlOverflow = document.documentElement.style.overflow || '';
@@ -9562,6 +9773,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         nextOpOverlayOpen = true;
         nextOpOverlayKeys = new Set(nextOpCurrent.items.map((x) => x.key));
+        saveUiState({ nextOpOverlay: { open: true } });
         renderNextOpCard();
       }
 
@@ -9587,9 +9799,10 @@ const updatedSnapshot = readFormLegsSnapshot();
         subtitle.innerHTML = isLive
           ? 'Começou ' + escapeHtml(nextOpStartLabel(items[0].startTs)) + ' · toque numa operação para ir até ela na lista'
           : escapeHtml(nextOpStartLabel(items[0].startTs)) + ' · começa em <span data-countdown="' + items[0].startTs + '" class="font-bold text-yellow-300 tabular-nums">' + formatCountdownText(items[0].startTs) + '</span> · toque numa operação para ir até ela na lista';
-        const scrollTop = body.scrollTop;
+        const scrollTop = body.scrollTop || (nextOpRestoreScroll ? uiInnerScroll('nextOp') : 0);
         body.innerHTML = items.map((item) => nextOpRowHtml(item, isLive, true)).join('');
         body.scrollTop = scrollTop;
+        if (scrollTop) nextOpRestoreScroll = false;
         if (isLive && nextGroup && nextGroup.length) {
           footer.innerHTML = 'Depois: ' + (nextGroup.length === 1 ? escapeHtml(nextGroup[0].op.match) : nextGroup.length + ' operações')
             + ' · ' + escapeHtml(nextOpStartLabel(nextGroup[0].startTs))
@@ -9632,7 +9845,19 @@ const updatedSnapshot = readFormLegsSnapshot();
         // trocar por completo.
         if (nextOpOverlayOpen) {
           const keys = nextOpCurrent.items.map((x) => x.key);
-          if (n < 2 || !keys.some((k) => nextOpOverlayKeys.has(k))) closeNextOpOverlay();
+          if (n < 2) closeNextOpOverlay();
+          else if (!nextOpOverlayKeys.size) {
+            // Reload com overlay aberto: adota o grupo atual e trava
+            // a rolagem da pagina atras, como estava.
+            nextOpOverlayKeys = new Set(keys);
+            if (nextOpPrevBodyOverflow === null) {
+              nextOpPrevBodyOverflow = document.body.style.overflow || '';
+              nextOpPrevHtmlOverflow = document.documentElement.style.overflow || '';
+            }
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+          }
+          else if (!keys.some((k) => nextOpOverlayKeys.has(k))) closeNextOpOverlay();
           else nextOpOverlayKeys = new Set(keys);
         }
         const isOverlayGroup = n > 1;
@@ -9692,6 +9917,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         let row = document.querySelector('[data-op-row-id="' + CSS.escape(id) + '"]');
         if (!row && searchTerm) {
           searchTerm = '';
+          saveUiState({ searchTerm });
           if (searchInput) searchInput.value = '';
           renderTable();
           row = document.querySelector('[data-op-row-id="' + CSS.escape(id) + '"]');
@@ -9719,7 +9945,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         if (rowEl) {
           const id = rowEl.getAttribute('data-next-op-id');
           const dayKey = rowEl.getAttribute('data-next-op-day');
-          closeNextOpOverlay();
+          closeNextOpOverlay(true);
           goToNextOpOperation(id, dayKey);
         }
       });
@@ -9758,6 +9984,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       let opDetailPrevBodyOverflow = null;
       let opDetailPrevHtmlOverflow = null;
       let opDetailReturnFocus = null;
+      let opDetailRestoreScroll = false;
 
       function opDetailDateLabel(op) {
         const raw = String(op?.gameTime ?? '').trim();
@@ -9873,35 +10100,43 @@ const updatedSnapshot = readFormLegsSnapshot();
         const op = dayOps[opIdx];
         title.textContent = 'Operação ' + (opIdx + 1);
         subtitle.textContent = OP_STATE_LABEL[opVisualState(op)] || '';
-        const scrollTop = body.scrollTop;
+        const scrollTop = body.scrollTop || (opDetailRestoreScroll ? uiInnerScroll('opDetail') : 0);
         body.innerHTML = opDetailBodyHtml(op, opIdx + 1);
         body.scrollTop = scrollTop;
+        if (scrollTop) opDetailRestoreScroll = false;
+        try { restoreBbCarousels(); } catch (_) {}
         modal.classList.remove('hidden');
         if (body.querySelector('[data-live-score-match]')) refreshLiveScores(false);
         paintLiveScores();
       }
 
-      function openOpDetailOverlay(opId) {
+      function openOpDetailOverlay(opId, dayKey) {
         if (!opId) return;
         const modal = document.getElementById('op-detail-modal');
         if (!modal) return;
+        captureUiScroll(uiCurrentTab);
+        opDetailRestoreScroll = !!dayKey;
         if (!opDetailOpenId) {
           opDetailPrevBodyOverflow = document.body.style.overflow || '';
           opDetailPrevHtmlOverflow = document.documentElement.style.overflow || '';
           opDetailReturnFocus = document.activeElement;
         }
         opDetailOpenId = opId;
-        opDetailDayKey = selectedDateKey;
+        opDetailDayKey = dayKey || selectedDateKey;
+        saveUiState({ opDetail: { id: opDetailOpenId, dayKey: opDetailDayKey } });
         document.body.style.overflow = 'hidden';
         document.documentElement.style.overflow = 'hidden';
         renderOpDetailOverlay();
-        if (opDetailOpenId) document.getElementById('op-detail-close')?.focus();
+        if (opDetailOpenId) {
+          try { document.getElementById('op-detail-close')?.focus({ preventScroll: true }); } catch (_) {}
+        }
       }
 
       function closeOpDetailOverlay() {
         const modal = document.getElementById('op-detail-modal');
         if (modal) modal.classList.add('hidden');
         if (!opDetailOpenId) return;
+        saveUiState({ opDetail: null });
         opDetailOpenId = null;
         opDetailDayKey = null;
         if (opDetailPrevBodyOverflow !== null) document.body.style.overflow = opDetailPrevBodyOverflow;
@@ -9909,9 +10144,10 @@ const updatedSnapshot = readFormLegsSnapshot();
         opDetailPrevBodyOverflow = null;
         opDetailPrevHtmlOverflow = null;
         if (opDetailReturnFocus && typeof opDetailReturnFocus.focus === 'function') {
-          try { opDetailReturnFocus.focus(); } catch {}
+          try { opDetailReturnFocus.focus({ preventScroll: true }); } catch {}
         }
         opDetailReturnFocus = null;
+        restoreUiScroll(uiCurrentTab, 1200);
       }
 
       document.getElementById('op-detail-modal')?.addEventListener('click', (event) => {
@@ -10422,6 +10658,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       if (searchInput) {
         searchInput.addEventListener('input', (e) => {
           searchTerm = e.target.value;
+          saveUiState({ searchTerm });
           renderTable();
         });
 
@@ -10456,6 +10693,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           const btn = e.target.closest('[data-status-filter]');
           if (!btn) return;
           statusFilter = btn.getAttribute('data-status-filter');
+          saveUiState({ statusFilter });
           paintStatusFilter();
           renderTable();
         });
@@ -11541,6 +11779,27 @@ const updatedSnapshot = readFormLegsSnapshot();
             if (entry) lucroOpenOpsModal(lucroMonthData(), entry);
           });
         });
+        lucroRestoreModalIfPending();
+      }
+
+      function lucroRestoreModalIfPending() {
+        if (!lucroModalRestorePending || !lucroModalDescriptor) return;
+        if (uiCurrentTab !== 'lucro') return;
+        const modal = document.getElementById('lucro-ops-modal');
+        if (modal && !modal.classList.contains('hidden')) { lucroModalRestorePending = false; return; }
+        try {
+          const data = lucroMonthData();
+          const d = lucroModalDescriptor;
+          lucroModalRestorePending = false;
+          lucroModalRestoringScroll = true;
+          if (d.type === 'ranking') lucroOpenRankingModal(data);
+          else if (d.type === 'all') lucroOpenAllOpsModal(data);
+          else {
+            const entry = data.dias.find((x) => String(x.dayNum) === String(d.dayNum))
+              || data.dias[data.dias.length - 1];
+            if (entry) lucroOpenOpsModal(data, entry);
+          }
+        } catch (_) { lucroModalRestorePending = false; }
       }
 
       function lucroOpsRowsHtml(ops, withDay) {
@@ -11570,7 +11829,16 @@ const updatedSnapshot = readFormLegsSnapshot();
         }).join('');
       }
 
-      function lucroShowModal(title, subtitle, summary, bodyHtml) {
+      let lucroModalDescriptor = (uiState.lucroModal && typeof uiState.lucroModal === 'object')
+        ? uiState.lucroModal : null;
+      let lucroModalRestorePending = !!lucroModalDescriptor;
+      let lucroModalRestoringScroll = false;
+      function lucroShowModal(title, subtitle, summary, bodyHtml, descriptor) {
+        if (descriptor) {
+          lucroModalDescriptor = descriptor;
+          lucroModalRestorePending = false;
+          saveUiState({ lucroModal: descriptor });
+        }
         const modal = document.getElementById('lucro-ops-modal');
         if (!modal) return;
         document.getElementById('lucro-ops-modal-title').textContent = title;
@@ -11580,7 +11848,10 @@ const updatedSnapshot = readFormLegsSnapshot();
             <div class="text-[10px] uppercase tracking-wider text-[#ffffff]">${label}</div>
             <div class="text-base font-bold tabular-nums mt-1 ${cls || ''}">${val}</div>
           </div>`).join('');
-        document.getElementById('lucro-ops-modal-body').innerHTML = bodyHtml;
+        const lucroBody = document.getElementById('lucro-ops-modal-body');
+        lucroBody.innerHTML = bodyHtml;
+        lucroBody.scrollTop = lucroModalRestoringScroll ? uiInnerScroll('lucroModal') : 0;
+        lucroModalRestoringScroll = false;
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
@@ -11588,6 +11859,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       function lucroCloseModal() {
         const modal = document.getElementById('lucro-ops-modal');
         if (!modal) return;
+        lucroModalDescriptor = null;
+        lucroModalRestorePending = false;
+        saveUiState({ lucroModal: null });
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
@@ -11598,6 +11872,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function lucroOpenOpsModal(data, entry) {
+        lucroModalDescriptor = { type: 'day', dayNum: entry.dayNum, sheet: data.sheetName };
+        lucroModalRestorePending = false;
+        saveUiState({ lucroModal: lucroModalDescriptor });
         const rate = lucroRate();
         const label = entry.label || `${String(entry.dayNum).padStart(2, '0')}/${String(data.month).padStart(2, '0')}`;
         const ops = Array.isArray(entry.listaOperacoes) ? entry.listaOperacoes : [];
@@ -11616,6 +11893,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function lucroOpenRankingModal(data) {
+        lucroModalDescriptor = { type: 'ranking', sheet: data.sheetName };
+        lucroModalRestorePending = false;
+        saveUiState({ lucroModal: lucroModalDescriptor });
         const rate = lucroRate();
         const mm = String(data.month).padStart(2, '0');
         const labelOf = (d) => d.label || `${String(d.dayNum).padStart(2, '0')}/${mm}`;
@@ -11681,6 +11961,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
 
       function lucroOpenAllOpsModal(data) {
+        lucroModalDescriptor = { type: 'all', sheet: data.sheetName };
+        lucroModalRestorePending = false;
+        saveUiState({ lucroModal: lucroModalDescriptor });
         const rate = lucroRate();
         const allOps = [];
         for (const d of data.dias) {
@@ -11884,7 +12167,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         { id:'c15', conta:'OVERTIME', moeda:'USD', valorOriginal:658, status:'' },
         { id:'c16', conta:'DEVO NETO', moeda:'USD', valorOriginal:-116, status:'' }
       ];
-      let caixaFilter = 'ALL';
+      let caixaFilter = ['ALL','USD','EUR','BRL'].includes(uiState.caixaFilter) ? uiState.caixaFilter : 'ALL';
       function caixaLoad() {
         // Migração 29/12/2026: sobrescreve uma vez os valores antigos salvos no aparelho
         // pelos valores do print de 29/12 ~11:11 (16 contas, total R$ 65.275,78 / US$ 11.411,85).
@@ -12162,11 +12445,12 @@ const updatedSnapshot = readFormLegsSnapshot();
           if (i >= 0) contas.splice(i, 1);
           persist(); renderCasasTab();
         }));
-        el.querySelectorAll('[data-caixa-filter]').forEach(b => b.addEventListener('click', () => { caixaFilter = b.dataset.caixaFilter; renderCasasTab(); }));
+        el.querySelectorAll('[data-caixa-filter]').forEach(b => b.addEventListener('click', () => { caixaFilter = b.dataset.caixaFilter; saveUiState({ caixaFilter }); renderCasasTab(); }));
         document.getElementById('caixa-add')?.addEventListener('click', () => {
           const nova = { id: 'c' + Date.now(), conta: 'NOVA CONTA', moeda: 'USD', valorOriginal: 0, status: '' };
           contas.push(nova);
           caixaFilter = 'ALL';
+          saveUiState({ caixaFilter });
           persist();
           renderCasasTab();
           const inp = document.querySelector(`[data-caixa-field="conta"][data-caixa-id="${nova.id}"]`);
@@ -12175,9 +12459,12 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('caixa-reset')?.addEventListener('click', () => { pushUndoSnapshot('casas'); try { localStorage.removeItem(CAIXA_PROJ_BASE_KEY); localStorage.removeItem(CAIXA_PROJ_SNAPSHOT_KEY); } catch (_) {} caixaSave(CAIXA_DEFAULT_CONTAS.map(c => ({ ...c })), { ...CAIXA_DEFAULT_RATES }); renderCasasTab(); });
       }
 
-      function setMainTab(tab) {
+      function setMainTab(tab, restoreScroll) {
         const valid = ['operacoes', 'lucro', 'casas'];
         const current = valid.includes(tab) ? tab : 'operacoes';
+        const previous = uiCurrentTab;
+        if (previous && previous !== current && (!uiRestoringScroll || uiRestoreUserInteracted)) captureUiScroll(previous);
+        uiCurrentTab = current;
         saveUiState({ tab: current });
         const opsIds = ['ops-undo-row', 'calendar-section', 'ops-currency-section', 'ops-house-section', 'ops-search-row', 'ops-table-section'];
         for (const id of opsIds) document.getElementById(id)?.classList.toggle('hidden', current !== 'operacoes');
@@ -12199,6 +12486,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         renderNextOpCard();
         refreshUndoButtons();
         lucroSetupPolling();
+        if (restoreScroll !== false && previous !== current) restoreUiScroll(current, 4500);
       }
 
       function initLucroTab() {
@@ -12206,26 +12494,26 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.getElementById('tab-lucro-btn')?.addEventListener('click', () => setMainTab('lucro'));
         document.getElementById('tab-casas-btn')?.addEventListener('click', () => setMainTab('casas'));
         initLucroControls();
-        setMainTab(['lucro', 'casas'].includes(uiState.tab) ? uiState.tab : 'operacoes');
-        // Restaura rolagem aproximada e passa a salvar onde parou
-        const savedScroll = Number((uiState.scrollByTab || {})[uiState.tab || 'operacoes'] ?? uiState.scrollY) || 0;
-        if (savedScroll > 0) {
-          uiRestoringScroll = true;
-          const restore = () => window.scrollTo(0, savedScroll);
-          requestAnimationFrame(restore);
-          setTimeout(restore, 350);
-          setTimeout(() => { restore(); uiRestoringScroll = false; }, 900);
-        }
+        const savedTab = uiValidTab(uiState.tab);
+        setMainTab(savedTab, false);
+        // Restaura exatamente onde parou: ancora + scrollY, reaplicando
+        // enquanto placar/lucro/backfill ainda mudam a altura (ate 7s),
+        // e cancela se o usuario tocar/rolar nesse meio tempo.
+        restoreUiScroll(savedTab, 7000);
         let scrollSaveTimer = null;
         window.addEventListener('scroll', () => {
-          if (uiRestoringScroll) return;
+          if (uiApplyingScroll) return;
+          if (uiRestoringScroll && !uiRestoreUserInteracted) return;
           if (scrollSaveTimer) return;
           scrollSaveTimer = setTimeout(() => {
             scrollSaveTimer = null;
-            saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab || 'operacoes']: Math.round(window.scrollY) } });
-          }, 200);
+            captureUiScroll(uiCurrentTab);
+          }, 120);
         }, { passive: true });
-        window.addEventListener('pagehide', () => saveUiState({ scrollY: Math.round(window.scrollY), scrollByTab: { ...(uiState.scrollByTab || {}), [uiState.tab || 'operacoes']: Math.round(window.scrollY) } }));
+        window.addEventListener('pagehide', () => captureUiScroll(uiCurrentTab));
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) captureUiScroll(uiCurrentTab);
+        });
       }
 
       // Finalizacao manual/cron: grava o snapshot do que a fonte ja
@@ -12433,6 +12721,25 @@ const updatedSnapshot = readFormLegsSnapshot();
         // Backfill de estatisticas em segundo plano (fila limitada).
         setTimeout(()=>{ try { runStatsBackfill(); } catch {} }, 2500);
         initLucroTab();
+        // Overlay aberto antes do reload volta aberto, na mesma
+        // operacao/casa e com a rolagem interna salva. Posiciona a
+        // pagina atras antes de travar o body com o overlay.
+        try {
+          const wasLocked = document.body.style.overflow === 'hidden';
+          if (wasLocked) { document.body.style.overflow = ''; document.documentElement.style.overflow = ''; }
+          applyUiScroll(uiCurrentTab);
+          if (wasLocked && nextOpOverlayOpen) {
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+          }
+          if (uiCurrentTab === 'operacoes' && uiState.houseDetail && uiState.houseDetail.house) {
+            openHouseDetail(uiState.houseDetail.house, true);
+          }
+          if (uiCurrentTab === 'operacoes' && uiState.opDetail && uiState.opDetail.id) {
+            openOpDetailOverlay(uiState.opDetail.id, uiState.opDetail.dayKey || selectedDateKey);
+          }
+          try { restoreBbCarousels(); } catch (_) {}
+        } catch (_) {}
         bindColumnCSelectors();
         syncGoogleFinanceRates();
       }
