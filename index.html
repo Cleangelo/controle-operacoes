@@ -4032,6 +4032,49 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
           try { localStorage.setItem('surebets_scoot_final_20261226_v1', '1'); } catch (e) {}
         }
 
+        // ===== Reconciliacao seed x localStorage (02/01/2027) =====
+        // Regra: se o SEED traz a operacao finalizada (concluida/empate)
+        // e a copia local ainda esta pendente, a finalizacao do seed
+        // vence: copia status/winnerHouse/winnerLegIndex/finalScore/
+        // boardCols/market/statsSnapshot do seed para a local.
+        // - Operacao local ja finalizada (manual ou nao) NUNCA e tocada,
+        //   mesmo se o vencedor difere do seed.
+        // - Operacao pendente nos dois lados nao e tocada (edicoes
+        //   locais legitimas de pendentes sao preservadas).
+        // - Roda a cada abertura, sem chave de migracao: finalizacao
+        //   futura via seed aparece no aparelho ao recarregar, mesmo
+        //   com localStorage antigo.
+        try {
+          const ALL_SEED_OPS = [].concat(
+            SEED_OPERATIONS_2026_12_22, SEED_OPERATIONS_2026_12_23,
+            SEED_OPERATIONS_2026_12_24, SEED_OPERATIONS_2026_12_25,
+            SEED_OPERATIONS_2026_12_26, SEED_OPERATIONS_2026_12_27,
+            SEED_OPERATIONS_2026_12_28, SEED_OPERATIONS_2026_12_29,
+            SEED_OPERATIONS_2026_12_30, SEED_OPERATIONS_2027_01_01,
+            SEED_OPERATIONS_2027_01_02);
+          const seedFinalById = {};
+          for (const seedOp of ALL_SEED_OPS) {
+            if (seedOp && seedOp.id && (seedOp.status === 'concluida' || seedOp.status === 'empate')) {
+              seedFinalById[seedOp.id] = seedOp;
+            }
+          }
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || !op.id || op.status !== 'pendente') continue;
+              const seedOp = seedFinalById[op.id];
+              if (!seedOp) continue;
+              op.status = seedOp.status;
+              if (seedOp.winnerHouse) op.winnerHouse = seedOp.winnerHouse; else delete op.winnerHouse;
+              if (typeof seedOp.winnerLegIndex === 'number') op.winnerLegIndex = seedOp.winnerLegIndex; else delete op.winnerLegIndex;
+              if (seedOp.finalScore) op.finalScore = seedOp.finalScore;
+              if (seedOp.boardCols) op.boardCols = JSON.parse(JSON.stringify(seedOp.boardCols));
+              if (seedOp.market) op.market = seedOp.market;
+              if (seedOp.statsSnapshot && !op.statsSnapshot) op.statsSnapshot = JSON.parse(JSON.stringify(seedOp.statsSnapshot));
+            }
+          }
+        } catch (e) {}
+
         // Backfill retroativo de estatisticas/placar (02/01/2027):
         // aplica os snapshots verificados as operacoes ja salvas no
         // aparelho (migracao) e as recem-semeadas. Idempotente.
@@ -13306,9 +13349,13 @@ const updatedSnapshot = readFormLegsSnapshot();
         syncGoogleFinanceRates();
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp, { once: true });
-      } else {
+      // CORRECAO 02/01/2027: as migracoes abaixo ficavam no else de
+      // readyState==='loading'. Script classico no fim do body roda
+      // com readyState 'loading', entao o else NUNCA executava e
+      // nenhuma migracao rodava no aparelho (Serak finalizado no
+      // seed continuava pendente no celular). Agora migracoes +
+      // initApp rodam juntos, nos dois caminhos.
+      function runMigrationsAndInit() {
         
         // Horários 26/12 (Fortaleza)
         if (!localStorage.getItem('surebets_horarios_20261226_v1')) {
@@ -13509,6 +13556,11 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
 
         initApp();
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runMigrationsAndInit, { once: true });
+      } else {
+        runMigrationsAndInit();
       }
     })();
   </script>
