@@ -296,9 +296,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-car-dots { flex:none; display:flex; gap:3px; align-items:center; }
     .bb-car-dot { width:4px; height:4px; border-radius:50%; background:#3a4149; }
     .bb-car-dot.is-on { background:#2fbf71; }
-    .bb-car-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+    .bb-car-track { display:flex; align-items:flex-start; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; transition:height .25s ease; }
     .bb-car-track::-webkit-scrollbar { display:none; }
-    .bb-car-slide { flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
+    .bb-car-slide { flex:0 0 100%; min-width:0; align-self:flex-start; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
     .bb-stats { padding:8px 10px 7px; font-size:11px; color:#e8ecf0; background:#161c22; border:1px solid #262e37; border-radius:8px; box-sizing:border-box; }
     .bb-stats-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; color:#7d8791; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; margin-bottom:7px; }
     .bb-stats-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-transform:none; letter-spacing:0; }
@@ -316,22 +316,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-stat-bars .is-a { background:#2fbf71; margin-left:auto; }
     .bb-stat-bars .is-b { background:#8b5cf6; }
     .bb-empty { padding:16px 6px; text-align:center; color:#9aa3ad; font-size:11.5px; font-weight:600; background:#161c22; border:1px solid #262e37; border-radius:8px; }
-    .bb-box-tabs { display:flex; gap:0; margin:-8px -10px 4px; border-radius:8px 8px 0 0; overflow:hidden; }
-    .bb-box-tab { flex:1; border:none; background:#1d242c; color:#9aa3ad; padding:7px 8px; font-size:11px; font-weight:700; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; display:flex; justify-content:space-between; gap:6px; }
-    .bb-box-tab.is-on { color:#fff; background:#14532d; }
-    .bb-box-tab.is-on.is-away { background:#3b1470; }
-    .bb-box-tab i { font-style:normal; font-weight:800; }
-    .bb-box-scroll { max-height:232px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
-    .bb-box-table { width:100%; border-collapse:collapse; font-size:10.5px; line-height:1.2; }
-    .bb-box-table th { color:#7d8791; font-weight:600; text-align:right; padding:2px 3px; font-size:9px; letter-spacing:.03em; position:sticky; top:0; background:#161c22; width:34px; }
-    .bb-box-table th:first-child { text-align:left; width:auto; }
-    .bb-box-table td { color:#9aa3ad; text-align:right; padding:2px 3px; white-space:nowrap; }
-    .bb-box-table td.bb-pts { color:#fff; font-weight:700; }
-    .bb-box-table td:first-child { text-align:left; color:#e8ecf0; max-width:150px; overflow:hidden; text-overflow:ellipsis; }
-    .bb-box-table td .bb-pos { color:#6b7681; font-size:9px; margin-left:3px; }
-    .bb-box-group td { color:#fff; font-weight:700; font-size:10.5px; padding-top:6px; padding-bottom:1px; }
-    .bb-oncourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#2fbf71; margin-right:5px; vertical-align:1px; }
-    .bb-offcourt { display:inline-block; width:6px; height:6px; border-radius:50%; background:#333c45; margin-right:5px; vertical-align:1px; }
     .bb-h2h-group { padding:4px 0; border-top:1px solid #232b33; }
     .bb-h2h-group:first-of-type { border-top:none; padding-top:0; }
     .bb-h2h-row { display:grid; grid-template-columns:30px 1fr 26px 1fr 26px; gap:5px; align-items:center; padding:1.5px 0; font-size:10.5px; }
@@ -347,17 +331,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-score-half b { color:#fff; }
     .bb-score-half .is-half b { color:#38bdf8; }
     .sb-cell.is-half { color:#38bdf8; font-weight:800; }
-    .bb-stand-group { color:#fff; font-size:11px; font-weight:700; margin:9px 0 3px; }
-    .bb-stand-group:first-child { margin-top:0; }
-    .bb-stand-table { width:100%; border-collapse:collapse; font-size:11px; }
-    .bb-stand-table th { color:#7d8791; font-size:9.5px; font-weight:600; text-align:right; padding:1px 3px; width:36px; }
-    .bb-stand-table th:first-child { text-align:left; width:auto; }
-    .bb-stand-table td { color:#c8ced6; text-align:right; padding:2.5px 3px; }
-    .bb-stand-table td:first-child { text-align:left; color:#e8ecf0; }
-    .bb-stand-table td .bb-rank { color:#6b7681; display:inline-block; width:16px; }
-    .bb-stand-table tr.is-game td { color:#fff; font-weight:800; background:rgba(47,191,113,.10); }
-    .bb-stand-table tr.is-game td:first-child { border-radius:4px 0 0 4px; }
-    .bb-stand-table tr.is-game td:last-child { border-radius:0 4px 4px 0; }
     .score-board-fallback { padding:2px 0; font-size:11px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
     /* Basquete estilo print do usuario (igual aos outros placares):
        liga + Hoje/hora/status, relogio+quarto a esquerda em azul,
@@ -5994,19 +5967,22 @@ const updatedSnapshot = readFormLegsSnapshot();
       }
       // ===== Carrossel bet365 (basquete ao vivo, 02/01/2027) =====
       // Slides dentro do bloco de placar: Visao Atual, Team Stats,
-      // Box Score, H2H Leaders, Placar (quartos/Half/atual), Standings.
+      // H2H Leaders, Placar (quartos/Half/atual).
       // Dados: summary da ESPN (mesmo endpoint do prop tracking),
       // buscado sob demanda ao abrir slide > 1, cache 60s por evento,
       // single-flight. Estado por jogo (match normalizado) p/ o
       // re-render do placar nao resetar o slide que o usuario abriu.
-      const bbCarouselState = {}; // matchKey -> {slide, boxTeam}
+      const bbCarouselState = {}; // matchKey -> {slide}
       const bbStatsCache = {}; // espnPath:eventId -> {fetchedAt, data|null, error}
       const bbStatsInFlight = new Set();
-      const BB_SLIDE_LABELS = ['Visão Atual','Team Stats','Box Score','H2H','Placar','Standings'];
+      const BB_SLIDE_LABELS = ['Visão Atual','Team Stats','H2H','Placar'];
       function bbStateKey(op) { return (op && op.id) || normalizeTeamText(op?.match || op || ''); }
       function bbState(op) {
         const k = typeof op === 'string' ? op : bbStateKey(op);
-        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0, boxTeam:0 };
+        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0 };
+        // Slide salvo de versao com mais abas (Box Score/Standings)
+        // cai no ultimo slide atual em vez de apontar pro vazio.
+        bbCarouselState[k].slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, bbCarouselState[k].slide || 0));
         return bbCarouselState[k];
       }
       function bbStatsKey(info) {
@@ -6039,7 +6015,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       function bbSummaryTeams(board, data) {
         const comp = data?.header?.competitions?.[0];
         const competitors = comp?.competitors || [];
-        const boxTeams = data?.boxscore?.teams || [];
+        const boxTeamStatss = data?.boxscore?.teams || [];
         const boxPlayers = data?.boxscore?.players || [];
         const findByName = (list, teamName) => {
           let best = null, bestScore = 0;
@@ -6052,13 +6028,13 @@ const updatedSnapshot = readFormLegsSnapshot();
         };
         return board.teams.map((teamName) => {
           const competitor = findByName(competitors, teamName);
-          const boxTeam = findByName(boxTeams, teamName);
+          const boxTeamStats = findByName(boxTeamStatss, teamName);
           const players = findByName(boxPlayers, teamName);
           const stats = {};
-          for (const s of (boxTeam?.statistics || [])) stats[s.name] = s.displayValue;
+          for (const s of (boxTeamStats?.statistics || [])) stats[s.name] = s.displayValue;
           return { name: teamName, competitor, stats, players,
             timeoutsRemaining: competitor?.timeoutsRemaining,
-            teamId: competitor?.team?.id || boxTeam?.team?.id || players?.team?.id || '' };
+            teamId: competitor?.team?.id || boxTeamStats?.team?.id || players?.team?.id || '' };
         });
       }
       function bbPlayerRows(team) {
@@ -6105,30 +6081,6 @@ const updatedSnapshot = readFormLegsSnapshot();
                 + '<span class="bb-stat-bars"><i class="is-a" style="width:'+pctA+'%"></i><i class="is-b" style="width:'+(100-pctA)+'%"></i></span></span>'
                 + '<span class="bb-stat-val right">'+(String(r.display[1]).includes('<span') ? r.display[1] : escapeHtml(r.display[1]))+'</span></div>';
             }).join('') + '</div>';
-      }
-      function bbBoxScoreSlide(op, board, teams) {
-        if (!teams) return bbEmptySlide();
-        const st = bbState(op);
-        const idx = st.boxTeam === 1 ? 1 : 0;
-        const rows = bbPlayerRows(teams[idx]);
-        const tabs = '<div class="bb-box-tabs">' + board.teams.map((t,i)=>
-          '<button type="button" class="bb-box-tab'+(i===idx?' is-on':'')+(i===1?' is-away':'')+'" data-bb-box-team="'+i+'" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'"><span>'+escapeHtml(shortTeamLabel(t))+'</span><i>'+escapeHtml(String(board.total[i]))+'</i></button>').join('') + '</div>';
-        if (!rows.length) return tabs + bbEmptySlide();
-        const cell = (r, lab) => { const v = r.stats[lab]; return escapeHtml(v === undefined || v === '' || v === '0-0' ? '-' : String(v)); };
-        const shortName = (n) => { const parts = String(n).trim().split(/\s+/); return parts.length > 1 ? parts[0][0] + ' ' + parts.slice(1).join(' ') : n; };
-        const rowHtml = (r) => '<tr><td title="'+escapeHtml(r.name)+'"><span class="'+(r.active ? 'bb-oncourt' : 'bb-offcourt')+'"></span>'
-          + escapeHtml(shortName(r.name)) + (r.pos ? '<span class="bb-pos">'+escapeHtml(r.pos)+'</span>' : '') + '</td>'
-          + ['MIN','PTS','FG','3PT','FT'].map((lab)=>'<td'+(lab==='PTS'?' class="bb-pts"':'')+'>'+cell(r,lab)+'</td>').join('') + '</tr>';
-        const starters = rows.filter((r)=>r.starter);
-        const bench = rows.filter((r)=>!r.starter && !r.dnp);
-        const dnp = rows.filter((r)=>!r.starter && r.dnp);
-        const group = (label, list) => list.length
-          ? '<tr class="bb-box-group"><td colspan="6">'+label+'</td></tr>' + list.map(rowHtml).join('') : '';
-        return '<div class="bb-stats">' + tabs
-          + '<div class="bb-box-scroll"><table class="bb-box-table"><thead><tr><th></th><th>TIME</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>'
-          + group('Starters', starters) + group('Bench', bench)
-          + (dnp.length ? '<tr class="bb-box-group"><td colspan="6">Não jogou</td></tr>' + dnp.map((r)=>'<tr><td title="'+escapeHtml(r.name)+'"><span class="bb-offcourt"></span>'+escapeHtml(shortName(r.name))+'</td><td>-</td><td class="bb-pts">0</td><td>-</td><td>-</td><td>-</td></tr>').join('') : '')
-          + '</tbody></table></div></div>';
       }
       function bbH2hSlide(board, teams) {
         if (!teams) return bbEmptySlide();
@@ -6191,25 +6143,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         }
         return html + '</div></div>';
       }
-      function bbStandingsSlide(board, data, teams) {
-        const groups = data?.standings?.groups || [];
-        if (!groups.length) return bbEmptySlide();
-        const gameIds = new Set((teams || []).map((t)=>String(t.teamId || '')).filter(Boolean));
-        const gameNames = board.teams.map(normalizeTeamText);
-        const isGameTeam = (e) => gameIds.has(String(e.id || ''))
-          || gameNames.some((n)=>teamNameScore(e.team, [n]) > 0 || n.includes(normalizeTeamText(e.team)));
-        return '<div class="bb-stats">' + groups.map((g)=>{
-          const entries = g?.standings?.entries || [];
-          if (!entries.length) return '';
-          const title = String(g.header || '').replace(/^\d{4}-\d{2}\s+/, '').replace(/\s+Standings$/i, '');
-          return '<div class="bb-stand-group">'+escapeHtml(title)+'</div>'
-            + '<table class="bb-stand-table"><thead><tr><th></th><th>W</th><th>L</th><th>PCT</th></tr></thead><tbody>'
-            + entries.map((e,i)=>{
-                const stat = (name) => (e.stats || []).find((s)=>s.name === name)?.displayValue ?? '-';
-                return '<tr'+(isGameTeam(e)?' class="is-game"':'')+'><td><span class="bb-rank">'+(i+1)+'</span>'+escapeHtml(e.team)+'</td><td>'+escapeHtml(stat('wins'))+'</td><td>'+escapeHtml(stat('losses'))+'</td><td>'+escapeHtml(stat('winPercent'))+'</td></tr>';
-              }).join('') + '</tbody></table>';
-        }).join('') + '</div>';
-      }
       function bbCarouselHtml(op, board, dayKey, slide1Html) {
         const st = bbState(op);
         const info = board.info || {};
@@ -6224,10 +6157,8 @@ const updatedSnapshot = readFormLegsSnapshot();
         const slides = [
           slide1Html,
           loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbTeamStatsSlide(board, teams),
-          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbBoxScoreSlide(op, board, teams),
           loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbH2hSlide(board, teams),
           bbScoreSlide(op, board, dayKey),
-          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbStandingsSlide(board, data, teams),
         ];
         const nav = '<div class="bb-car-nav">'
           + '<button type="button" class="bb-car-arrow" data-bb-nav="-1" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'" aria-label="Slide anterior">‹</button>'
@@ -6241,12 +6172,29 @@ const updatedSnapshot = readFormLegsSnapshot();
           + '</div></div>';
         return html;
       }
+      // O track flex assumia a altura do slide MAIS ALTO e os outros
+      // esticavam, sobrando espaco em branco embaixo do mapa/abas
+      // baixas. Altura explicita = conteudo do slide visivel (slides
+      // com align-self:flex-start mantem a altura propria e o
+      // overflow-y:hidden recorta os vizinhos mais altos).
+      function bbSyncTrackHeight(track) {
+        if (!track) return;
+        const st = bbCarouselState[track.getAttribute('data-bb-key')];
+        const slideEl = track.children[st ? st.slide : 0];
+        if (!slideEl) return;
+        const h = slideEl.offsetHeight;
+        if (h > 0 && track.dataset.bbHeight !== String(h)) {
+          track.dataset.bbHeight = String(h);
+          track.style.height = h + 'px';
+        }
+      }
       function restoreBbCarousels() {
         document.querySelectorAll('[data-bb-track]').forEach((track)=>{
           const st = bbCarouselState[track.getAttribute('data-bb-key')];
           if (!st || !track.clientWidth) return;
           const target = st.slide * track.clientWidth;
           if (Math.abs(track.scrollLeft - target) > 4) track.scrollLeft = target;
+          bbSyncTrackHeight(track);
         });
       }
       function bbGoToSlide(match, slide, smooth, key) {
@@ -6255,6 +6203,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         document.querySelectorAll('[data-bb-track]').forEach((track)=>{
           if (key ? track.getAttribute('data-bb-key') !== key : normalizeTeamText(track.getAttribute('data-bb-track')) !== normalizeTeamText(match)) return;
           track.scrollTo({ left: st.slide * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+          bbSyncTrackHeight(track);
           const root = track.closest('[data-bb-carousel]');
           if (root) {
             root.querySelectorAll('.bb-car-tab').forEach((t,i)=>t.classList.toggle('is-on', i === st.slide));
@@ -6272,7 +6221,6 @@ const updatedSnapshot = readFormLegsSnapshot();
       document.addEventListener('click', (ev)=>{
         const navBtn = ev.target.closest?.('[data-bb-nav]');
         const tabBtn = ev.target.closest?.('[data-bb-slide]');
-        const boxBtn = ev.target.closest?.('[data-bb-box-team]');
         if (navBtn) {
           ev.stopPropagation();
           const match = navBtn.getAttribute('data-bb-match');
@@ -6281,13 +6229,6 @@ const updatedSnapshot = readFormLegsSnapshot();
         } else if (tabBtn) {
           ev.stopPropagation();
           bbGoToSlide(tabBtn.getAttribute('data-bb-match'), Number(tabBtn.getAttribute('data-bb-slide')), true, tabBtn.getAttribute('data-bb-key'));
-        } else if (boxBtn) {
-          ev.stopPropagation();
-          const match = boxBtn.getAttribute('data-bb-match');
-          bbState(boxBtn.getAttribute('data-bb-key')).boxTeam = Number(boxBtn.getAttribute('data-bb-box-team'));
-          const boxScrollEl = boxBtn.closest('[data-bb-carousel]')?.querySelector('.bb-box-scroll');
-          if (boxScrollEl) boxScrollEl.scrollTop = 0;
-          try { paintLiveScores(); } catch {}
         } else if (ev.target.closest?.('[data-bb-carousel]')) {
           ev.stopPropagation();
         }
@@ -6301,6 +6242,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const st = bbState(track.getAttribute('data-bb-key'));
         if (slide !== st.slide) {
           st.slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, slide));
+          bbSyncTrackHeight(track);
           const root = track.closest('[data-bb-carousel]');
           if (root) {
             root.querySelectorAll('.bb-car-tab').forEach((t,i)=>t.classList.toggle('is-on', i === st.slide));
@@ -6316,6 +6258,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           }, 250);
         }
       }, true);
+      // Rotacao/resize muda largura e altura dos slides: realinha
+      // scrollLeft e altura sem esperar o proximo ciclo de placar.
+      window.addEventListener('resize', ()=>{ try { restoreBbCarousels(); } catch {} });
 
       function basketballBoardHtml(op, board, dayKey) {
         const leagueRaw = scoreBoardLeague(op.sport);
@@ -8388,13 +8333,7 @@ const updatedSnapshot = readFormLegsSnapshot();
                 if (newTrack && oldSlides.length && oldSlides.length === newSlides.length) {
                   oldSlides.forEach((slideEl, i) => {
                     const next = newSlides[i].innerHTML;
-                    if (slideEl.innerHTML !== next) {
-                      const boxScroll = slideEl.querySelector('.bb-box-scroll');
-                      const keepTop = boxScroll ? boxScroll.scrollTop : 0;
-                      slideEl.innerHTML = next;
-                      const newBoxScroll = slideEl.querySelector('.bb-box-scroll');
-                      if (newBoxScroll && keepTop) newBoxScroll.scrollTop = keepTop;
-                    }
+                    if (slideEl.innerHTML !== next) slideEl.innerHTML = next;
                   });
                   swapped = true;
                 }
@@ -8404,8 +8343,17 @@ const updatedSnapshot = readFormLegsSnapshot();
                 // Troca total (1a pintura/final): restaura o slide na
                 // mesma tarefa, antes do paint — sem flicker.
                 restoreBbCarousels();
+              } else {
+                // Conteudo trocado no track preservado (ex.: stats
+                // chegaram): altura acompanha o slide visivel.
+                bbSyncTrackHeight(oldTrack);
               }
               el.dataset.boardSig = sig;
+            } else {
+              // Card renderizado oculto (altura 0) e depois exibido:
+              // primeira sincronizacao quando ele aparece.
+              const trackEl = el.querySelector('[data-bb-track]');
+              if (trackEl && !trackEl.dataset.bbHeight) bbSyncTrackHeight(trackEl);
             }
             const clockText = boardClockText(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
             el.querySelectorAll('[data-board-clock]').forEach((clockEl) => {
