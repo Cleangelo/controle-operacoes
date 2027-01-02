@@ -316,13 +316,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-stat-bars .is-a { background:#2fbf71; margin-left:auto; }
     .bb-stat-bars .is-b { background:#8b5cf6; }
     .bb-empty { padding:16px 6px; text-align:center; color:#9aa3ad; font-size:11.5px; font-weight:600; background:#161c22; border:1px solid #262e37; border-radius:8px; }
-    .bb-h2h-group { padding:4px 0; border-top:1px solid #232b33; }
-    .bb-h2h-group:first-of-type { border-top:none; padding-top:0; }
-    .bb-h2h-row { display:grid; grid-template-columns:30px 1fr 26px 1fr 26px; gap:5px; align-items:center; padding:1.5px 0; font-size:10.5px; }
-    .bb-h2h-metric { color:#7d8791; font-size:9.5px; font-weight:800; letter-spacing:.04em; }
-    .bb-h2h-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#c8ced6; }
-    .bb-h2h-val { text-align:right; color:#fff; font-weight:700; }
-    .bb-h2h-val.is-leader { color:#2fbf71; }
+    /* H2H formato bet365 (print 02/01/2027): seletor de metrica em
+       linha (pill cinza na selecionada) e lista jogador por jogador
+       dos dois times, valor em caixinha dourada no centro. */
+    .bb-h2h-head { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; margin-bottom:6px; font-size:11px; font-weight:700; color:#e8ecf0; }
+    .bb-h2h-head .is-left { text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bb-h2h-head .is-right { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bb-h2h-head .is-mid { color:#7d8791; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+    .bb-h2h-metrics { display:flex; justify-content:space-between; gap:2px; margin-bottom:7px; }
+    .bb-h2h-metric-btn { flex:1 1 0; min-width:0; border:none; background:transparent; color:#c8ced6; font-size:10.5px; font-weight:700; letter-spacing:.02em; padding:6px 1px; border-radius:8px; cursor:pointer; text-align:center; }
+    .bb-h2h-metric-btn.is-on { background:#2b3138; color:#fff; }
+    .bb-h2h-row { display:grid; grid-template-columns:minmax(0,1fr) 34px 34px minmax(0,1fr); gap:6px; align-items:center; padding:2px 0; font-size:11.5px; }
+    .bb-h2h-name { min-width:0; display:flex; align-items:center; gap:6px; color:#d6dbe2; }
+    .bb-h2h-name.is-left { justify-content:flex-end; text-align:right; }
+    .bb-h2h-name span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bb-h2h-dot { flex:none; width:5px; height:5px; border-radius:50%; background:#14e0b0; }
+    .bb-h2h-dot.is-off { visibility:hidden; }
+    .bb-h2h-val { height:20px; display:flex; align-items:center; justify-content:center; color:#e8ecf0; font-weight:800; font-size:11.5px; border-radius:2px; }
+    .bb-h2h-val.has-val { color:#f7e3ac; background:#46381d; }
+    .bb-h2h-val.has-val.is-mid { background:#6b5527; }
+    .bb-h2h-val.has-val.is-high { background:#8f7134; }
     .bb-score-top { text-align:center; margin-bottom:7px; }
     .bb-score-top .bb-score-teams { display:flex; justify-content:center; align-items:baseline; gap:8px; font-size:12px; font-weight:700; color:#e8ecf0; flex-wrap:wrap; }
     .bb-score-top .bb-score-big { color:#facc15; font-size:19px; font-weight:800; }
@@ -5972,14 +5985,16 @@ const updatedSnapshot = readFormLegsSnapshot();
       // buscado sob demanda ao abrir slide > 1, cache 60s por evento,
       // single-flight. Estado por jogo (match normalizado) p/ o
       // re-render do placar nao resetar o slide que o usuario abriu.
-      const bbCarouselState = {}; // matchKey -> {slide}
+      const bbCarouselState = {}; // matchKey -> {slide, h2hMetric}
+      const BB_H2H_METRICS = ['MIN','PTS','FG','3PT','REB','AST','STL','BLK','TO','PF'];
       const bbStatsCache = {}; // espnPath:eventId -> {fetchedAt, data|null, error}
       const bbStatsInFlight = new Set();
       const BB_SLIDE_LABELS = ['Visão Atual','Team Stats','H2H','Placar'];
       function bbStateKey(op) { return (op && op.id) || normalizeTeamText(op?.match || op || ''); }
       function bbState(op) {
         const k = typeof op === 'string' ? op : bbStateKey(op);
-        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0 };
+        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0, h2hMetric:'PTS' };
+        if (!BB_H2H_METRICS.includes(bbCarouselState[k].h2hMetric)) bbCarouselState[k].h2hMetric = 'PTS';
         // Slide salvo de versao com mais abas (Box Score/Standings)
         // cai no ultimo slide atual em vez de apontar pro vazio.
         bbCarouselState[k].slide = Math.max(0, Math.min(BB_SLIDE_LABELS.length - 1, bbCarouselState[k].slide || 0));
@@ -6082,32 +6097,58 @@ const updatedSnapshot = readFormLegsSnapshot();
                 + '<span class="bb-stat-val right">'+(String(r.display[1]).includes('<span') ? r.display[1] : escapeHtml(r.display[1]))+'</span></div>';
             }).join('') + '</div>';
       }
-      function bbH2hSlide(board, teams) {
+      function bbH2hSlide(board, teams, op) {
         if (!teams) return bbEmptySlide();
         const rowsByTeam = teams.map(bbPlayerRows);
         if (rowsByTeam.some((r)=>!r.length)) return bbEmptySlide();
+        const metric = bbState(op).h2hMetric;
         const shortName = (n) => { const parts = String(n).trim().split(/\s+/); return parts.length > 1 ? parts[0][0] + ' ' + parts.slice(1).join(' ') : n; };
-        const val = (r, lab) => { const v = r.stats[lab]; const made = bbMade(v); return made ? made[0] : bbNum(v); };
-        const top = (rows, lab, n) => rows.map((r)=>({ name: shortName(r.name), v: val(r, lab), raw: r.stats[lab] }))
-          .filter((x)=>x.v !== null).sort((a,b)=>b.v - a.v).slice(0, n);
-        const groups = [['PTS',3],['3PT',3],['REB',3],['AST',3],['STL',3],['BLK',3],['MIN',1],['TO',1],['PF',1]];
-        const body = groups.map(([lab, n])=>{
-          const a = top(rowsByTeam[0], lab, n), b = top(rowsByTeam[1], lab, n);
-          if (!a.length && !b.length) return '';
-          const rows = [];
-          for (let i=0;i<n;i++) {
-            const x = a[i], y = b[i];
-            if (!x && !y) break;
-            const xLead = i===0 && x && y && x.v > y.v, yLead = i===0 && x && y && y.v > x.v;
-            rows.push('<div class="bb-h2h-row"><span class="bb-h2h-metric">'+(i===0?lab:'')+'</span>'
-              + '<span class="bb-h2h-name">'+escapeHtml(x?.name || '-')+'</span>'
-              + '<span class="bb-h2h-val'+(xLead?' is-leader':'')+'">'+escapeHtml(String(x?.raw ?? '-'))+'</span>'
-              + '<span class="bb-h2h-name">'+escapeHtml(y?.name || '-')+'</span>'
-              + '<span class="bb-h2h-val'+(yLead?' is-leader':'')+'">'+escapeHtml(String(y?.raw ?? '-'))+'</span></div>');
-          }
-          return '<div class="bb-h2h-group">' + rows.join('') + '</div>';
-        }).join('');
-        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'</b><span>Head-to-Head Leaders</span><b>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>' + body + '</div>';
+        // Valor numerico p/ ordenar: FG/3PT contam os feitos (7-8 -> 7),
+        // MIN pode vir "24:31" em algumas ligas. Sem stat (DNP) = -1,
+        // exibido 0 e no fim da lista, igual ao print.
+        const numVal = (r, lab) => {
+          const raw = r.stats[lab];
+          if (raw === undefined || raw === null || raw === '' || raw === '--' || raw === '-') return -1;
+          const made = bbMade(raw); if (made) return made[0];
+          const mmss = String(raw).match(/^(\d+):(\d{1,2})$/);
+          if (mmss) return Number(mmss[1]) + Number(mmss[2]) / 60;
+          const n = bbNum(raw); return n === null ? -1 : n;
+        };
+        const displayVal = (r, lab) => {
+          const v = numVal(r, lab);
+          if (v < 0) return '0';
+          if (lab === 'MIN') return String(r.stats[lab]);
+          return String(v);
+        };
+        const sorted = rowsByTeam.map((rows) => rows.slice().sort((a,b) =>
+          numVal(b, metric) - numVal(a, metric)
+          || numVal(b, 'PTS') - numVal(a, 'PTS')
+          || numVal(b, 'MIN') - numVal(a, 'MIN')));
+        const maxVal = Math.max(0, ...sorted.flat().map((r)=>numVal(r, metric)));
+        const valCell = (r) => {
+          if (!r) return '<span class="bb-h2h-val"></span>';
+          const v = numVal(r, metric);
+          const cls = v > 0 ? ' has-val' + (maxVal && v / maxVal >= 0.75 ? ' is-high' : maxVal && v / maxVal >= 0.4 ? ' is-mid' : '') : '';
+          return '<span class="bb-h2h-val'+cls+'">'+escapeHtml(displayVal(r, metric))+'</span>';
+        };
+        const nameCell = (r, side) => {
+          if (!r) return '<span class="bb-h2h-name is-'+side+'"></span>';
+          const dot = '<i class="bb-h2h-dot'+(r.active ? '' : ' is-off')+'"></i>';
+          const name = '<span>'+escapeHtml(shortName(r.name))+'</span>';
+          return '<span class="bb-h2h-name is-'+side+'">'+(side === 'left' ? dot + name : name + dot)+'</span>';
+        };
+        const nRows = Math.max(sorted[0].length, sorted[1].length);
+        let body = '';
+        for (let i=0;i<nRows;i++) {
+          body += '<div class="bb-h2h-row">'
+            + nameCell(sorted[0][i], 'left') + valCell(sorted[0][i])
+            + valCell(sorted[1][i]) + nameCell(sorted[1][i], 'right')
+            + '</div>';
+        }
+        const selector = '<div class="bb-h2h-metrics">' + BB_H2H_METRICS.map((lab)=>
+          '<button type="button" class="bb-h2h-metric-btn'+(lab===metric?' is-on':'')+'" data-bb-h2h-metric="'+lab+'" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'">'+lab+'</button>').join('') + '</div>';
+        const head = '<div class="bb-h2h-head"><span class="is-left">'+escapeHtml(shortTeamLabel(board.teams[0]))+'</span><span class="is-mid">H2H</span><span class="is-right">'+escapeHtml(shortTeamLabel(board.teams[1]))+'</span></div>';
+        return '<div class="bb-stats">' + head + selector + body + '</div>';
       }
       function bbScoreSlide(op, board, dayKey) {
         const byLabel = {};
@@ -6157,7 +6198,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const slides = [
           slide1Html,
           loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbTeamStatsSlide(board, teams),
-          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbH2hSlide(board, teams),
+          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbH2hSlide(board, teams, op),
           bbScoreSlide(op, board, dayKey),
         ];
         const nav = '<div class="bb-car-nav">'
@@ -6221,7 +6262,14 @@ const updatedSnapshot = readFormLegsSnapshot();
       document.addEventListener('click', (ev)=>{
         const navBtn = ev.target.closest?.('[data-bb-nav]');
         const tabBtn = ev.target.closest?.('[data-bb-slide]');
-        if (navBtn) {
+        const metricBtn = ev.target.closest?.('[data-bb-h2h-metric]');
+        if (metricBtn) {
+          ev.stopPropagation();
+          // Metrica por operacao: repinta so o conteudo dos slides
+          // (track/scrollLeft preservados no paint, sem piscar).
+          bbState(metricBtn.getAttribute('data-bb-key')).h2hMetric = metricBtn.getAttribute('data-bb-h2h-metric');
+          try { paintLiveScores(); } catch {}
+        } else if (navBtn) {
           ev.stopPropagation();
           const match = navBtn.getAttribute('data-bb-match');
           const key = navBtn.getAttribute('data-bb-key');
