@@ -241,8 +241,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tracker { margin-top:6px; border-top:1px solid #363d45; padding-top:6px; }
     .tracker-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
     .tracker-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .tracker-field { position:relative; height:clamp(112px,36vw,152px); margin-top:5px; border:7px solid #1479b8; border-radius:4px; overflow:hidden; box-sizing:border-box;
+    .tracker-field { position:relative; height:clamp(112px,36vw,152px); margin-top:5px; border:7px solid #2b333d; border-radius:4px; overflow:hidden; box-sizing:border-box;
+      background:linear-gradient(90deg,#1c232c,#232c37 50%,#1c232c); }
+    .tracker-field.is-soccer { border-color:#1479b8;
       background:repeating-linear-gradient(90deg,#2e7d46 0 34px,#359152 34px 68px); }
+    .tracker-field.is-esports { border-color:#2b333d;
+      background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 18px),
+        repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 18px),
+        linear-gradient(90deg,#171e27,#1f2833 50%,#171e27); }
+    .tracker-field.is-neutral { border-color:#2b333d;
+      background:linear-gradient(90deg,#1c232c,#232c37 50%,#1c232c); }
     .tracker-field.is-court { border-color:#1479b8;
       background:repeating-linear-gradient(0deg,rgba(146,90,32,.16) 0 2px,transparent 2px 11px),
         repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 46px,rgba(146,90,32,.08) 46px 92px),
@@ -5999,7 +6007,7 @@ const updatedSnapshot = readFormLegsSnapshot();
 
       function liveScoreKind(sport) {
         const t = normalizeTeamText(sport);
-        if (/counter[ -]strike|cs2|esport|e[ -]sport/.test(t)) return 'esports';
+        if (/counter[ -]strike|cs2|esport|e[ -]sport|warcraft|starcraft|dota|league of legends|valorant|rocket league/.test(t)) return 'esports';
         if (/tenis de mesa|table tennis/.test(t)) return 'tabletennis';
         if (/voleibol|volleyball|volei/.test(t)) return 'volleyball';
         if (/basquete|basketball|nba|wnba|wnbl|nbl|ncaa/.test(t)) return 'basketball';
@@ -7338,8 +7346,14 @@ const updatedSnapshot = readFormLegsSnapshot();
             + '<line x1="30" y1="40" x2="210" y2="40" stroke-dasharray="3 6"/><line x1="30" y1="60" x2="210" y2="60" stroke-dasharray="3 6"/>'
             + '<text x="120" y="36" fill="#fff" stroke="none" font-size="10" font-weight="800" text-anchor="middle">50</text>' + close;
         }
-        return open + '<rect x="3" y="3" width="234" height="94"/>'
-          + '<line x1="120" y1="3" x2="120" y2="97"/><circle cx="120" cy="50" r="15"/>' + close;
+        if (kind === 'esports') {
+          return open + '<rect x="6" y="6" width="228" height="88" stroke="rgba(255,255,255,.35)"/>'
+            + '<line x1="120" y1="6" x2="120" y2="94" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 5"/>' + close;
+        }
+        // Fallback neutro (esporte sem superficie propria): sem linhas
+        // de campo de futebol nem circulo central.
+        return open + '<rect x="6" y="6" width="228" height="88" stroke="rgba(255,255,255,.30)"/>'
+          + '<line x1="120" y1="6" x2="120" y2="94" stroke="rgba(255,255,255,.30)" stroke-dasharray="4 5"/>' + close;
       }
       // Cronometro visivel dentro do tracker: relogio do jogo da fonte
       // tickando a cada 1s local (ancora clockSec/clockAnchorAt, igual
@@ -7385,13 +7399,15 @@ const updatedSnapshot = readFormLegsSnapshot();
         const kind = board.kind || 'other';
         const tr = board.tracker || info.tracker || {};
         const isSet = ['tabletennis','tennis','volleyball'].includes(kind);
-        const fieldCls = { basketball:' is-court', hockey:' is-rink', tabletennis:' is-table', tennis:' is-tennis',
-          volleyball:' is-volley', mma:' is-fight', baseball:' is-baseball', football:' is-football' }[kind] || '';
+        const fieldCls = { basketball:' is-court', soccer:' is-soccer', hockey:' is-rink', tabletennis:' is-table', tennis:' is-tennis',
+          volleyball:' is-volley', mma:' is-fight', baseball:' is-baseball', football:' is-football',
+          esports:' is-esports' }[kind] || ' is-neutral';
         const label = { basketball:'Quadra · pressão/último lance', soccer:'Campo · pressão/último lance',
           hockey:'Gelo · pressão/último lance', tabletennis:'Mesa · saque/último ponto',
           tennis:'Quadra · saque/último ponto', volleyball:'Quadra · saque/último ponto',
           mma:(/boxe|boxing/i.test(String(op?.sport||'')) ? 'Ringue · último lance' : 'Octógono · último lance'),
-          baseball:'Diamante · último lance', football:'Campo · pressão/último lance' }[kind] || 'Mapa · último lance';
+          baseball:'Diamante · último lance', football:'Campo · pressão/último lance',
+          esports:'Mapa · último lance' }[kind] || 'Mapa · último lance';
         const short = (idx) => isSet ? playerShortLabel(board.teams[idx]) : shortTeamLabel(board.teams[idx]);
         const mom = (tr.momentum === null || tr.momentum === undefined || !Number.isFinite(Number(tr.momentum)))
           ? null : Math.max(-100, Math.min(100, Number(tr.momentum)));
