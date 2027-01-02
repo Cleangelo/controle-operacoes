@@ -285,7 +285,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .tracker-play { margin-top:4px; color:#c8ced6; font-size:11px; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
     /* Carrossel bet365 do card AO VIVO de basquete (02/01/2027):
        slides horizontais com snap dentro do bloco de placar. */
-    .bb-carousel { min-width:0; font-variant-numeric:tabular-nums; }
+    .bb-carousel { position:relative; min-width:0; font-variant-numeric:tabular-nums; overflow-anchor:none; }
     .bb-car-nav { display:flex; align-items:center; gap:4px; margin:1px 0 6px; border-bottom:1px solid #2a3138; padding-bottom:4px; }
     .bb-car-arrow { flex:none; width:20px; height:20px; border:none; background:transparent; color:#7d8791; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
     .bb-car-arrow:active { color:#fff; }
@@ -296,9 +296,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-car-dots { flex:none; display:flex; gap:3px; align-items:center; }
     .bb-car-dot { width:4px; height:4px; border-radius:50%; background:#3a4149; }
     .bb-car-dot.is-on { background:#2fbf71; }
-    .bb-car-track { display:flex; align-items:flex-start; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; transition:height .25s ease; }
+    /* Altura vertical IGUAL nos 4 slides (pedido 02/01/2027): normal
+       fixo em 330px (placar+mapa cabem; Team Stats/Placar esticam o
+       painel; H2H rola dentro do slide). Expandido = maior altura
+       completa entre os slides, tambem comum a todos — a altura so
+       muda no toque em Expandir/Recolher, nunca durante o swipe. */
+    .bb-car-track { display:flex; align-items:stretch; height:330px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; transition:height .3s ease; }
     .bb-car-track::-webkit-scrollbar { display:none; }
-    .bb-car-slide { flex:0 0 100%; min-width:0; align-self:flex-start; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
+    .bb-car-slide { flex:0 0 100%; min-width:0; height:100%; overflow-x:hidden; overflow-y:auto; scrollbar-width:none; overscroll-behavior-x:contain; scroll-snap-align:start; scroll-snap-stop:always; box-sizing:border-box; }
+    .bb-car-slide::-webkit-scrollbar { display:none; }
+    .bb-car-slide > .bb-stats, .bb-car-slide > .bb-empty { min-height:100%; box-sizing:border-box; }
+    .bb-car-slide > .bb-stats { display:flex; flex-direction:column; }
+    .bb-slide-team .bb-stat-row { flex:1 1 auto; }
+    .bb-slide-score .bb-stats { justify-content:center; }
+    .bb-car-slide > .bb-empty { display:flex; align-items:center; justify-content:center; }
+    .bb-slide-main .score-board { margin-top:0; min-height:100%; display:flex; flex-direction:column; }
+    .bb-slide-main .tracker { flex:1 1 auto; display:flex; flex-direction:column; }
+    .bb-slide-main .tracker-field { flex:1 1 auto; height:auto; min-height:112px; }
+    .bb-car-fade { position:absolute; left:0; right:0; bottom:26px; height:38px; pointer-events:none; opacity:0; transition:opacity .2s ease; background:linear-gradient(180deg, rgba(22,28,36,0), rgba(22,28,36,.92)); z-index:2; }
+    .bb-car-fade.is-on { opacity:1; }
+    .bb-car-expand { display:flex; align-items:center; justify-content:center; gap:5px; width:100%; height:26px; border:none; background:transparent; color:#9aa3ad; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; padding:0; }
+    .bb-car-expand:active { color:#fff; }
+    .bb-car-expand i { font-style:normal; font-size:12px; line-height:1; transition:transform .25s ease; }
+    .bb-carousel.is-expanded .bb-car-expand i { transform:rotate(180deg); }
     .bb-stats { padding:8px 10px 7px; font-size:11px; color:#e8ecf0; background:#161c22; border:1px solid #262e37; border-radius:8px; box-sizing:border-box; }
     .bb-stats-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; color:#7d8791; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; margin-bottom:7px; }
     .bb-stats-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-transform:none; letter-spacing:0; }
@@ -5985,7 +6005,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       // buscado sob demanda ao abrir slide > 1, cache 60s por evento,
       // single-flight. Estado por jogo (match normalizado) p/ o
       // re-render do placar nao resetar o slide que o usuario abriu.
-      const bbCarouselState = {}; // matchKey -> {slide, h2hMetric}
+      const bbCarouselState = {}; // matchKey -> {slide, h2hMetric, expanded}
       const BB_H2H_METRICS = ['MIN','PTS','FG','3PT','REB','AST','STL','BLK','TO','PF'];
       const bbStatsCache = {}; // espnPath:eventId -> {fetchedAt, data|null, error}
       const bbStatsInFlight = new Set();
@@ -5993,7 +6013,8 @@ const updatedSnapshot = readFormLegsSnapshot();
       function bbStateKey(op) { return (op && op.id) || normalizeTeamText(op?.match || op || ''); }
       function bbState(op) {
         const k = typeof op === 'string' ? op : bbStateKey(op);
-        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0, h2hMetric:'PTS' };
+        if (!bbCarouselState[k]) bbCarouselState[k] = { slide:0, h2hMetric:'PTS', expanded:false };
+        bbCarouselState[k].expanded = !!bbCarouselState[k].expanded;
         if (!BB_H2H_METRICS.includes(bbCarouselState[k].h2hMetric)) bbCarouselState[k].h2hMetric = 'PTS';
         // Slide salvo de versao com mais abas (Box Score/Standings)
         // cai no ultimo slide atual em vez de apontar pro vazio.
@@ -6207,27 +6228,61 @@ const updatedSnapshot = readFormLegsSnapshot();
               '<button type="button" class="bb-car-tab'+(i===st.slide?' is-on':'')+'" data-bb-slide="'+i+'" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'">'+label+'</button>').join('') + '</div>'
           + '<div class="bb-car-dots">' + BB_SLIDE_LABELS.map((_,i)=>'<span class="bb-car-dot'+(i===st.slide?' is-on':'')+'"></span>').join('') + '</div>'
           + '<button type="button" class="bb-car-arrow" data-bb-nav="1" data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'" aria-label="Próximo slide">›</button></div>';
-        const html = '<div class="bb-carousel" data-bb-carousel="'+escapeHtml(op.match)+'">' + nav
+        const slideCls = ['bb-slide-main','bb-slide-team','bb-slide-h2h','bb-slide-score'];
+        const html = '<div class="bb-carousel'+(st.expanded?' is-expanded':'')+'" data-bb-carousel="'+escapeHtml(op.match)+'">' + nav
           + '<div class="bb-car-track" data-bb-track="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'">'
-          + slides.map((s)=>'<div class="bb-car-slide">'+s+'</div>').join('')
-          + '</div></div>';
+          + slides.map((s,i)=>'<div class="bb-car-slide '+slideCls[i]+'">'+s+'</div>').join('')
+          + '</div><div class="bb-car-fade"></div>'
+          + '<button type="button" class="bb-car-expand" data-bb-expand data-bb-match="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'" aria-expanded="'+(st.expanded?'true':'false')+'"><span>'+(st.expanded?'Recolher':'Expandir')+'</span><i>▾</i></button></div>';
         return html;
       }
-      // O track flex assumia a altura do slide MAIS ALTO e os outros
-      // esticavam, sobrando espaco em branco embaixo do mapa/abas
-      // baixas. Altura explicita = conteudo do slide visivel (slides
-      // com align-self:flex-start mantem a altura propria e o
-      // overflow-y:hidden recorta os vizinhos mais altos).
+      // Altura IGUAL nos 4 slides (02/01/2027): normal = 330px do CSS
+      // (H2H rola dentro do slide, com fade indicando mais conteudo);
+      // expandido = maior altura completa entre os slides, comum a
+      // todos. A altura so muda no Expandir/Recolher (transicao CSS),
+      // nunca durante swipe/troca de aba — sem salto nem flicker.
+      function bbUpdateFade(track) {
+        const root = track?.closest?.('[data-bb-carousel]');
+        const fade = root?.querySelector('.bb-car-fade');
+        if (!fade) return;
+        const st = bbCarouselState[track.getAttribute('data-bb-key')];
+        const idx = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : (st ? st.slide : 0);
+        const slideEl = track.children[Math.max(0, Math.min(track.children.length - 1, idx))];
+        const more = !st?.expanded && slideEl
+          && slideEl.scrollHeight > slideEl.clientHeight + 4
+          && slideEl.scrollTop + slideEl.clientHeight < slideEl.scrollHeight - 4;
+        fade.classList.toggle('is-on', !!more);
+      }
       function bbSyncTrackHeight(track) {
         if (!track) return;
         const st = bbCarouselState[track.getAttribute('data-bb-key')];
-        const slideEl = track.children[st ? st.slide : 0];
-        if (!slideEl) return;
-        const h = slideEl.offsetHeight;
-        if (h > 0 && track.dataset.bbHeight !== String(h)) {
-          track.dataset.bbHeight = String(h);
-          track.style.height = h + 'px';
+        const root = track.closest('[data-bb-carousel]');
+        const expanded = !!st?.expanded;
+        if (root) {
+          root.classList.toggle('is-expanded', expanded);
+          const btn = root.querySelector('[data-bb-expand]');
+          if (btn) {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            const label = btn.querySelector('span');
+            const text = expanded ? 'Recolher' : 'Expandir';
+            if (label && label.textContent !== text) label.textContent = text;
+          }
         }
+        if (!expanded) {
+          if (track.style.height) track.style.height = '';
+          delete track.dataset.bbHeight;
+        } else {
+          // scrollHeight >= clientHeight: expandido nao encolhe a cada
+          // update de placar; so cresce se o conteudo completo crescer
+          // (ex.: stats do H2H chegaram depois de expandir).
+          let h = 0;
+          for (const slideEl of track.children) h = Math.max(h, slideEl.scrollHeight || 0);
+          if (h > 0 && track.dataset.bbHeight !== String(h)) {
+            track.dataset.bbHeight = String(h);
+            track.style.height = h + 'px';
+          }
+        }
+        bbUpdateFade(track);
       }
       function restoreBbCarousels() {
         document.querySelectorAll('[data-bb-track]').forEach((track)=>{
@@ -6263,7 +6318,22 @@ const updatedSnapshot = readFormLegsSnapshot();
         const navBtn = ev.target.closest?.('[data-bb-nav]');
         const tabBtn = ev.target.closest?.('[data-bb-slide]');
         const metricBtn = ev.target.closest?.('[data-bb-h2h-metric]');
-        if (metricBtn) {
+        const expandBtn = ev.target.closest?.('[data-bb-expand]');
+        if (expandBtn) {
+          ev.stopPropagation();
+          const key = expandBtn.getAttribute('data-bb-key');
+          const st = bbState(key);
+          st.expanded = !st.expanded;
+          const root = expandBtn.closest('[data-bb-carousel]');
+          const track = root?.querySelector('[data-bb-track]');
+          if (track) bbSyncTrackHeight(track);
+          if (st.expanded) {
+            // Expandir mostra o conteudo completo: garante as stats
+            // carregadas p/ a altura expandida ja nascer certa.
+            const info = liveScoreInfoByMatch[normalizeTeamText(expandBtn.getAttribute('data-bb-match'))];
+            if (info) fetchBbStats(info);
+          }
+        } else if (metricBtn) {
           ev.stopPropagation();
           // Metrica por operacao: repinta so o conteudo dos slides
           // (track/scrollLeft preservados no paint, sem piscar).
@@ -6285,6 +6355,9 @@ const updatedSnapshot = readFormLegsSnapshot();
       document.addEventListener('scroll', (ev)=>{
         const track = ev.target?.closest?.('[data-bb-track]');
         if (!track || !track.clientWidth) return;
+        // Fade de "mais conteudo": acompanha swipe e rolagem vertical
+        // interna do slide (H2H no modo normal).
+        bbUpdateFade(track);
         const match = track.getAttribute('data-bb-track');
         const slide = Math.round(track.scrollLeft / track.clientWidth);
         const st = bbState(track.getAttribute('data-bb-key'));
@@ -8381,7 +8454,13 @@ const updatedSnapshot = readFormLegsSnapshot();
                 if (newTrack && oldSlides.length && oldSlides.length === newSlides.length) {
                   oldSlides.forEach((slideEl, i) => {
                     const next = newSlides[i].innerHTML;
-                    if (slideEl.innerHTML !== next) slideEl.innerHTML = next;
+                    if (slideEl.innerHTML !== next) {
+                      // Slide rola por dentro (H2H): preserva a posicao
+                      // ao trocar o conteudo (stats novas/metrica).
+                      const top = slideEl.scrollTop;
+                      slideEl.innerHTML = next;
+                      if (top) slideEl.scrollTop = top;
+                    }
                   });
                   swapped = true;
                 }
