@@ -6161,7 +6161,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           : 'AO VIVO';
         const nowLine = '<div class="bb-score-now">'
           + '<span class="is-half">1º tempo <b>' + (halfDone ? half[0] + ' x ' + half[1] : '—') + '</b></span>'
-          + '<span>Agora · ' + escapeHtml(periodText) + (clock && periodText !== 'Intervalo' ? ' ' + escapeHtml(clock) : '')
+          + '<span>Agora · ' + escapeHtml(periodText) + (clock && periodText !== 'Intervalo' ? ' <span data-board-clock>' + escapeHtml(clock) + '</span>' : '')
           + ' <b>' + escapeHtml(String(board.total[0])) + ' x ' + escapeHtml(String(board.total[1])) + '</b></span></div>';
         const gridCols = 'minmax(0,1fr) repeat('+(labels.length + (isHalves?0:1))+',32px) 52px';
         let html = '<div class="bb-stats">' + nowLine + '<div class="sb-grid" style="grid-template-columns:'+gridCols+'">'
@@ -6225,9 +6225,6 @@ const updatedSnapshot = readFormLegsSnapshot();
           + '<div class="bb-car-track" data-bb-track="'+escapeHtml(op.match)+'" data-bb-key="'+escapeHtml(bbStateKey(op))+'">'
           + slides.map((s)=>'<div class="bb-car-slide">'+s+'</div>').join('')
           + '</div></div>';
-        // Re-render do placar troca o innerHTML: restaura o scroll do
-        // slide aberto assim que o no entrar no DOM.
-        if (st.slide > 0) setTimeout(restoreBbCarousels, 0);
         return html;
       }
       function restoreBbCarousels() {
@@ -6274,6 +6271,8 @@ const updatedSnapshot = readFormLegsSnapshot();
           ev.stopPropagation();
           const match = boxBtn.getAttribute('data-bb-match');
           bbState(boxBtn.getAttribute('data-bb-key')).boxTeam = Number(boxBtn.getAttribute('data-bb-box-team'));
+          const boxScrollEl = boxBtn.closest('[data-bb-carousel]')?.querySelector('.bb-box-scroll');
+          if (boxScrollEl) boxScrollEl.scrollTop = 0;
           try { paintLiveScores(); } catch {}
         } else if (ev.target.closest?.('[data-bb-carousel]')) {
           ev.stopPropagation();
@@ -8353,20 +8352,59 @@ const updatedSnapshot = readFormLegsSnapshot();
             const html = scoreBoardHtml(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
             // Evita reconstruir a tabela a cada segundo: so troca se mudou
             // (relogio ticka via span proprio).
-            const sig = html.replace(/data-board-clock>[^<]*/, 'data-board-clock>')
-              .replace(/data-soccer-clock>[^<]*/, 'data-soccer-clock>')
-              .replace(/data-fight-clock>[^<]*/, 'data-fight-clock>')
-              .replace(/data-tracker-clock>[^<]*/, 'data-tracker-clock>')
-              .replace(/data-tracker-age>[^<]*/, 'data-tracker-age>');
-            if (el.dataset.boardSig !== sig) { el.innerHTML = html; el.dataset.boardSig = sig; }
-            const clockEl = el.querySelector('[data-board-clock]');
-            if (clockEl) { const ct = boardClockText(pseudoOp, board, el.getAttribute('data-live-score-day') || ''); if (ct && clockEl.textContent !== ct) clockEl.textContent = ct; }
+            const sig = html.replace(/data-board-clock>[^<]*/g, 'data-board-clock>')
+              .replace(/data-soccer-clock>[^<]*/g, 'data-soccer-clock>')
+              .replace(/data-fight-clock>[^<]*/g, 'data-fight-clock>')
+              .replace(/data-tracker-clock>[^<]*/g, 'data-tracker-clock>')
+              .replace(/data-tracker-age>[^<]*/g, 'data-tracker-age>');
+            if (el.dataset.boardSig !== sig) {
+              // Carrossel bet365: NUNCA recriar o track num update de
+              // placar — o no novo nasce em scrollLeft 0 (mapa) e a
+              // restauracao assincrona piscava sobre as estatisticas.
+              // Preserva o track (scrollLeft/slide intactos) e troca
+              // so o conteudo dos slides que mudou, na mesma tarefa.
+              const oldTrack = el.querySelector('[data-bb-track]');
+              let swapped = false;
+              if (oldTrack && html.includes('data-bb-track')) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                const newTrack = tmp.querySelector('[data-bb-track]');
+                const oldSlides = oldTrack.querySelectorAll(':scope > .bb-car-slide');
+                const newSlides = newTrack ? newTrack.querySelectorAll(':scope > .bb-car-slide') : [];
+                if (newTrack && oldSlides.length && oldSlides.length === newSlides.length) {
+                  oldSlides.forEach((slideEl, i) => {
+                    const next = newSlides[i].innerHTML;
+                    if (slideEl.innerHTML !== next) {
+                      const boxScroll = slideEl.querySelector('.bb-box-scroll');
+                      const keepTop = boxScroll ? boxScroll.scrollTop : 0;
+                      slideEl.innerHTML = next;
+                      const newBoxScroll = slideEl.querySelector('.bb-box-scroll');
+                      if (newBoxScroll && keepTop) newBoxScroll.scrollTop = keepTop;
+                    }
+                  });
+                  swapped = true;
+                }
+              }
+              if (!swapped) {
+                el.innerHTML = html;
+                // Troca total (1a pintura/final): restaura o slide na
+                // mesma tarefa, antes do paint — sem flicker.
+                restoreBbCarousels();
+              }
+              el.dataset.boardSig = sig;
+            }
+            const clockText = boardClockText(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
+            el.querySelectorAll('[data-board-clock]').forEach((clockEl) => {
+              if (clockText && clockEl.textContent !== clockText) clockEl.textContent = clockText;
+            });
             const soccerClockEl = el.querySelector('[data-soccer-clock]');
             if (soccerClockEl) { const ct = soccerClockText(board); if (ct && soccerClockEl.textContent !== ct) soccerClockEl.textContent = ct; }
             const fightClockEl = el.querySelector('[data-fight-clock]');
             if (fightClockEl) { const ct = fightClockText(board); if (ct && fightClockEl.textContent !== ct) fightClockEl.textContent = ct; }
-            const trackerClockEl = el.querySelector('[data-tracker-clock]');
-            if (trackerClockEl) { const ct = trackerClockText(pseudoOp, board); if (ct && trackerClockEl.textContent !== ct) trackerClockEl.textContent = ct; }
+            el.querySelectorAll('[data-tracker-clock]').forEach((trackerClockEl) => {
+              const ct = trackerClockText(pseudoOp, board);
+              if (ct && trackerClockEl.textContent !== ct) trackerClockEl.textContent = ct;
+            });
             const trackerAgeEl = el.querySelector('[data-tracker-age]');
             if (trackerAgeEl) { const at = trackerAgeText(board.tracker || info?.tracker || {}); const txt = '· ' + (at || 'buscando nas fontes reserva…'); if (trackerAgeEl.textContent !== txt) trackerAgeEl.textContent = txt; }
             el.style.display = '';
@@ -9698,6 +9736,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               </tr>`;
           })
           .join('');
+        restoreBbCarousels();
         // Card ao vivo na tela: busca placar ja (trava curta de 5s)
         paintPropProgress();
         if (tbody.querySelector('[data-live-score-match]')) refreshLiveScores(false);
