@@ -2216,7 +2216,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           { id:'op-20270101-payton-pritchard-bolas-de-tres', match:'Utah Jazz – Boston Celtics', sport:'Basquete / NBA', market:'Payton Pritchard bolas de três 3.5 (incl. prorrogação)', gameTime:'01/01 23:30', gamePhase:'auto', surebetPct:3.07, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Payton Pritchard menos de 3.5 bolas de três', odd:1.710, stake:98.00, currency:'USD', profit:5.00, profitCurrency:'USD' },
             { id:'l2', house:'Overtime Markets', selection:'Payton Pritchard mais de 3.5 bolas de três', odd:2.580, stake:65.00, currency:'USD', profit:4.86, profitCurrency:'USD' } ] },
-          { id:'op-20270101-wizards-spurs-total-q4', match:'Washington Wizards – San Antonio Spurs', sport:'Basquete / NBA', market:'Total 4º quarto 53.5 (sem prorrogação)', gameTime:'01/01 19:00', gamePhase:'auto', surebetPct:0.92, status:'pendente', legs:[
+          { id:'op-20270101-wizards-spurs-total-q4', match:'Washington Wizards – San Antonio Spurs', sport:'Basquete / NBA', market:'Total 4º quarto 53.5 (sem prorrogação) — Q4 28-21, total 49, bateu abaixo 53.5 na Sportmarket', gameTime:'01/01 19:00', gamePhase:'auto', surebetPct:0.92, status:'concluida', winnerHouse:'Sportmarket', winnerLegIndex:1, finalScore:'Washington Wizards 101 x 120 San Antonio Spurs · final · Q1 31-38 · Q2 22-24 · Q3 20-37 · Q4 28-21 · total do 4º quarto 49 pontos', boardCols:[['Q1',31,38],['Q2',22,24],['Q3',20,37],['Q4',28,21]], legs:[
             { id:'l1', house:'Overtime Markets', selection:'Acima 53.5 pontos 4º quarto', odd:2.420, stake:56.00, currency:'USD', profit:3.42, profitCurrency:'USD' },
             { id:'l2', house:'Sportmarket', selection:'Abaixo 53.5 pontos 4º quarto (Asian)', odd:1.780, stake:73.00, currency:'EUR', profit:3.42, profitCurrency:'USD' } ] },
           { id:'op-20270101-big-1113-handicap-mapas', match:'BIG – 1113', sport:'Counter-Strike / RES Showdown Europe', market:'Handicap de mapas 1.5 (MD3)', gameTime:'02/01 07:00', gamePhase:'auto', surebetPct:2.21, status:'pendente', legs:[
@@ -3441,6 +3441,27 @@ Check your Browserslist config to be sure that your targets are set up correctly
             }
           }
           try { localStorage.setItem('surebets_framberk_barta_final_20270101_v1', '1'); } catch (e) {}
+        }
+
+        // Finalizacao Wizards x Spurs 01/01: Spurs 120-101, Q4 28-21
+        // total 49, bateu abaixo 53.5 na Sportmarket.
+        let wizardsSpursFinalApplied = false;
+        try { wizardsSpursFinalApplied = localStorage.getItem('surebets_wizards_spurs_final_20270101_v1') === '1'; } catch (e) {}
+        if (!wizardsSpursFinalApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || op.id !== 'op-20270101-wizards-spurs-total-q4') continue;
+              op.status = 'concluida';
+              op.winnerHouse = 'Sportmarket';
+              op.winnerLegIndex = 1;
+              op.market = 'Total 4º quarto 53.5 (sem prorrogação) — Q4 28-21, total 49, bateu abaixo 53.5 na Sportmarket';
+              op.finalScore = 'Washington Wizards 101 x 120 San Antonio Spurs \u00b7 final \u00b7 Q1 31-38 \u00b7 Q2 22-24 \u00b7 Q3 20-37 \u00b7 Q4 28-21 \u00b7 total do 4\u00ba quarto 49 pontos';
+              op.boardCols = [['Q1',31,38],['Q2',22,24],['Q3',20,37],['Q4',28,21]];
+              if (Array.isArray(op.legs)) for (const leg of op.legs) { if (leg) { leg.profit = 3.42; leg.profitCurrency = 'USD'; } }
+            }
+          }
+          try { localStorage.setItem('surebets_wizards_spurs_final_20270101_v1', '1'); } catch (e) {}
         }
 
         // Correcao Utah 29/12: odd real SX Bet 1.730 (caiu de 1.75;
