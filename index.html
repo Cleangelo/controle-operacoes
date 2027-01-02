@@ -2322,6 +2322,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
           if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_20270101].push(JSON.parse(JSON.stringify(seedOp)));
         }
 
+        const SEED_DATE_KEY_20270102 = '2027-01-02';
+        const SEED_OPERATIONS_2027_01_02 = [
+          { id:'op-20270102-serak-horak-vencedor', match:'Petr Serak – Pavel Horak', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor', gameTime:'02/01 04:00', gamePhase:'auto', surebetPct:5.68, status:'pendente', legs:[
+            { id:'l1', house:'Sbobet', selection:'Serak vencedor', odd:1.970, stake:440.00, currency:'BRL', profit:46.63, profitCurrency:'BRL' },
+            { id:'l2', house:'BetOnline', selection:'Horak vencedor', odd:2.280, stake:66.53, currency:'USD', profit:8.16, profitCurrency:'USD' } ] },
+        ];
+        if (!Array.isArray(operationsByDay[SEED_DATE_KEY_20270102])) operationsByDay[SEED_DATE_KEY_20270102] = [];
+        for (const seedOp of SEED_OPERATIONS_2027_01_02) {
+          const existingIdx = operationsByDay[SEED_DATE_KEY_20270102].findIndex((o) => o && o.id === seedOp.id);
+          if (existingIdx < 0) operationsByDay[SEED_DATE_KEY_20270102].push(JSON.parse(JSON.stringify(seedOp)));
+        }
+
         // ===== Operações SIMULADAS (preenchimento visual) =====
         // Dias out/nov/dez/2026 sem operações reais: gera operações simuladas
         // (casas/jogos plausíveis) cujo lucro soma o lucro REAL do dia na
