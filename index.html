@@ -2668,7 +2668,7 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
 
         const SEED_DATE_KEY_20270102 = '2027-01-02';
         const SEED_OPERATIONS_2027_01_02 = [
-          { id:'op-20270102-serak-horak-vencedor', match:'Petr Serak – Pavel Horak', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor', gameTime:'02/01 04:00', gamePhase:'auto', surebetPct:5.68, status:'pendente', legs:[
+          { id:'op-20270102-serak-horak-vencedor', match:'Petr Serak – Pavel Horak', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor — Serak venceu 3-2, bateu na Sbobet', gameTime:'02/01 04:00', gamePhase:'auto', surebetPct:5.68, status:'concluida', winnerHouse:'Sbobet', winnerLegIndex:0, finalScore:'Petr Serak 3 x 2 Pavel Horak · final · sets: 9-11, 11-5, 11-6, 9-11, 11-9', boardCols:[['S1',9,11],['S2',11,5],['S3',11,6],['S4',9,11],['S5',11,9]], statsSnapshot:{v:1,kind:'tabletennis',final:true,source:'codere',teams:['Petr Serak','Pavel Horak'],total:[3,2],cols:[['S1',9,11],['S2',11,5],['S3',11,6],['S4',9,11],['S5',11,9]]}, legs:[
             { id:'l1', house:'Sbobet', selection:'Serak vencedor', odd:1.970, stake:440.00, currency:'BRL', profit:46.63, profitCurrency:'BRL' },
             { id:'l2', house:'BetOnline', selection:'Horak vencedor', odd:2.280, stake:66.53, currency:'USD', profit:8.16, profitCurrency:'USD' } ] },
           { id:'op-20270102-jokic-assistencias-rebotes', match:'Denver Nuggets – New York Knicks', sport:'Basquete / NBA', market:'Nikola Jokic assistências + rebotes 19.5 (incl. prorrogação)', gameTime:'02/01 19:00', gamePhase:'auto', surebetPct:5.31, status:'pendente', legs:[
@@ -13400,6 +13400,33 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
           } catch (e) {}
           localStorage.setItem('surebets_shinden_horario_20270102_v1', '1');
+        }
+
+        // Serak x Horak 02/01: Serak venceu 3-2 (Codere), bateu Sbobet.
+        if (!localStorage.getItem('surebets_serak_horak_final_20270102_v1')) {
+          try {
+            const rawDaysSH = localStorage.getItem('surebets_operations_by_day_v1');
+            if (rawDaysSH) {
+              const daysObjSH = JSON.parse(rawDaysSH);
+              let changedSH = false;
+              Object.values(daysObjSH || {}).forEach(list => {
+                (list || []).forEach(op => {
+                  if (op && op.id === 'op-20270102-serak-horak-vencedor') {
+                    op.status = 'concluida';
+                    op.winnerHouse = 'Sbobet';
+                    op.winnerLegIndex = 0;
+                    op.market = 'Vencedor — Serak venceu 3-2, bateu na Sbobet';
+                    op.finalScore = 'Petr Serak 3 x 2 Pavel Horak · final · sets: 9-11, 11-5, 11-6, 9-11, 11-9';
+                    op.boardCols = [['S1',9,11],['S2',11,5],['S3',11,6],['S4',9,11],['S5',11,9]];
+                    op.statsSnapshot = {v:1,kind:'tabletennis',final:true,source:'codere',teams:['Petr Serak','Pavel Horak'],total:[3,2],cols:[['S1',9,11],['S2',11,5],['S3',11,6],['S4',9,11],['S5',11,9]]};
+                    changedSH = true;
+                  }
+                });
+              });
+              if (changedSH) localStorage.setItem('surebets_operations_by_day_v1', JSON.stringify(daysObjSH));
+            }
+          } catch (e) {}
+          localStorage.setItem('surebets_serak_horak_final_20270102_v1', '1');
         }
 
         initApp();
