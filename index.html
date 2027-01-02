@@ -2691,7 +2691,7 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
           { id:'op-20270102-leon-war30rcer0-vencedor', match:'Leon W3 – War30rcer0', sport:'Warcraft 3 / An Expedition to the East', market:'Vencedor da série BO5', gameTime:'02/01 12:00', gamePhase:'auto', surebetPct:22.84, status:'pendente', legs:[
             { id:'l1', house:'BC.Game', selection:'Leon W3 vencedor', odd:3.200, stake:47.00, currency:'USD', profit:27.96, profitCurrency:'USD' },
             { id:'l2', house:'Sbobet', selection:'War30rcer0 vencedor', odd:2.040, stake:430.00, currency:'BRL', profit:179.20, profitCurrency:'BRL' } ] },
-          { id:'op-20270102-urbaniec-svechota-vencedor', match:'Radim Urbaniec – Vojtech Svechota', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor', gameTime:'02/01 13:30', gamePhase:'auto', surebetPct:-0.36, status:'pendente', legs:[
+          { id:'op-20270102-urbaniec-svechota-vencedor', match:'Radim Urbaniec – Vojtech Svechota', sport:'Tênis de mesa / Czechia Liga Pro', market:'Vencedor — Svechota venceu 3-2, bateu na Sbobet', gameTime:'02/01 13:30', gamePhase:'auto', surebetPct:-0.36, status:'concluida', winnerHouse:'Sbobet', winnerLegIndex:0, finalScore:'Radim Urbaniec 2 x 3 Vojtech Svechota · final · sets: 3-11, 11-6, 11-6, 10-12, 12-14', boardCols:[['S1',3,11],['S2',11,6],['S3',11,6],['S4',10,12],['S5',12,14]], statsSnapshot:{v:1,kind:'tabletennis',final:true,source:'tabletennistotals',teams:['Radim Urbaniec','Vojtech Svechota'],total:[2,3],cols:[['S1',3,11],['S2',11,6],['S3',11,6],['S4',10,12],['S5',12,14]]}, legs:[
             { id:'l1', house:'Sbobet', selection:'Svechota vencedor', odd:1.420, stake:220.00, currency:'BRL', profit:-5.70, profitCurrency:'BRL' },
             { id:'l2', house:'BetOnline', selection:'Urbaniec vencedor', odd:3.340, stake:16.41, currency:'USD', profit:-1.00, profitCurrency:'USD' } ] },
         ];
@@ -13600,6 +13600,35 @@ const updatedSnapshot = readFormLegsSnapshot();
             }
           } catch (e) {}
           localStorage.setItem('surebets_hruska_priesol_final_20270102_v1', '1');
+        }
+
+        // Urbaniec x Svechota 02/01 13:30: Svechota venceu 3-2
+        // (TableTennisTotals, 11:30 AM ET = 13:30 Fortaleza),
+        // bateu na Sbobet.
+        if (!localStorage.getItem('surebets_urbaniec_svechota_final_20270102_v1')) {
+          try {
+            const rawDaysUS = localStorage.getItem('surebets_operations_by_day_v1');
+            if (rawDaysUS) {
+              const daysObjUS = JSON.parse(rawDaysUS);
+              let changedUS = false;
+              Object.values(daysObjUS || {}).forEach(list => {
+                (list || []).forEach(op => {
+                  if (op && op.id === 'op-20270102-urbaniec-svechota-vencedor') {
+                    op.status = 'concluida';
+                    op.winnerHouse = 'Sbobet';
+                    op.winnerLegIndex = 0;
+                    op.market = 'Vencedor \u2014 Svechota venceu 3-2, bateu na Sbobet';
+                    op.finalScore = 'Radim Urbaniec 2 x 3 Vojtech Svechota \u00b7 final \u00b7 sets: 3-11, 11-6, 11-6, 10-12, 12-14';
+                    op.boardCols = [['S1',3,11],['S2',11,6],['S3',11,6],['S4',10,12],['S5',12,14]];
+                    op.statsSnapshot = {v:1,kind:'tabletennis',final:true,source:'tabletennistotals',teams:['Radim Urbaniec','Vojtech Svechota'],total:[2,3],cols:[['S1',3,11],['S2',11,6],['S3',11,6],['S4',10,12],['S5',12,14]]};
+                    changedUS = true;
+                  }
+                });
+              });
+              if (changedUS) localStorage.setItem('surebets_operations_by_day_v1', JSON.stringify(daysObjUS));
+            }
+          } catch (e) {}
+          localStorage.setItem('surebets_urbaniec_svechota_final_20270102_v1', '1');
         }
 
         initApp();
