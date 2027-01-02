@@ -297,7 +297,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-car-dot { width:4px; height:4px; border-radius:50%; background:#3a4149; }
     .bb-car-dot.is-on { background:#2fbf71; }
     /* Altura vertical IGUAL nos 4 slides (pedido 02/01/2027): normal
-       fixo em 330px (placar+mapa cabem; Team Stats/Placar esticam o
+       fixo em 330px (placar+mapa cabem; Stats/Placar esticam o
        painel; H2H rola dentro do slide). Expandido = maior altura
        completa entre os slides, tambem comum a todos — a altura so
        muda no toque em Expandir/Recolher, nunca durante o swipe. */
@@ -307,7 +307,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-car-slide::-webkit-scrollbar { display:none; }
     .bb-car-slide > .bb-stats, .bb-car-slide > .bb-empty { min-height:100%; box-sizing:border-box; }
     .bb-car-slide > .bb-stats { display:flex; flex-direction:column; }
-    .bb-slide-team .bb-stat-row { flex:1 1 auto; }
+    .bb-slide-team .bb-stats { justify-content:space-evenly; }
     .bb-slide-score .bb-stats { justify-content:center; }
     .bb-car-slide > .bb-empty { display:flex; align-items:center; justify-content:center; }
     .bb-slide-main .score-board { margin-top:0; min-height:100%; display:flex; flex-direction:column; }
@@ -320,21 +320,34 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .bb-car-expand i { font-style:normal; font-size:12px; line-height:1; transition:transform .25s ease; }
     .bb-carousel.is-expanded .bb-car-expand i { transform:rotate(180deg); }
     .bb-stats { padding:8px 10px 7px; font-size:11px; color:#e8ecf0; background:#161c22; border:1px solid #262e37; border-radius:8px; box-sizing:border-box; }
-    .bb-stats-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; color:#7d8791; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; margin-bottom:7px; }
-    .bb-stats-head b { color:#e8ecf0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-transform:none; letter-spacing:0; }
-    .bb-stats-head b:last-child { text-align:right; }
-    .bb-stats-head b i { font-style:normal; color:#facc15; font-weight:800; margin-left:4px; }
-    .bb-stats-head b:last-child i { margin:0 4px 0 0; }
-    .bb-stat-row { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:8px; padding:4px 0; }
-    .bb-stat-val { font-weight:700; color:#fff; font-size:11px; white-space:nowrap; }
-    .bb-stat-val.right { text-align:right; }
-    .bb-stat-val .bb-dots { letter-spacing:1px; font-size:7px; vertical-align:2px; color:#c8ced6; }
-    .bb-stat-mid { min-width:0; }
-    .bb-stat-label { text-align:center; color:#9aa3ad; font-size:10.5px; margin-bottom:3px; }
-    .bb-stat-bars { display:flex; height:3px; border-radius:99px; overflow:hidden; background:#2a3138; }
-    .bb-stat-bars i { display:block; height:100%; }
-    .bb-stat-bars .is-a { background:#2fbf71; margin-left:auto; }
-    .bb-stat-bars .is-b { background:#8b5cf6; }
+    /* Stats formato bet365 (print 02/01/2027): tres blocos de cada
+       lado espelhados (Fouls/2 Pts/3 Pts), numero grande, barrinha
+       (verde a esquerda, escura a direita) e rotulo; embaixo Time
+       Outs nas pontas e Free Throws no centro. */
+    .bb-stats-bet { padding:14px 14px 16px; }
+    .bb-bet-teams { display:flex; justify-content:space-between; gap:12px; color:#9aa3ad; font-size:11px; font-weight:700; }
+    .bb-bet-teams span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bb-bet-teams span:last-child { text-align:right; }
+    .bb-bet-top { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+    .bb-bet-group { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .bb-bet-block { text-align:center; min-width:0; }
+    .bb-bet-num { color:#fff; font-size:23px; font-weight:800; line-height:1.1; }
+    .bb-bet-bar { height:4px; border-radius:99px; margin:7px 0 6px; background:#343c45; }
+    .bb-bet-block.is-a .bb-bet-bar { background:#0f9d6c; }
+    .bb-bet-label { color:#c8ced6; font-size:11.5px; white-space:nowrap; }
+    .bb-bet-bottom { display:grid; grid-template-columns:.9fr 1.7fr .9fr; gap:10px; align-items:start; }
+    .bb-bet-timeouts { text-align:center; min-width:0; }
+    .bb-bet-dots { display:flex; justify-content:center; align-items:center; gap:4px; height:26px; }
+    .bb-bet-dots i { width:5px; height:5px; border-radius:50%; background:#3a4149; flex:none; }
+    .bb-bet-timeouts.is-a .bb-bet-dots i { background:#0f9d6c; }
+    .bb-bet-ft { min-width:0; }
+    .bb-bet-ft-vals { display:grid; grid-template-columns:1fr 1fr; }
+    .bb-bet-ft-val { text-align:center; color:#fff; font-size:21px; font-weight:800; line-height:1.15; white-space:nowrap; }
+    .bb-bet-ft-val small { color:#9aa3ad; font-size:13px; font-weight:600; margin-left:4px; }
+    .bb-bet-ft-bar { display:flex; gap:6px; height:4px; margin-top:8px; }
+    .bb-bet-ft-bar i { display:block; height:100%; border-radius:99px; background:#343c45; min-width:0; }
+    .bb-bet-ft-bar i.is-a { background:#0f9d6c; }
+    .bb-bet-ft-label { text-align:center; color:#c8ced6; font-size:11.5px; margin-top:7px; }
     .bb-empty { padding:16px 6px; text-align:center; color:#9aa3ad; font-size:11.5px; font-weight:600; background:#161c22; border:1px solid #262e37; border-radius:8px; }
     /* H2H formato bet365 (print 02/01/2027): seletor de metrica em
        linha (pill cinza na selecionada) e lista jogador por jogador
@@ -6011,7 +6024,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         return liveElapsedFallbackText(op, board, dayKey);
       }
       // ===== Carrossel bet365 (basquete ao vivo, 02/01/2027) =====
-      // Slides dentro do bloco de placar: Visao Atual, Team Stats,
+      // Slides dentro do bloco de placar: Visao Atual, Stats,
       // H2H Leaders, Placar (quartos/Half/atual).
       // Dados: summary da ESPN (mesmo endpoint do prop tracking),
       // buscado sob demanda ao abrir slide > 1, cache 60s por evento,
@@ -6021,7 +6034,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       const BB_H2H_METRICS = ['MIN','PTS','FG','3PT','REB','AST','STL','BLK','TO','PF'];
       const bbStatsCache = {}; // espnPath:eventId -> {fetchedAt, data|null, error}
       const bbStatsInFlight = new Set();
-      const BB_SLIDE_LABELS = ['Visão Atual','Team Stats','H2H','Placar'];
+      const BB_SLIDE_LABELS = ['Visão Atual','Stats','H2H','Placar'];
       function bbStateKey(op) { return (op && op.id) || normalizeTeamText(op?.match || op || ''); }
       function bbState(op) {
         const k = typeof op === 'string' ? op : bbStateKey(op);
@@ -6100,35 +6113,47 @@ const updatedSnapshot = readFormLegsSnapshot();
         return rows;
       }
       function bbEmptySlide() { return '<div class="bb-empty">Sem dados no momento</div>'; }
-      function bbTeamStatsSlide(board, teams) {
+      // Stats formato bet365 (print 02/01/2027): blocos espelhados
+      // Fouls/2 Pts/3 Pts dos dois lados, Time Outs nas pontas e
+      // Free Throws no centro. Verde = lado esquerdo, escuro = direito.
+      function bbStatsSlide(board, teams) {
         if (!teams || teams.some((t)=>!Object.keys(t.stats).length)) return bbEmptySlide();
         const pair = (fn) => [fn(teams[0]), fn(teams[1])];
-        const rows = [];
-        const addRow = (label, vals, display) => {
-          if (vals.some((v)=>v === null || v === undefined)) return;
-          rows.push({ label, vals, display: display || vals.map(String) });
-        };
-        addRow('Fouls', pair((t)=>bbNum(t.stats.fouls)));
-        addRow('2 Pts', pair((t)=>{ const fg = bbMade(t.stats['fieldGoalsMade-fieldGoalsAttempted']); const tp = bbMade(t.stats['threePointFieldGoalsMade-threePointFieldGoalsAttempted']); return fg && tp ? fg[0] - tp[0] : null; }));
-        addRow('3 Pts', pair((t)=>{ const tp = bbMade(t.stats['threePointFieldGoalsMade-threePointFieldGoalsAttempted']); return tp ? tp[0] : null; }));
+        const fouls = pair((t)=>bbNum(t.stats.fouls));
+        const twoPts = pair((t)=>{ const fg = bbMade(t.stats['fieldGoalsMade-fieldGoalsAttempted']); const tp = bbMade(t.stats['threePointFieldGoalsMade-threePointFieldGoalsAttempted']); return fg && tp ? fg[0] - tp[0] : null; });
+        const threePts = pair((t)=>{ const tp = bbMade(t.stats['threePointFieldGoalsMade-threePointFieldGoalsAttempted']); return tp ? tp[0] : null; });
         const ft = pair((t)=>bbMade(t.stats['freeThrowsMade-freeThrowsAttempted']));
-        if (ft.every(Boolean)) {
-          addRow('Free Throws', ft.map((x)=>x[0]), ft.map((x)=> x[1] ? x[0] + ' (' + (x[0]/x[1]*100).toFixed(1).replace(/\.0$/,'') + '%)' : '-'));
-        }
-        const to = pair((t)=>bbNum(t.timeoutsRemaining));
-        if (to.every((v)=>v !== null)) {
-          addRow('Time Outs', to, to.map((v)=>'<span class="bb-dots">' + '●'.repeat(Math.max(0, Math.min(7, v))) + '</span> (' + v + ')'));
-        }
-        if (!rows.length) return bbEmptySlide();
-        return '<div class="bb-stats"><div class="bb-stats-head"><b>'+escapeHtml(shortTeamLabel(board.teams[0]))+'<i>'+escapeHtml(String(board.total[0]))+'</i></b><span>Team Stats</span><b><i>'+escapeHtml(String(board.total[1]))+'</i>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</b></div>'
-          + rows.map((r)=>{
-              const total = Math.max(1, r.vals[0] + r.vals[1]);
-              const pctA = Math.round(r.vals[0] / total * 100);
-              return '<div class="bb-stat-row"><span class="bb-stat-val">'+(String(r.display[0]).includes('<span') ? r.display[0] : escapeHtml(r.display[0]))+'</span>'
-                + '<span class="bb-stat-mid"><div class="bb-stat-label">'+escapeHtml(r.label)+'</div>'
-                + '<span class="bb-stat-bars"><i class="is-a" style="width:'+pctA+'%"></i><i class="is-b" style="width:'+(100-pctA)+'%"></i></span></span>'
-                + '<span class="bb-stat-val right">'+(String(r.display[1]).includes('<span') ? r.display[1] : escapeHtml(r.display[1]))+'</span></div>';
-            }).join('') + '</div>';
+        const timeouts = pair((t)=>bbNum(t.timeoutsRemaining));
+        if ([...fouls, ...twoPts, ...threePts].every((v)=>v === null) && !ft.some(Boolean)) return bbEmptySlide();
+        const num = (v) => v === null || v === undefined ? '-' : String(v);
+        const block = (label, v, side) => '<div class="bb-bet-block is-'+side+'"><div class="bb-bet-num">'+escapeHtml(num(v))+'</div>'
+          + '<div class="bb-bet-bar"></div><div class="bb-bet-label">'+label+'</div></div>';
+        const top = '<div class="bb-bet-top">'
+          + '<div class="bb-bet-group">' + block('Fouls', fouls[0], 'a') + block('2 Pts', twoPts[0], 'a') + block('3 Pts', threePts[0], 'a') + '</div>'
+          + '<div class="bb-bet-group">' + block('3 Pts', threePts[1], 'b') + block('2 Pts', twoPts[1], 'b') + block('Fouls', fouls[1], 'b') + '</div>'
+          + '</div>';
+        const timeoutCell = (v, side) => {
+          const dots = v === null || v === undefined ? ''
+            : '<i></i>'.repeat(Math.max(0, Math.min(7, Math.round(v))));
+          return '<div class="bb-bet-timeouts is-'+side+'"><div class="bb-bet-dots">'+dots+'</div>'
+            + '<div class="bb-bet-label">Time Outs</div></div>';
+        };
+        const ftVal = (x) => x ? String(x[0]) + (x[1] ? '<small>' + (x[0]/x[1]*100).toFixed(1).replace(/\.0$/,'') + '%</small>' : '') : '-';
+        const ftMade = ft.map((x)=>x ? x[0] : 0);
+        const ftTotal = Math.max(1, ftMade[0] + ftMade[1]);
+        const ftPctA = Math.round(ftMade[0] / ftTotal * 100);
+        const bottom = '<div class="bb-bet-bottom">'
+          + timeoutCell(timeouts[0], 'a')
+          + '<div class="bb-bet-ft"><div class="bb-bet-ft-vals">'
+          + '<div class="bb-bet-ft-val">'+ftVal(ft[0])+'</div>'
+          + '<div class="bb-bet-ft-val">'+ftVal(ft[1])+'</div></div>'
+          + '<div class="bb-bet-ft-bar"><i class="is-a" style="width:'+ftPctA+'%"></i><i style="width:'+(100-ftPctA)+'%"></i></div>'
+          + '<div class="bb-bet-ft-label">Free Throws</div></div>'
+          + timeoutCell(timeouts[1], 'b')
+          + '</div>';
+        return '<div class="bb-stats bb-stats-bet">'
+          + '<div class="bb-bet-teams"><span>'+escapeHtml(shortTeamLabel(board.teams[0]))+'</span><span>'+escapeHtml(shortTeamLabel(board.teams[1]))+'</span></div>'
+          + top + bottom + '</div>';
       }
       function bbH2hSlide(board, teams, op) {
         if (!teams) return bbEmptySlide();
@@ -6230,7 +6255,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const loading = key && !data;
         const slides = [
           slide1Html,
-          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbTeamStatsSlide(board, teams),
+          loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbStatsSlide(board, teams),
           loading ? '<div class="bb-empty">Carregando estatísticas…</div>' : bbH2hSlide(board, teams, op),
           bbScoreSlide(op, board, dayKey),
         ];
