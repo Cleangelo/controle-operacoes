@@ -2635,9 +2635,9 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
           { id:'op-20270101-sergio-de-larrea-rebotes', match:'Houston Rockets – Dallas Mavericks', sport:'Basquete / NBA', market:'Sergio De Larrea rebotes 3.5 (incl. prorrogação)', gameTime:'01/01 22:30', gamePhase:'auto', surebetPct:3.11, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Sergio De Larrea acima 3.5 rebotes', odd:2.900, stake:71.00, currency:'USD', profit:6.21, profitCurrency:'USD' },
             { id:'l2', house:'BC.Game', selection:'Sergio De Larrea abaixo 3.5 rebotes', odd:1.600, stake:128.69, currency:'USD', profit:6.21, profitCurrency:'USD' } ] },
-          { id:'op-20270101-augsburger-schwenninger-vencedor', match:'Augsburger Panther – Schwenninger Wild Wings', sport:'Hóquei / DEL Alemanha', market:'Vencedor incl. prorrogação e pênaltis', gameTime:'02/01 16:00', gamePhase:'auto', surebetPct:0.18, status:'pendente', legs:[
-            { id:'l1', house:'Vavada', selection:'Schwenninger Wild Wings vencedor', odd:2.690, stake:47.37, currency:'EUR', profit:9.03, profitCurrency:'EUR' },
-            { id:'l2', house:'BC.Game', selection:'Augsburger Panther vencedor', odd:1.670, stake:76.00, currency:'USD', profit:0.23, profitCurrency:'USD' } ] },
+          { id:'op-20270101-augsburger-schwenninger-vencedor', match:'Augsburger Panther – Schwenninger Wild Wings', sport:'Hóquei / DEL Alemanha', market:'Vencedor incl. prorrogação e pênaltis', gameTime:'02/01 16:00', gamePhase:'auto', surebetPct:-0.10, status:'pendente', legs:[
+            { id:'l1', house:'Pinnacle', selection:'Schwenninger Wild Wings vencedor', odd:2.690, stake:47.00, currency:'EUR', profit:8.40, profitCurrency:'EUR' },
+            { id:'l2', house:'BC.Game', selection:'Augsburger Panther vencedor', odd:1.660, stake:76.00, currency:'USD', profit:-0.13, profitCurrency:'USD' } ] },
           { id:'op-20270101-payton-pritchard-bolas-de-tres', match:'Utah Jazz – Boston Celtics', sport:'Basquete / NBA', market:'Payton Pritchard bolas de três 3.5 (incl. prorrogação)', gameTime:'01/01 23:30', gamePhase:'auto', surebetPct:3.07, status:'pendente', legs:[
             { id:'l1', house:'Vavada', selection:'Payton Pritchard menos de 3.5 bolas de três', odd:1.710, stake:98.00, currency:'USD', profit:5.00, profitCurrency:'USD' },
             { id:'l2', house:'Overtime Markets', selection:'Payton Pritchard mais de 3.5 bolas de três', odd:2.580, stake:65.00, currency:'USD', profit:4.86, profitCurrency:'USD' } ] },
@@ -3864,6 +3864,25 @@ const SEED_STATS_BY_OP = {"op-20261222-oakland-1h":"c33b958a2e","op-20261222-oak
             }
           }
           try { localStorage.setItem('surebets_wizards_spurs_profit_20270101_v5', '1'); } catch (e) {}
+        }
+
+        // Correcao Augsburger x Schwenninger 02/01: e Pinnacle x BC.Game
+        // (nao Vavada), 47 EUR @2.690 x 76 USD @1.660, confirmado pelo
+        // usuario. Lucros recalculados com EUR/USD 1.07.
+        let augsburgerPinnacleApplied = false;
+        try { augsburgerPinnacleApplied = localStorage.getItem('surebets_augsburger_pinnacle_20270102_v1') === '1'; } catch (e) {}
+        if (!augsburgerPinnacleApplied) {
+          for (const dayOps of Object.values(operationsByDay)) {
+            if (!Array.isArray(dayOps)) continue;
+            for (const op of dayOps) {
+              if (!op || op.id !== 'op-20270101-augsburger-schwenninger-vencedor' || !Array.isArray(op.legs)) continue;
+              op.surebetPct = -0.10;
+              if (op.legs[0]) { op.legs[0].house = 'Pinnacle'; op.legs[0].odd = 2.690; op.legs[0].stake = 47.00; op.legs[0].currency = 'EUR'; op.legs[0].profit = 8.40; op.legs[0].profitCurrency = 'EUR'; }
+              if (op.legs[1]) { op.legs[1].house = 'BC.Game'; op.legs[1].odd = 1.660; op.legs[1].stake = 76.00; op.legs[1].currency = 'USD'; op.legs[1].profit = -0.13; op.legs[1].profitCurrency = 'USD'; }
+              if (op.winnerHouse === 'Vavada') op.winnerHouse = 'Pinnacle';
+            }
+          }
+          try { localStorage.setItem('surebets_augsburger_pinnacle_20270102_v1', '1'); } catch (e) {}
         }
 
         // Finalizacao Framberk x Barta 01/01: Barta venceu 3-0
