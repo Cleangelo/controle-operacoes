@@ -6640,7 +6640,7 @@ const updatedSnapshot = readFormLegsSnapshot();
       // scrollLeft e altura sem esperar o proximo ciclo de placar.
       window.addEventListener('resize', ()=>{ try { restoreBbCarousels(); } catch {} });
 
-      function basketballBoardHtml(op, board, dayKey) {
+      function basketballBoardHtml(op, board, dayKey, detail) {
         const leagueRaw = scoreBoardLeague(op.sport);
         const league = /euroleague|euroliga|liga europeia/i.test(leagueRaw+' '+op.sport) ? 'Internacional · Liga Europeia'
           : /\bnba\b/i.test(op.sport) ? 'NBA'
@@ -6705,9 +6705,12 @@ const updatedSnapshot = readFormLegsSnapshot();
             + '<div class="sb-cell sb-total">'+escapeHtml(String(board.total[idx]))+'</div>';
         }
         const slide1 = html + '</div>' + trackerHtml(op, board) + '</div>';
-        // Carrossel bet365 ao vivo E finalizado (02/01/2027): depois
-        // do apito as abas leem o snapshot salvo na operacao; sem
-        // stats salvas, Estatisticas/H2H mostram "Sem dados".
+        // Lista compacta como antes (02/01/2027): jogo FINALIZADO na
+        // lista mostra so o placar final simples, sem carrossel
+        // ocupando espaco. As abas com estatisticas do snapshot
+        // salvo aparecem SOMENTE no overlay (clique no jogo).
+        // Ao vivo o carrossel continua na lista, como aprovado.
+        if (isFinal && !detail) return slide1;
         return bbCarouselHtml(op, board, dayKey, slide1);
       }
       // Cronometro do futebol: minuto do jogo tickando por minuto a
@@ -7003,9 +7006,9 @@ const updatedSnapshot = readFormLegsSnapshot();
           + '<div class="soccer-score-box">' + escapeHtml(String(board.total[1])) + '</div></div>'
           + teamBlock(1) + '</div>' + trackerHtml(op, board) + '</div>';
       }
-      function scoreBoardHtml(op, board, dayKey) {
+      function scoreBoardHtml(op, board, dayKey, detail) {
         if (!board) return '';
-        if (board.kind === 'basketball') return basketballBoardHtml(op, board, dayKey);
+        if (board.kind === 'basketball') return basketballBoardHtml(op, board, dayKey, detail);
         if (board.kind === 'soccer') return soccerBoardHtml(op, board, dayKey);
         if (board.kind === 'mma') return fightBoardHtml(op, board, dayKey);
         const [teamA,teamB]=board.teams;
@@ -7066,7 +7069,7 @@ const updatedSnapshot = readFormLegsSnapshot();
           info:{ state:'in', periodLabel:'', tracker },
           soccerStats:null, soccerClock:null, tracker };
       }
-      function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls) {
+      function liveScoreBoardContainerHtml(op, dayKey, isFinal, extraCls, detail) {
         const info=liveScoreInfoByMatch[normalizeTeamText(op.match)];
         let board=boardFromInfo(op,info);
         // Fonte dizendo "pre" com a operacao ja ao vivo pelo horario:
@@ -7087,14 +7090,14 @@ const updatedSnapshot = readFormLegsSnapshot();
             soccerStats:null, soccerClock:null };
         }
         if (board) { board.startTs = board.startTs || liveStartTs(op, dayKey) || null; board.dayKey = dayKey || ''; board.op = op; }
-        const inner=board ? scoreBoardHtml(op,board,dayKey)
+        const inner=board ? scoreBoardHtml(op,board,dayKey,detail)
           : '<div class="score-board"><div class="score-board-fallback"><span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse"></span><span data-live-score-text>'+escapeHtml(liveScoreTextForMatch(op.match)||(isFinal?'buscando resultado final…':'buscando placar…'))+'</span></div></div>';
-        return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'"'+(isFinal?' data-final-score="1"':'')+' class="'+(extraCls||'')+'">'+inner+'</div>';
+        return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'"'+(isFinal?' data-final-score="1"':'')+(detail?' data-board-detail="1"':'')+' class="'+(extraCls||'')+'">'+inner+'</div>';
       }
-      function finalScoreBoardHtml(op, dayKey) {
+      function finalScoreBoardHtml(op, dayKey, detail) {
         const board=boardFromFinalScore(op);
         if (!board) return '<div class="text-[13px] font-bold text-white tabular-nums">Resultado: '+escapeHtml(op.finalScore)+'</div>';
-        const html = scoreBoardHtml(op,board,dayKey);
+        const html = scoreBoardHtml(op,board,dayKey,detail);
         // Basquete (NBA/NCAA) finalizado antigo sem parciais completas: mostra o
         // total ja e busca Q1-Q4 historico na ESPN por data/times
         // (refreshLiveScores); ao achar, persiste boardCols no
@@ -7104,7 +7107,7 @@ const updatedSnapshot = readFormLegsSnapshot();
         const soccerNeedStats = board.kind === 'soccer' && !(board.soccerStats && (board.soccerStats.incidentsLoaded || board.soccerStats.cornersLoaded));
         const bbNeedStats = board.kind === 'basketball' && !snapshotBbTeams(op.statsSnapshot);
         if ((op.status === 'concluida' || op.status === 'empate') && ((needCols && board.cols.length < needCols) || soccerNeedStats || bbNeedStats)) {
-          return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-backfill="1">'+html+'</div>';
+          return '<div data-live-score-match="'+escapeHtml(op.match)+'" data-live-score-sport="'+escapeHtml(op.sport||'')+'" data-live-score-day="'+escapeHtml(dayKey||'')+'" data-live-score-game-time="'+escapeHtml(op.gameTime||'')+'" data-live-op-id="'+escapeHtml(op.id||'')+'" data-final-score="1" data-board-backfill="1"'+(detail?' data-board-detail="1"':'')+'>'+html+'</div>';
         }
         return html;
       }
@@ -8684,24 +8687,33 @@ const updatedSnapshot = readFormLegsSnapshot();
           const match = el.getAttribute('data-live-score-match');
           const info = liveScoreInfoByMatch[normalizeTeamText(match)];
           const pseudoOp = { id: el.getAttribute('data-live-op-id') || '', match, sport: el.getAttribute('data-live-score-sport') || '', gameTime: el.getAttribute('data-live-score-game-time') || '' };
-          let board = boardFromInfo(pseudoOp, info);
+          // Operacao real (com statsSnapshot) quando o elemento tem
+          // id/dia: o overlay finalizado le as estatisticas salvas
+          // mesmo repintando; a lista finalizada fica compacta.
+          const paintDayOps = operationsByDay[el.getAttribute('data-live-score-day') || ''] || [];
+          const paintRealOp = pseudoOp.id ? paintDayOps.find((o)=>o && o.id === pseudoOp.id) : null;
+          const paintOp = paintRealOp || pseudoOp;
+          const paintDetail = el.getAttribute('data-board-detail') === '1'
+            || !!(el.closest && el.closest('#op-detail-modal'));
+          let board = boardFromInfo(paintOp, info);
           const isFinalTargetEl = el.getAttribute('data-final-score') === '1';
           if (board && !isFinalTargetEl && board.info && board.info.state === 'pre') {
             board = { ...board, info:{ ...board.info, state:'in' },
-              tracker:{ ...(board.tracker || {}), searching:true, startTs:(board.tracker && board.tracker.startTs) || liveStartTs(pseudoOp, el.getAttribute('data-live-score-day') || '') || null } };
+              tracker:{ ...(board.tracker || {}), searching:true, startTs:(board.tracker && board.tracker.startTs) || liveStartTs(paintOp, el.getAttribute('data-live-score-day') || '') || null } };
           }
           // Sem placar confirmado ainda: mapa sintetico buscando nas
           // reservas (toda operacao ao vivo, qualquer esporte/futura).
-          if (!board && !isFinalTargetEl) board = syntheticLiveBoard(pseudoOp, el.getAttribute('data-live-score-day') || '', info);
+          if (!board && !isFinalTargetEl) board = syntheticLiveBoard(paintOp, el.getAttribute('data-live-score-day') || '', info);
+          if (!board && isFinalTargetEl && paintRealOp) board = boardFromFinalScore(paintRealOp);
           if (board && info && el.getAttribute('data-final-score') === '1' && el.getAttribute('data-live-op-id')) {
             const dayOps = operationsByDay[el.getAttribute('data-live-score-day') || ''] || [];
             const realOp = dayOps.find((o)=>o && o.id === el.getAttribute('data-live-op-id'));
             if (realOp && autoFinalizeOperation(realOp, info)) { try { saveAllState(); } catch {} }
           }
           if (board) {
-            board.startTs = board.startTs || liveStartTs(pseudoOp, el.getAttribute('data-live-score-day') || '') || null;
-            board.dayKey = el.getAttribute('data-live-score-day') || ''; board.op = pseudoOp;
-            const html = scoreBoardHtml(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
+            board.startTs = board.startTs || liveStartTs(paintOp, el.getAttribute('data-live-score-day') || '') || null;
+            board.dayKey = el.getAttribute('data-live-score-day') || ''; board.op = paintOp;
+            const html = scoreBoardHtml(paintOp, board, el.getAttribute('data-live-score-day') || '', paintDetail);
             // Evita reconstruir a tabela a cada segundo: so troca se mudou
             // (relogio ticka via span proprio).
             const sig = html.replace(/data-board-clock>[^<]*/g, 'data-board-clock>')
@@ -8754,7 +8766,7 @@ const updatedSnapshot = readFormLegsSnapshot();
               const trackEl = el.querySelector('[data-bb-track]');
               if (trackEl && !trackEl.dataset.bbHeight) bbSyncTrackHeight(trackEl);
             }
-            const clockText = boardClockText(pseudoOp, board, el.getAttribute('data-live-score-day') || '');
+            const clockText = boardClockText(paintOp, board, el.getAttribute('data-live-score-day') || '');
             el.querySelectorAll('[data-board-clock]').forEach((clockEl) => {
               if (clockText && clockEl.textContent !== clockText) clockEl.textContent = clockText;
             });
@@ -8763,7 +8775,7 @@ const updatedSnapshot = readFormLegsSnapshot();
             const fightClockEl = el.querySelector('[data-fight-clock]');
             if (fightClockEl) { const ct = fightClockText(board); if (ct && fightClockEl.textContent !== ct) fightClockEl.textContent = ct; }
             el.querySelectorAll('[data-tracker-clock]').forEach((trackerClockEl) => {
-              const ct = trackerClockText(pseudoOp, board);
+              const ct = trackerClockText(paintOp, board);
               if (ct && trackerClockEl.textContent !== ct) trackerClockEl.textContent = ct;
             });
             const trackerAgeEl = el.querySelector('[data-tracker-age]');
@@ -9769,13 +9781,13 @@ const updatedSnapshot = readFormLegsSnapshot();
 
         let scoreHtml = '';
         if (sched && sched.state === 'ao_vivo') {
-          scoreHtml = liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', false, 'op-live-score');
+          scoreHtml = liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', false, 'op-live-score', true);
         } else if (op.status === 'empate') {
           scoreHtml = `<div class="text-[13px] font-bold text-amber-300">VOID · reembolsado</div>`;
         } else if ((op.status === 'concluida' || awaitingFinal) && liveScoreKind(op.sport) !== 'other' && splitMatchTeams(op.match)) {
           scoreHtml = op.finalScore
-            ? finalScoreBoardHtml(op, opDetailDayKey || selectedDateKey || '')
-            : liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', true, 'op-final-score');
+            ? finalScoreBoardHtml(op, opDetailDayKey || selectedDateKey || '', true)
+            : liveScoreBoardContainerHtml(op, opDetailDayKey || selectedDateKey || '', true, 'op-final-score', true);
         }
 
         const countdownHtml = sched && sched.state === 'agendado' && sched.startTs
